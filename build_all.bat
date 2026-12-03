@@ -42,7 +42,7 @@ if not exist "%ROOT_DIR%android\gradlew.bat" (
 
 pushd "%ROOT_DIR%android"
 echo [INFO] Running: gradlew.bat assembleDebug -PsignDebugWithRelease=true
-call gradlew.bat assembleDebug -PsignDebugWithRelease=true
+call "%ROOT_DIR%android\gradlew.bat" assembleDebug -PsignDebugWithRelease=true
 set "ANDROID_EXIT=%ERRORLEVEL%"
 popd
 
@@ -81,7 +81,7 @@ echo [OK] Android Debug APK build completed successfully.
 echo.
 
 rem --------------------------------------------------------------------
-rem  [2/2] Build Windows Desktop (Wails + Vue)
+rem  [2/2] Build Windows Desktop (Rust + Tauri)
 rem --------------------------------------------------------------------
 echo ========================================================
 echo  [2/2] Building Nexus Desktop Windows Artifacts...
@@ -93,7 +93,7 @@ if not exist "%ROOT_DIR%desktop\build.bat" (
 )
 
 pushd "%ROOT_DIR%desktop"
-call build.bat --no-pause
+call "%ROOT_DIR%desktop\build.bat" --no-pause
 set "DESKTOP_EXIT=%ERRORLEVEL%"
 popd
 
@@ -102,13 +102,13 @@ if not "%DESKTOP_EXIT%"=="0" (
     goto :done
 )
 
-if exist "%ROOT_DIR%desktop\build\bin\Nexus.exe" (
-    copy /y "%ROOT_DIR%desktop\build\bin\Nexus.exe" "%OUTPUT_DIR%\Nexus.exe" >nul
+if exist "%ROOT_DIR%desktop\src-tauri\target\release\nexus-desktop.exe" (
+    copy /y "%ROOT_DIR%desktop\src-tauri\target\release\nexus-desktop.exe" "%OUTPUT_DIR%\Nexus.exe" >nul
     echo [OK] Copied Desktop exe to output: %OUTPUT_DIR%\Nexus.exe
 )
 
-for /f "delims=" %%I in ('dir /b /a-d "%ROOT_DIR%desktop\build\bin\*installer*.exe" 2^>nul') do (
-    copy /y "%ROOT_DIR%desktop\build\bin\%%I" "%OUTPUT_DIR%\" >nul
+for /f "delims=" %%I in ('dir /b /a-d "%ROOT_DIR%desktop\src-tauri\target\release\bundle\nsis\*setup.exe" 2^>nul') do (
+    copy /y "%ROOT_DIR%desktop\src-tauri\target\release\bundle\nsis\%%I" "%OUTPUT_DIR%\%%I" >nul
     echo [OK] Copied Desktop installer to output: %OUTPUT_DIR%\%%I
 )
 

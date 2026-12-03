@@ -1,0 +1,152 @@
+//! Control datagrams riding the audio UDP path: settings sync (NXCS),
+//! receiver feedback (NXCT), heartbeat (NXHB) and NTP-style time sync (NXTS).
+
+use super::protocol::VERSION;
+
+pub const SETTINGS_SIZE: usize = 40;
+
+#[derive(Clone, Debug, Default)]
+pub struct Settings {
+    /// Bits per second (the Android side divides by 1000 for display).
+    pub bitrate: u32,
+    pub frame_ms: u16,
+    pub updated_at_ms: i64,
+    pub device_id: String,
+}
+
+pub fn encode_settings(s: &Settings) -> Vec<u8> {
+    let mut b = vec![0u8; SETTINGS_SIZE];
+    b[0..4].copy_from_slice(b"NXCS");
+    b[4] = VERSION;
+    b[5] = 1;
+    b[8..12].copy_from_slice(&s.bitrate.to_be_bytes());
+    b[12..14].copy_from_slice(&s.frame_ms.to_be_bytes());
+    b[16..24].copy_from_slice(&(s.updated_at_ms as u64).to_be_bytes());
+    let id = s.device_id.as_bytes();
+    let n = id.len().min(16);
+    b[24..24 + n].copy_from_slice(&id[..n]);
+    b
+}
+
+pub const FEEDBACK_SIZE: usize = 35;
+
+#[allow(dead_code)]
+pub const SYNC_UNKNOWN: u8 = 0;
+#[allow(dead_code)]
+pub const SYNC_CALIBRATING: u8 = 1;
+pub const SYNC_ALIGNED: u8 = 2;
+#[allow(dead_code)]
+pub const SYNC_PLAYING: u8 = 3;
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Feedback {
+    // Sequence/queue counters are decoded for protocol completeness; the
+    // desktop currently only adapts on bitrate and calibration state.
+    pub session: u32,
+    #[allow(dead_code)]
+    pub highest_seq: u32,
+    #[allow(dead_code)]
+    pub received: u32,
+    #[allow(dead_code)]
+    pub lost: u32,
+    #[allow(dead_code)]
+    pub queue: u16,
+    pub bitrate: u32,
+    pub sync_state: u8,
+    pub offset_ms: i16,
+    pub rtt_ms: u16,
+}
+
+pub fn decode_feedback(b: &[u8]) -> Option<Feedback> {
+    if b.len() != FEEDBACK_SIZE || &b[0..4] != b"NXCT" || b[4] != VERSION || b[5] != 1 {
+        return None;
+    }
+    Some(Feedback {
+        session: u32::from_be_bytes(b[8..12].try_into().ok()?),
+        highest_seq: u32::from_be_bytes(b[12..16].try_into().ok()?),
+        received: u32::from_be_bytes(b[16..20].try_into().ok()?),
+        lost: u32::from_be_bytes(b[20..24].try_into().ok()?),
+        queue: u16::from_be_bytes(b[24..26].try_into().ok()?),
+        bitrate: u32::from_be_bytes(b[26..30].try_into().ok()?),
+        sync_state: b[30],
+        offset_ms: i16::from_be_bytes(b[31..33].try_into().ok()?),
+        rtt_ms: u16::from_be_bytes(b[33..35].try_into().ok()?),
+    })
+}
+
+pub const HEARTBEAT_SIZE: usize = 32;
+pub const HEARTBEAT_PING: u8 = 1;
+pub const HEARTBEAT_PONG: u8 = 2;
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Heartbeat {
+    pub kind: u8,
+    pub session: u32,
+    pub sequence: u32,
+    pub timestamp_ns: u64,
+}
+
+pub fn encode_heartbeat(h: Heartbeat) -> Vec<u8> {
+    let mut b = vec![0u8; HEARTBEAT_SIZE];
+    b[0..4].copy_from_slice(b"NXHB");
+    b[4] = VERSION;
+    b[5] = h.kind;
+    b[8..12].copy_from_slice(&h.session.to_be_bytes());
+    b[12..16].copy_from_slice(&h.sequence.to_be_bytes());
+    b[16..24].copy_from_slice(&h.timestamp_ns.to_be_bytes());
+    b
+}
+
+pub fn decode_heartbeat(b: &[u8]) -> Option<Heartbeat> {
+    if b.len() != HEARTBEAT_SIZE
+        || &b[0..4] != b"NXHB"
+        || b[4] != VERSION
+        || (b[5] != HEARTBEAT_PING && b[5] != HEARTBEAT_PONG)
+    {
+        return None;
+    }
+    Some(Heartbeat {
+        kind: b[5],
+        session: u32::from_be_bytes(b[8..12].try_into().ok()?),
+        sequence: u32::from_be_bytes(b[12..16].try_into().ok()?),
+        timestamp_ns: u64::from_be_bytes(b[16..24].try_into().ok()?),
+    })
+}
+
+pub const TIMESYNC_REQUEST: u8 = 1;
+pub const TIMESYNC_RESPONSE: u8 = 2;
+pub const TIMESYNC_SIZE: usize = 40;
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct TimeSync {
+    pub kind: u8,
+    pub t1: u64,
+    pub t2: u64,
+    pub t3: u64,
+}
+
+pub fn encode_timesync(s: TimeSync) -> Vec<u8> {
+    let mut b = vec![0u8; TIMESYNC_SIZE];
+    b[0..4].copy_from_slice(b"NXTS");
+    b[4] = VERSION;
+    b[5] = s.kind;
+    b[8..16].copy_from_slice(&s.t1.to_be_bytes());
+    b[16..24].copy_from_slice(&s.t2.to_be_bytes());
+    b[24..32].copy_from_slice(&s.t3.to_be_bytes());
+    b
+}
+
+pub fn decode_timesync(b: &[u8]) -> Option<TimeSync> {
+    if b.len() != TIMESYNC_SIZE || &b[0..4] != b"NXTS" || b[4] != VERSION {
+        return None;
+    }
+    if b[5] != TIMESYNC_REQUEST && b[5] != TIMESYNC_RESPONSE {
+        return None;
+    }
+    Some(TimeSync {
+        kind: b[5],
+        t1: u64::from_be_bytes(b[8..16].try_into().ok()?),
+        t2: u64::from_be_bytes(b[16..24].try_into().ok()?),
+        t3: u64::from_be_bytes(b[24..32].try_into().ok()?),
+    })
+}

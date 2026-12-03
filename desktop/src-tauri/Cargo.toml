@@ -1,0 +1,39 @@
+[package]
+name = "nexus-desktop"
+version = "1.2.0"
+description = "Nexus desktop audio sender"
+authors = ["Nexus"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "nexus_desktop_lib"
+# Desktop-only build: an rlib is enough. Building a cdylib on the GNU toolchain
+# exports the whole dependency graph and overflows the PE export ordinal space.
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+cmake = "0.1"
+cc = "1"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+mdns-sd = "0.13"
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = [
+  "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_Media_Audio",
+] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

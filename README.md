@@ -3,7 +3,7 @@
 Nexus is an open-source, cross-platform control suite combining **driverless Bluetooth HID peripheral emulation** on Android with **ultra-low-latency LAN wireless audio streaming** from Windows.
 
 - **Android Client**: A native Android application (Jetpack Compose + NDK/C++ Opus) that emulates standard Bluetooth HID input hardware (multitouch touchpad, customizable mechanical keyboard, dual-stick gamepad, and smart TV remote) alongside a synchronized low-latency Opus audio receiver.
-- **Windows Desktop Sender**: A lightweight desktop background streamer (Go + Wails v2 + Vue 3) that captures system audio via WASAPI Loopback, compresses it in real time using libopus, and multicasts it over UDP to one or more Android devices with per-device channel routing and clock synchronization.
+- **Windows Desktop Sender**: A lightweight desktop streamer (Rust + Tauri 2) that captures system audio via WASAPI Loopback, compresses it in real time using libopus, and streams it over UDP to one or more Android devices with per-device channel routing and clock synchronization. Its React frontend mirrors the Android design language (Material 3 Expressive, dynamic color seeds, segmented surface cards) inside a frameless custom-chrome window.
 
 ---
 
@@ -12,7 +12,7 @@ Nexus is an open-source, cross-platform control suite combining **driverless Blu
 ```text
 ┌────────────────────────────────────────────────────────┐
 │               Windows Desktop Streamer                 │
-│  (Go / Wails v2 / Vue 3 / WASAPI Loopback / libopus)   │
+│  (Rust / Tauri 2 / WASAPI Loopback / libopus)          │
 └──────────────┬───────────────────────────▲─────────────┘
                │ UDP Audio (NX01)          │ Feedback (NXCT)
                │ Control / Handshake       │ TimeSync (NXTS)
@@ -104,8 +104,8 @@ Nexus streams low-latency PC system audio to one or multiple Android devices ove
   - Customizable floating bottom navigation bar (reorder/toggle tabs: Home, Audio Receiver, Agent, TV Remote, Settings).
   - Fully bilingual interface (English and Simplified Chinese).
 - **Desktop**:
-  - Modern desktop interface built with Vue 3, TypeScript, and Wails v2.
-  - Real-time connection feedback monitors, bitrate selectors, channel matrix router, NTP diagnostics, and trusted device manager.
+  - Rust backend packaged with a Tauri 2 shell; the frontend UI has been removed and the window is intentionally blank until a new interface is added.
+  - Backend retains real-time status events, bitrate/frame controls, channel routing, NTP diagnostics, and trusted device management through its command surface.
 
 ---
 
@@ -148,20 +148,27 @@ Nexus/
 │   │   └── build.gradle.kts   # Module build configuration and APK versioned output copy tasks
 │   ├── build_apk.bat          # Interactive Android APK build tool
 │   └── gradlew.bat            # Gradle wrapper executable
-├── desktop/                   # Windows desktop streamer (Go, Wails v2, Vue 3)
-│   ├── frontend/              # Vue 3 + TypeScript + Vite frontend source
-│   ├── internal/
-│   │   ├── capture/           # WASAPI loopback audio capture (malgo)
-│   │   ├── codec/             # libopus CGO wrapper and encoder logic
-│   │   ├── config/            # Local settings and trusted device identity store
-│   │   ├── discovery/         # mDNS advertiser and browser (zeroconf)
-│   │   ├── gateway/           # Desktop UDP control listener
-│   │   ├── ntp/               # External NTP verification helper
-│   │   ├── protocol/          # Packet encoding/decoding (NX01, NXCR, NXCT, NXTS, NXCS)
-│   │   └── stream/            # UDP multi-client streaming and keepalive engine
-│   ├── app.go                 # Wails application bindings
-│   ├── build.bat              # Standalone Windows NSIS installer & exe packaging script
-│   └── wails.json             # Wails project configuration
+├── desktop/                   # Windows desktop streamer (Rust + React, Tauri 2)
+│   ├── src/                   # React UI (Vite, TypeScript)
+│   │   ├── pages/             # Receivers, Settings, About
+│   │   ├── components/        # Shell (titlebar, rail), receiver cards, shared UI
+│   │   ├── hooks/             # Devices, preferences, theme, window frame
+│   │   ├── lib/               # Tauri bridge, Material color, i18n, mock transport
+│   │   └── styles/            # M3 tokens, shell, cards, settings
+│   ├── src-tauri/
+│   │   ├── src/
+│   │   │   ├── app.rs         # Capture/encode/send pipeline and session state
+│   │   │   ├── app_conn.rs    # Handshake, inbound authorization, discovery
+│   │   │   ├── capture.rs     # WASAPI loopback capture (windows crate)
+│   │   │   ├── opus.rs        # Vendored libopus wrapper
+│   │   │   ├── protocol*.rs   # NX01 / NXCR / NXCS / NXCT / NXHB / NXTS
+│   │   │   ├── sender.rs      # Per-receiver UDP sender and feedback loop
+│   │   │   ├── gateway.rs     # Desktop UDP control listener (40126)
+│   │   │   ├── discovery.rs   # mDNS advertiser and browser (mdns-sd)
+│   │   │   └── config.rs      # Identity, trusted devices, NTP settings
+│   │   └── vendor/opus/       # libopus 1.6.1 built with the app
+│   ├── build.bat              # Tauri release build + NSIS installer
+│   └── package.json           # Tauri CLI scripts
 ├── output/                    # Unified build destination for all generated APKs and EXEs
 ├── scripts/                   # Auxiliary repository maintenance scripts
 └── build_all.bat              # One-click master script to build both Android and Windows targets
@@ -179,13 +186,12 @@ Nexus/
 - **Hardware**: Android device with Bluetooth HID Device profile support (`BluetoothHidDevice`).
 
 ### Windows Desktop Streamer
-- **Operating System**: Windows 10 / 11 (64-bit).
-- **Go**: Version 1.22 or newer.
+- **Operating System**: Windows 10 / 11 (64-bit) with WebView2 Runtime.
+- **Rust**: Stable toolchain (GNU or MSVC target) with Cargo.
 - **Node.js & npm**: Node.js 18+ and current npm.
-- **Wails CLI v2**: Installed via `go install github.com/wailsapp/wails/v2/cmd/wails@latest`.
-- **C/C++ Compiler**: MinGW-w64 (GCC) or MSVC with CGO support.
-- **libopus & pkg-config**: Development headers and static library for Opus accessible by `pkg-config`.
-- **NSIS** *(Optional, for installer generation)*: Nullsoft Scriptable Install System on `PATH`.
+- **CMake**: 3.16 or newer (builds the vendored libopus).
+- **C/C++ Compiler**: MinGW-w64 (GCC) or MSVC.
+- **NSIS**: Downloaded automatically by the Tauri CLI for installer generation.
 
 ---
 
@@ -206,7 +212,7 @@ To build both the signed Android APK and the Windows desktop binaries into a sin
 Once completed, all artifacts will be copied automatically to the `output/` directory:
 - `Nexus-debug-v1.2.0.apk` (and `Nexus-debug.apk`): Android package signed with release keystore.
 - `Nexus.exe`: Standalone portable Windows executable.
-- `Nexus-amd64-installer.exe`: Windows desktop setup installer.
+- `Nexus_<version>_x64-setup.exe`: Windows desktop setup installer (NSIS, per-user).
 
 ---
 
@@ -233,12 +239,16 @@ After a successful build, `build_apk.bat` reports the versioned APK path, APK si
 ```powershell
 cd desktop
 
-# Live development mode with hot reload:
-wails dev -tags "nexus_opus nolibopusfile"
+npm install
 
-# Production installer build:
+# Live development mode:
+npm run tauri dev
+
+# Production build (portable exe + NSIS installer):
 .\build.bat
 ```
+
+Build outputs live under `desktop/src-tauri/target/release/` — `nexus-desktop.exe` and `bundle/nsis/Nexus_<version>_x64-setup.exe`. `build_all.bat` copies the executable to `output/Nexus.exe`.
 
 ---
 
@@ -253,13 +263,10 @@ wails dev -tags "nexus_opus nolibopusfile"
 
 ### LAN Audio Streaming
 1. Ensure both your Windows PC and Android device are connected to the same Wi-Fi / LAN network.
-2. Launch `Nexus.exe` on your Windows PC.
-3. Open the **Audio Receiver** tab on the Android app and start the receiver service.
-4. The desktop application will automatically discover the phone via mDNS.
-5. Click **Connect** on the desktop card corresponding to your phone. Approve the pairing prompt on your phone (select "Remember" to avoid prompts in the future).
-6. To configure a split stereo setup:
-   - Connect two Android phones to the desktop streamer.
-   - On the desktop device list, switch one device's channel route to **Left** and the second to **Right**. Both phones will now act as synchronized independent stereo speakers.
+2. Open the **Audio Receiver** tab on the Android app and start the receiver service.
+3. Launch `Nexus.exe` on your Windows PC; it advertises itself via mDNS and finds nearby receivers.
+4. In the **Receivers** page, pick a discovered device and connect. Approve a pending request from the Android side when prompted; trusted devices are remembered.
+5. Adjust bitrate, frame size, channel route, clock sync, and trusted devices in **Settings**. The stream keeps running while the window is open, even when other pages are shown.
 
 ### Terminal Agent Console
 1. Navigate to the **Agent** tab on Android.

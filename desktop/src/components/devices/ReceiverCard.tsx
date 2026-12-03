@@ -1,0 +1,128 @@
+import { Button } from '../ui/Button';
+import { Icon } from '../Icon';
+import { SegmentedChoice } from '../ui/SegmentedChoice';
+import { useI18n } from '../../lib/i18n';
+import type { ChannelRoute, Device, DeviceStatus } from '../../types';
+
+interface ReceiverCardProps {
+  device: Device;
+  status?: DeviceStatus;
+  connecting: boolean;
+  phase: number;
+  frameMs: number;
+  onConnect: (device: Device) => void;
+  onDisconnect: (device: Device) => void;
+  onRoute: (deviceId: string, route: ChannelRoute) => void;
+}
+
+export function ReceiverCard({
+  device,
+  status,
+  connecting,
+  phase,
+  frameMs,
+  onConnect,
+  onDisconnect,
+  onRoute,
+}: ReceiverCardProps) {
+  const { t } = useI18n();
+  const connected = !!status;
+  const unsupported = !device.supportedFrameMs.includes(frameMs);
+  const supported = device.supportedFrameMs.length
+    ? device.supportedFrameMs.join(' / ')
+    : '10';
+
+  const statusLabel = connected
+    ? phase < 3
+      ? `${t('devices.status.connected')} · ${t('devices.session.syncing')}`
+      : t('devices.status.connected')
+    : connecting
+      ? t('devices.status.awaiting')
+      : t('devices.status.online');
+
+  const dotClass = connected
+    ? 'state-dot state-dot--live'
+    : connecting
+      ? 'state-dot state-dot--busy'
+      : 'state-dot';
+
+  return (
+    <article className={`receiver${connected ? ' receiver--connected' : ''}`}>
+      <div className="receiver__head">
+        <span className="receiver__icon">
+          <Icon name="graphic_eq" size={23} filled />
+        </span>
+        <div className="receiver__copy">
+          <div className="receiver__name">{device.name}</div>
+          <div className="receiver__host">
+            <Icon name={device.host ? 'lan' : 'link'} size={13} />
+            {device.host || t('devices.inboundOnly')}
+          </div>
+        </div>
+        <div className="receiver__action">
+          {connected ? (
+            <Button variant="outlined" small onClick={() => onDisconnect(device)}>
+              {t('device.disconnect')}
+            </Button>
+          ) : connecting ? (
+            <span className="receiver__pending">
+              <span className="spinner spinner--small" />
+              {t('device.waiting')}
+            </span>
+          ) : (
+            <Button
+              variant="filled"
+              small
+              disabled={unsupported}
+              title={
+                unsupported
+                  ? t('devices.unsupported', { frame: frameMs })
+                  : undefined
+              }
+              onClick={() => onConnect(device)}
+            >
+              {t('device.connect')}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="receiver__foot">
+        <span className="receiver__status">
+          <span className={dotClass} />
+          {statusLabel}
+        </span>
+        {connected ? (
+          <span className="receiver__meta">
+            {Math.round(status.bitrate / 1000)} kbps · {status.frameMs} ms
+          </span>
+        ) : (
+          <span
+            className={`receiver__meta${unsupported ? ' receiver__meta--warn' : ''}`}
+          >
+            {unsupported
+              ? t('devices.unsupported', { frame: frameMs })
+              : t('device.supports', { frames: supported })}
+          </span>
+        )}
+      </div>
+
+      {connected ? (
+        <div className="receiver__channel">
+          <span className="receiver__channel-label">{t('devices.channel')}</span>
+          <SegmentedChoice
+            compact
+            label={t('devices.channel')}
+            value={status.channelRoute}
+            onChange={(route) => onRoute(device.id, route)}
+            options={[
+              { value: 'stereo', label: t('channel.stereo') },
+              { value: 'left', label: t('channel.left') },
+              { value: 'right', label: t('channel.right') },
+            ]}
+          />
+        </div>
+      ) : null}
+    </article>
+  );
+}
