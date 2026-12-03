@@ -213,6 +213,8 @@
   <string name="home_agent_chip">Agent</string>
   <string name="home_keyboard_title">键盘</string>
   <string name="home_touchpad_title">触控板</string>
+  <string name="home_combo_title">触控键盘</string>
+  <string name="home_combo_subtitle">竖屏 · 触控板 + 键盘</string>
   <string name="home_gamepad_title">游戏手柄</string>
   <string name="home_touchpad_subtitle">蓝牙 HID 鼠标控制</string>
   <string name="home_agent_title">Agent 快捷按钮</string>

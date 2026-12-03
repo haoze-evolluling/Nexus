@@ -223,6 +223,9 @@ class MainActivity : AppLocalizedActivity() {
                     onOpenTouchpad = {
                         startActivity(Intent(this@MainActivity, TouchpadActivity::class.java))
                     },
+                    onOpenCombo = {
+                        startActivity(Intent(this@MainActivity, ComboActivity::class.java))
+                    },
                     onOpenGamepad = {
                         startActivity(Intent(this@MainActivity, GamepadActivity::class.java))
                     },

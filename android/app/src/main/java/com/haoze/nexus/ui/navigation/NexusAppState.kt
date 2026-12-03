@@ -43,6 +43,7 @@ data class NexusAppActions(
     val onConnectionTimeout: () -> Unit,
     val onOpenKeyboard: () -> Unit,
     val onOpenTouchpad: () -> Unit,
+    val onOpenCombo: () -> Unit,
     val onOpenGamepad: () -> Unit,
     val onOpenAudioReceiver: () -> Unit,
     val onCoreCommand: (CoreCommand) -> Unit,

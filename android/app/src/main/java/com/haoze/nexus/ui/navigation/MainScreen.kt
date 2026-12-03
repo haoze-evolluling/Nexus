@@ -165,6 +165,7 @@ fun NexusMainScreen(
                                             onShowDeviceList = ::openDeviceList,
                                             onOpenKeyboard = actions.onOpenKeyboard,
                                             onOpenTouchpad = actions.onOpenTouchpad,
+                                            onOpenCombo = actions.onOpenCombo,
                                             onOpenGamepad = actions.onOpenGamepad,
                                             onOpenTvRemote = {
                                                 openDestination(BottomBarDestination.TV_REMOTE) {

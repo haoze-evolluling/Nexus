@@ -12,6 +12,7 @@ import androidx.compose.material.icons.twotone.SportsEsports
 import androidx.compose.material.icons.twotone.Terminal
 import androidx.compose.material.icons.twotone.TouchApp
 import androidx.compose.material.icons.twotone.Tv
+import androidx.compose.material.icons.twotone.VerticalSplit
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +40,7 @@ fun HomePage(
     onShowDeviceList: () -> Unit,
     onOpenKeyboard: () -> Unit,
     onOpenTouchpad: () -> Unit,
+    onOpenCombo: () -> Unit,
     onOpenGamepad: () -> Unit,
     onOpenTvRemote: () -> Unit,
     onOpenAudioReceiver: () -> Unit,
@@ -93,6 +95,14 @@ fun HomePage(
                             title = stringResource(R.string.home_touchpad_title),
                             description = stringResource(R.string.peripheral_touchpad_subtitle),
                             onClick = { onOpenTouchpad() }
+                        )
+                    }
+                    item {
+                        SettingsJumpPageWidget(
+                            icon = Icons.TwoTone.VerticalSplit,
+                            title = stringResource(R.string.home_combo_title),
+                            description = stringResource(R.string.home_combo_subtitle),
+                            onClick = { onOpenCombo() }
                         )
                     }
                     item {

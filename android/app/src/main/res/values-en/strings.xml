@@ -205,6 +205,8 @@
     <string name="home_agent_chip">Agent</string>
     <string name="home_keyboard_title">Keyboard</string>
     <string name="home_touchpad_title">Touchpad</string>
+    <string name="home_combo_title">Touch Keyboard</string>
+    <string name="home_combo_subtitle">Portrait · touchpad + keyboard</string>
     <string name="home_gamepad_title">Gamepad</string>
     <string name="home_touchpad_subtitle">Bluetooth HID mouse control</string>
     <string name="home_agent_title">Agent Shortcuts</string>
