@@ -7,7 +7,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.twotone.Delete
 import androidx.compose.material.icons.twotone.GraphicEq
 import androidx.compose.material.icons.twotone.Keyboard
-import androidx.compose.material.icons.twotone.SportsEsports
 import androidx.compose.material.icons.twotone.TouchApp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,7 +36,6 @@ fun FeedbackSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
     val context = LocalContext.current
     val haptic = rememberBooleanPref("haptic_feedback", true)
     val sound = rememberBooleanPref("key_sound_enabled", true)
-    val vibration = rememberBooleanPref("gamepad_vibration_enabled", true)
     val soundPackRepository = remember { CustomSoundPackRepository(context) }
     val scope = rememberCoroutineScope()
     var soundPacks by remember { mutableStateOf(soundPackRepository.listPacks()) }
@@ -101,7 +99,7 @@ fun FeedbackSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
     })
 
     SettingsSubScaffold(
-        title = stringResource(R.string.settings_section_feedback),
+        title = stringResource(R.string.settings_sub_feedback_title),
         onBack = onBack,
         bottomPadding = bottomPadding
     ) {
@@ -128,18 +126,6 @@ fun FeedbackSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
                         onCheckedChange = {
                             sound.value = it
                             writeBooleanPref(context, "key_sound_enabled", it)
-                        }
-                    )
-                }
-                item {
-                    SettingsSwitchWidget(
-                        icon = Icons.TwoTone.SportsEsports,
-                        title = stringResource(R.string.settings_gamepad_vibration),
-                        description = stringResource(R.string.settings_gamepad_vibration_subtitle),
-                        checked = vibration.value,
-                        onCheckedChange = {
-                            vibration.value = it
-                            writeBooleanPref(context, "gamepad_vibration_enabled", it)
                         }
                     )
                 }

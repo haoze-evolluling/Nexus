@@ -37,14 +37,23 @@ import com.haoze.nexus.ui.design.theme.NexusThemeHolder
 import com.haoze.nexus.ui.screen.agent.AgentPage
 import com.haoze.nexus.ui.screen.device.DeviceListPage
 import com.haoze.nexus.ui.screen.home.HomePage
+import com.haoze.nexus.ui.screen.settings.AboutInfoSettingsPage
+import com.haoze.nexus.ui.screen.settings.AboutSettingsPage
+import com.haoze.nexus.ui.screen.settings.AboutSupportSettingsPage
+import com.haoze.nexus.ui.screen.settings.AppearanceBackgroundPage
+import com.haoze.nexus.ui.screen.settings.AppearanceMotionPage
 import com.haoze.nexus.ui.screen.settings.AppearanceSettingsPage
 import com.haoze.nexus.ui.screen.settings.AudioSettingsPage
 import com.haoze.nexus.ui.screen.settings.BottomBarSettingsPage
+import com.haoze.nexus.ui.screen.settings.ConnectionAudioSettingsPage
 import com.haoze.nexus.ui.screen.settings.ConnectionSettingsPage
-import com.haoze.nexus.ui.screen.settings.AboutSettingsPage
 import com.haoze.nexus.ui.screen.settings.DataManagementSettingsPage
 import com.haoze.nexus.ui.screen.settings.FeedbackSettingsPage
-import com.haoze.nexus.ui.screen.settings.InputSettingsPage
+import com.haoze.nexus.ui.screen.settings.GeneralSettingsPage
+import com.haoze.nexus.ui.screen.settings.InputFeedbackSettingsPage
+import com.haoze.nexus.ui.screen.settings.InputGamepadSettingsPage
+import com.haoze.nexus.ui.screen.settings.InputKeyboardSettingsPage
+import com.haoze.nexus.ui.screen.settings.InputPointerSettingsPage
 import com.haoze.nexus.ui.screen.settings.LanguageSettingsPage
 import com.haoze.nexus.ui.screen.settings.SettingsPage
 import com.haoze.nexus.ui.screen.settings.SponsorListSettingsPage
@@ -258,6 +267,7 @@ private fun NexusSubRoute(
             modifier = modifier
         )
 
+        // 外观
         NexusRoute.Appearance -> AppearanceSettingsPage(
             onNavigate = { navigator.push(it) },
             onBack = back,
@@ -271,29 +281,84 @@ private fun NexusSubRoute(
             modifier = modifier
         )
 
-        NexusRoute.Input -> InputSettingsPage(onBack = back, bottomPadding = bottomPadding)
+        NexusRoute.AppearanceBackground -> AppearanceBackgroundPage(
+            onBack = back,
+            bottomPadding = bottomPadding,
+            modifier = modifier
+        )
+
+        NexusRoute.AppearanceMotion -> AppearanceMotionPage(
+            onBack = back,
+            bottomPadding = bottomPadding,
+            modifier = modifier
+        )
+
+        NexusRoute.BottomBar -> BottomBarSettingsPage(onBack = back, bottomPadding = bottomPadding)
+
+        // 输入与反馈
+        NexusRoute.InputFeedback -> InputFeedbackSettingsPage(
+            onNavigate = { navigator.push(it) },
+            onBack = back,
+            bottomPadding = bottomPadding,
+            modifier = modifier
+        )
+
+        NexusRoute.InputKeyboard -> InputKeyboardSettingsPage(onBack = back, bottomPadding = bottomPadding)
+        NexusRoute.InputPointer -> InputPointerSettingsPage(onBack = back, bottomPadding = bottomPadding)
+        NexusRoute.InputGamepad -> InputGamepadSettingsPage(onBack = back, bottomPadding = bottomPadding)
         NexusRoute.Feedback -> FeedbackSettingsPage(onBack = back, bottomPadding = bottomPadding)
+
+        // 连接与音频
+        NexusRoute.ConnectionAudio -> ConnectionAudioSettingsPage(
+            onNavigate = { navigator.push(it) },
+            onBack = back,
+            bottomPadding = bottomPadding,
+            modifier = modifier
+        )
+
         NexusRoute.Connection -> ConnectionSettingsPage(
             inputProfile = state.inputProfile,
             onInputProfileChanged = actions.onInputProfileChanged,
             onBack = back,
             bottomPadding = bottomPadding
         )
+
         NexusRoute.Audio -> AudioSettingsPage(
             repository = state.audioRepository,
             trustRepository = state.audioTrustRepository,
             onBack = back,
             bottomPadding = bottomPadding
         )
+
+        // 通用
+        NexusRoute.General -> GeneralSettingsPage(
+            onNavigate = { navigator.push(it) },
+            onBack = back,
+            bottomPadding = bottomPadding,
+            modifier = modifier
+        )
+
+        NexusRoute.Language -> LanguageSettingsPage(onBack = back, bottomPadding = bottomPadding)
         NexusRoute.DataManagement -> DataManagementSettingsPage(
             onBack = back,
             bottomPadding = bottomPadding
         )
+
+        // 关于
         NexusRoute.About -> AboutSettingsPage(
+            onNavigate = { navigator.push(it) },
+            onBack = back,
+            bottomPadding = bottomPadding,
+            modifier = modifier
+        )
+
+        NexusRoute.AboutInfo -> AboutInfoSettingsPage(onBack = back, bottomPadding = bottomPadding)
+        NexusRoute.AboutSupport -> AboutSupportSettingsPage(
             onNavigate = { navigator.push(it) },
             onBack = back,
             bottomPadding = bottomPadding
         )
+
         NexusRoute.Sponsor -> SponsorSettingsPage(
             onBack = back,
             bottomPadding = bottomPadding
@@ -302,8 +367,6 @@ private fun NexusSubRoute(
             onBack = back,
             bottomPadding = bottomPadding
         )
-        NexusRoute.BottomBar -> BottomBarSettingsPage(onBack = back, bottomPadding = bottomPadding)
-        NexusRoute.Language -> LanguageSettingsPage(onBack = back, bottomPadding = bottomPadding)
         NexusRoute.Agent -> AgentPage(
             isConnected = state.isConnected,
             connectedDeviceName = state.connectedDeviceName,

@@ -36,18 +36,38 @@ fun NexusNavHost(
     ) {
         nexusEntry<NexusRoute.Main>(NavSwipeDirection.None, backdrop = false, content)
         nexusEntry<NexusRoute.SettingsRoot>(swipeDismiss, backdrop = true, content)
+
+        // 外观
         nexusEntry<NexusRoute.Appearance>(swipeDismiss, backdrop = true, content)
         nexusEntry<NexusRoute.Theme>(swipeDismiss, backdrop = true, content)
-        nexusEntry<NexusRoute.Input>(swipeDismiss, backdrop = true, content)
+        nexusEntry<NexusRoute.AppearanceBackground>(swipeDismiss, backdrop = true, content)
+        nexusEntry<NexusRoute.AppearanceMotion>(swipeDismiss, backdrop = true, content)
+        nexusEntry<NexusRoute.BottomBar>(swipeDismiss, backdrop = true, content)
+
+        // 输入与反馈
+        nexusEntry<NexusRoute.InputFeedback>(swipeDismiss, backdrop = true, content)
+        nexusEntry<NexusRoute.InputKeyboard>(swipeDismiss, backdrop = true, content)
+        nexusEntry<NexusRoute.InputPointer>(swipeDismiss, backdrop = true, content)
+        nexusEntry<NexusRoute.InputGamepad>(swipeDismiss, backdrop = true, content)
         nexusEntry<NexusRoute.Feedback>(swipeDismiss, backdrop = true, content)
+
+        // 连接与音频
+        nexusEntry<NexusRoute.ConnectionAudio>(swipeDismiss, backdrop = true, content)
         nexusEntry<NexusRoute.Connection>(swipeDismiss, backdrop = true, content)
         nexusEntry<NexusRoute.Audio>(swipeDismiss, backdrop = true, content)
+
+        // 通用
+        nexusEntry<NexusRoute.General>(swipeDismiss, backdrop = true, content)
         nexusEntry<NexusRoute.Language>(swipeDismiss, backdrop = true, content)
         nexusEntry<NexusRoute.DataManagement>(swipeDismiss, backdrop = true, content)
+
+        // 关于
         nexusEntry<NexusRoute.About>(swipeDismiss, backdrop = true, content)
+        nexusEntry<NexusRoute.AboutInfo>(swipeDismiss, backdrop = true, content)
+        nexusEntry<NexusRoute.AboutSupport>(swipeDismiss, backdrop = true, content)
         nexusEntry<NexusRoute.Sponsor>(swipeDismiss, backdrop = true, content)
         nexusEntry<NexusRoute.SponsorList>(swipeDismiss, backdrop = true, content)
-        nexusEntry<NexusRoute.BottomBar>(swipeDismiss, backdrop = true, content)
+
         nexusEntry<NexusRoute.Agent>(swipeDismiss, backdrop = true, content)
         nexusEntry<NexusRoute.TvRemote>(swipeDismiss, backdrop = true, content)
         nexusEntry<NexusRoute.DeviceList>(swipeDismiss, backdrop = true, content)

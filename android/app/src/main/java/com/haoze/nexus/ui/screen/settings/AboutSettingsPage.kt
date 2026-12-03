@@ -25,18 +25,11 @@ private const val BLUKE_REPOSITORY_URL = "https://github.com/arnav-kr/Bluke"
 private const val KBSIM_REPOSITORY_URL = "https://github.com/tplai/kbsim"
 private const val GPL_LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 
-/** 版本、开源致谢与项目支持入口。 */
+/** 应用信息：应用名称与当前版本。 */
 @Composable
-fun AboutSettingsPage(
-    onNavigate: (NexusRoute) -> Unit,
-    onBack: () -> Unit,
-    bottomPadding: Dp
-) {
-    val context = LocalContext.current
-    val versionName = BuildConfig.VERSION_NAME
-
+fun AboutInfoSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
     SettingsSubScaffold(
-        title = stringResource(R.string.settings_category_about),
+        title = stringResource(R.string.settings_sub_app_info_title),
         onBack = onBack,
         bottomPadding = bottomPadding
     ) {
@@ -54,14 +47,37 @@ fun AboutSettingsPage(
                     SettingsBaseWidget(
                         icon = Icons.TwoTone.Info,
                         title = stringResource(R.string.settings_version),
-                        description = versionName,
+                        description = BuildConfig.VERSION_NAME,
                         onClick = {}
                     )
                 }
             }
         }
+    }
+}
+
+/** 支持与致谢：赞助入口、开源项目与许可信息。 */
+@Composable
+fun AboutSupportSettingsPage(
+    onNavigate: (NexusRoute) -> Unit,
+    onBack: () -> Unit,
+    bottomPadding: Dp
+) {
+    val context = LocalContext.current
+
+    fun openUrl(url: String) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
+    }
+
+    SettingsSubScaffold(
+        title = stringResource(R.string.settings_sub_support_title),
+        onBack = onBack,
+        bottomPadding = bottomPadding
+    ) {
         item {
-            SegmentedColumn(title = stringResource(R.string.settings_group_about)) {
+            SegmentedColumn(title = stringResource(R.string.settings_sub_support_title)) {
                 item {
                     SettingsJumpPageWidget(
                         icon = Icons.TwoTone.Favorite,
@@ -83,13 +99,7 @@ fun AboutSettingsPage(
                         icon = Icons.TwoTone.BugReport,
                         title = stringResource(R.string.about_github_repo_title),
                         description = PROJECT_REPOSITORY_URL.removePrefix("https://"),
-                        onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(PROJECT_REPOSITORY_URL))
-                                )
-                            }
-                        }
+                        onClick = { openUrl(PROJECT_REPOSITORY_URL) }
                     )
                 }
                 item {
@@ -97,13 +107,7 @@ fun AboutSettingsPage(
                         icon = Icons.TwoTone.Bluetooth,
                         title = stringResource(R.string.about_acknowledgements_bluke_title),
                         description = stringResource(R.string.about_acknowledgements_bluke_desc),
-                        onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(BLUKE_REPOSITORY_URL))
-                                )
-                            }
-                        }
+                        onClick = { openUrl(BLUKE_REPOSITORY_URL) }
                     )
                 }
                 item {
@@ -111,13 +115,7 @@ fun AboutSettingsPage(
                         icon = Icons.TwoTone.GraphicEq,
                         title = stringResource(R.string.about_acknowledgements_kbsim_title),
                         description = stringResource(R.string.about_acknowledgements_kbsim_desc),
-                        onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(KBSIM_REPOSITORY_URL))
-                                )
-                            }
-                        }
+                        onClick = { openUrl(KBSIM_REPOSITORY_URL) }
                     )
                 }
                 item {
@@ -125,13 +123,7 @@ fun AboutSettingsPage(
                         icon = Icons.TwoTone.Info,
                         title = stringResource(R.string.about_license_title),
                         description = stringResource(R.string.about_license_desc),
-                        onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(GPL_LICENSE_URL))
-                                )
-                            }
-                        }
+                        onClick = { openUrl(GPL_LICENSE_URL) }
                     )
                 }
             }

@@ -33,9 +33,9 @@ import androidx.compose.ui.unit.dp
 import com.haoze.nexus.R
 import com.haoze.nexus.ui.compose.ThemeColorStyle as LegacyThemeColorStyle
 import com.haoze.nexus.ui.compose.getThemeColorStyle
+import com.haoze.nexus.ui.compose.getThemeModeIndex
 import com.haoze.nexus.ui.compose.setThemeColorStyle
 import com.haoze.nexus.ui.compose.setThemeModeIndex
-import com.haoze.nexus.ui.compose.getThemeModeIndex
 import com.haoze.nexus.ui.design.component.NexusPageScaffold
 import com.haoze.nexus.ui.design.motion.NexusNavAnimationStyle
 import com.haoze.nexus.ui.design.motion.PredictiveBackExitDirection
@@ -48,25 +48,37 @@ import com.haoze.nexus.ui.design.settings.SettingsSwitchWidget
 import com.haoze.nexus.ui.design.theme.NexusBottomBarStyle
 import com.haoze.nexus.ui.design.theme.NexusThemeHolder
 import com.haoze.nexus.ui.design.theme.ThemeColorStyle
-import com.haoze.nexus.ui.navigation.NexusRoute
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import kotlin.math.roundToInt
 
+/** 主题与色彩：显示模式、主题色、动态取色与配色规格。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AppearanceSettingsPage(
-    onNavigate: (NexusRoute) -> Unit,
+fun ThemeSettingsPage(
     onBack: () -> Unit,
     bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val config = NexusThemeHolder.config
+    val repository = NexusThemeHolder.repository
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     var modeIndex by remember { mutableStateOf(getThemeModeIndex(context)) }
+    var colorStyle by remember {
+        mutableStateOf(
+            ThemeColorStyle.fromStorageValue(getThemeColorStyle(context).storageValue)
+        )
+    }
+    var dynamicColor by remember { mutableStateOf(config.useDynamicColor) }
+    var highContrast by remember { mutableStateOf(config.isHighContrastMode) }
+    var paletteStyle by remember { mutableStateOf(config.dynamicPaletteStyle) }
+    var colorSpec by remember { mutableStateOf(config.dynamicColorSpec) }
+    var useBackgroundSeed by remember { mutableStateOf(config.isUseBackgroundSeedColor) }
 
     NexusPageScaffold(
-        title = stringResource(R.string.settings_section_appearance_title),
+        title = stringResource(R.string.settings_sub_theme_title),
         onBack = onBack,
         bottomPadding = bottomPadding,
         scrollBehavior = scrollBehavior
@@ -96,84 +108,9 @@ fun AppearanceSettingsPage(
                             }
                         )
                     }
-                    item {
-                        SettingsJumpPageWidget(
-                            icon = Icons.TwoTone.Palette,
-                            title = stringResource(R.string.settings_group_theme_color),
-                            description = stringResource(R.string.settings_theme_color_system_summary),
-                            onClick = { onNavigate(NexusRoute.Theme) }
-                        )
-                    }
-                    item {
-                        SettingsJumpPageWidget(
-                            icon = Icons.TwoTone.Tune,
-                            title = stringResource(R.string.bottom_bar_customization),
-                            description = stringResource(R.string.bottom_bar_customization_subtitle),
-                            onClick = { onNavigate(NexusRoute.BottomBar) }
-                        )
-                    }
                 }
             }
-        }
-    }
-}
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ThemeSettingsPage(
-    onBack: () -> Unit,
-    bottomPadding: Dp,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val config = NexusThemeHolder.config
-    val repository = NexusThemeHolder.repository
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-
-    var colorStyle by remember {
-        mutableStateOf(
-            ThemeColorStyle.fromStorageValue(getThemeColorStyle(context).storageValue)
-        )
-    }
-    var dynamicColor by remember { mutableStateOf(config.useDynamicColor) }
-    var highContrast by remember { mutableStateOf(config.isHighContrastMode) }
-    var backgroundDim by remember { mutableFloatStateOf(config.backgroundDim) }
-    var bottomBarStyle by remember { mutableStateOf(config.bottomBarStyle) }
-    var navAnimation by remember { mutableStateOf(config.navAnimationStyle) }
-    var navExitDirection by remember { mutableStateOf(config.navExitDirection) }
-    var navSwipeDismiss by remember { mutableStateOf(config.navSwipeDismiss) }
-    var paletteStyle by remember { mutableStateOf(config.dynamicPaletteStyle) }
-    var colorSpec by remember { mutableStateOf(config.dynamicColorSpec) }
-    var useBackgroundSeed by remember { mutableStateOf(config.isUseBackgroundSeedColor) }
-    var cardAlpha by remember { mutableFloatStateOf(NexusThemeHolder.cardConfig.cardAlpha) }
-
-    val pickBackground = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            repository?.applyCustomBackground(config, NexusThemeHolder.cardConfig, uri)
-        }
-    }
-
-    NexusPageScaffold(
-        title = stringResource(R.string.settings_group_theme_color),
-        onBack = onBack,
-        bottomPadding = bottomPadding,
-        scrollBehavior = scrollBehavior
-    ) { padding ->
-        LazyColumn(
-            modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + 16.dp
-            )
-        ) {
             item {
                 SegmentedColumn(title = stringResource(R.string.settings_group_theme_color)) {
                     item {
@@ -262,7 +199,53 @@ fun ThemeSettingsPage(
                     }
                 }
             }
+        }
+    }
+}
 
+/** 背景与质感：背景图片、背景暗化与卡片透明度。 */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AppearanceBackgroundPage(
+    onBack: () -> Unit,
+    bottomPadding: Dp,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val config = NexusThemeHolder.config
+    val repository = NexusThemeHolder.repository
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    var backgroundDim by remember { mutableFloatStateOf(config.backgroundDim) }
+    var cardAlpha by remember { mutableFloatStateOf(NexusThemeHolder.cardConfig.cardAlpha) }
+
+    val pickBackground = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            repository?.applyCustomBackground(config, NexusThemeHolder.cardConfig, uri)
+        }
+    }
+
+    NexusPageScaffold(
+        title = stringResource(R.string.settings_sub_background_title),
+        onBack = onBack,
+        bottomPadding = bottomPadding,
+        scrollBehavior = scrollBehavior
+    ) { padding ->
+        LazyColumn(
+            modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding(),
+                bottom = padding.calculateBottomPadding() + 16.dp
+            )
+        ) {
             item {
                 SegmentedColumn(title = stringResource(R.string.settings_background_group)) {
                     item {
@@ -278,7 +261,11 @@ fun ThemeSettingsPage(
                             title = stringResource(R.string.settings_background_clear),
                             enabled = config.customBackgroundUri != null,
                             onClick = {
-                                repository?.applyCustomBackground(config, NexusThemeHolder.cardConfig, null)
+                                repository?.applyCustomBackground(
+                                    config,
+                                    NexusThemeHolder.cardConfig,
+                                    null
+                                )
                             }
                         )
                     }
@@ -298,13 +285,15 @@ fun ThemeSettingsPage(
             }
 
             item {
-                SegmentedColumn(title = stringResource(R.string.settings_group_effects)) {
+                SegmentedColumn(title = stringResource(R.string.settings_sub_texture_title)) {
                     item {
                         SettingsChooseWidget(
                             icon = Icons.TwoTone.Tune,
                             title = stringResource(R.string.settings_card_alpha),
                             description = stringResource(R.string.settings_card_alpha_desc),
-                            items = (3..10).map { stringResource(R.string.settings_card_alpha_value, it * 10) },
+                            items = (3..10).map {
+                                stringResource(R.string.settings_card_alpha_value, it * 10)
+                            },
                             selectedIndex = ((cardAlpha * 10).roundToInt() - 3).coerceIn(0, 7),
                             onSelectedIndexChange = { index ->
                                 cardAlpha = (index + 3) / 10f
@@ -312,60 +301,96 @@ fun ThemeSettingsPage(
                             }
                         )
                     }
-                    item {
-                        SettingsChooseWidget(
-                            icon = Icons.TwoTone.Tune,
-                            title = stringResource(R.string.settings_bottom_bar_style),
-                            items = listOf(
-                                stringResource(R.string.settings_bottom_bar_style_standard),
-                                stringResource(R.string.settings_bottom_bar_style_floating)
-                            ),
-                            selectedIndex = bottomBarStyle.ordinal,
-                            onSelectedIndexChange = { index ->
-                                bottomBarStyle = NexusBottomBarStyle.fromOrdinal(index)
-                                repository?.applyBottomBarStyle(config, bottomBarStyle)
-                            }
-                        )
-                    }
-                    item {
-                        SettingsChooseWidget(
-                            icon = Icons.TwoTone.Animation,
-                            title = stringResource(R.string.settings_nav_animation),
-                            description = stringResource(R.string.settings_nav_animation_desc),
-                            items = NexusNavAnimationStyle.entries.map { navAnimationLabel(it) },
-                            selectedIndex = NexusNavAnimationStyle.entries.indexOf(navAnimation),
-                            onSelectedIndexChange = { index ->
-                                navAnimation = NexusNavAnimationStyle.entries[index]
-                                repository?.applyNavAnimationStyle(config, navAnimation)
-                            }
-                        )
-                    }
-                    item {
-                        SettingsChooseWidget(
-                            icon = Icons.TwoTone.SwapHoriz,
-                            title = stringResource(R.string.settings_nav_exit_direction),
-                            description = stringResource(R.string.settings_nav_exit_direction_desc),
-                            enabled = navAnimation == NexusNavAnimationStyle.SCALE,
-                            items = PredictiveBackExitDirection.entries.map { navExitDirectionLabel(it) },
-                            selectedIndex = PredictiveBackExitDirection.entries.indexOf(navExitDirection),
-                            onSelectedIndexChange = { index ->
-                                navExitDirection = PredictiveBackExitDirection.entries[index]
-                                repository?.applyNavExitDirection(config, navExitDirection)
-                            }
-                        )
-                    }
-                    item {
-                        SettingsSwitchWidget(
-                            icon = Icons.TwoTone.Swipe,
-                            title = stringResource(R.string.settings_nav_swipe_dismiss),
-                            description = stringResource(R.string.settings_nav_swipe_dismiss_desc),
-                            checked = navSwipeDismiss,
-                            onCheckedChange = {
-                                navSwipeDismiss = it
-                                repository?.applyNavSwipeDismiss(config, it)
-                            }
-                        )
-                    }
+                }
+            }
+        }
+    }
+}
+
+/** 界面与动效：页面过渡动画、返回手势与底栏样式。 */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AppearanceMotionPage(
+    onBack: () -> Unit,
+    bottomPadding: Dp,
+    modifier: Modifier = Modifier
+) {
+    val config = NexusThemeHolder.config
+    val repository = NexusThemeHolder.repository
+
+    var navAnimation by remember { mutableStateOf(config.navAnimationStyle) }
+    var navExitDirection by remember { mutableStateOf(config.navExitDirection) }
+    var navSwipeDismiss by remember { mutableStateOf(config.navSwipeDismiss) }
+    var bottomBarStyle by remember { mutableStateOf(config.bottomBarStyle) }
+
+    SettingsSubScaffold(
+        title = stringResource(R.string.settings_sub_motion_title),
+        onBack = onBack,
+        bottomPadding = bottomPadding,
+        modifier = modifier
+    ) {
+        item {
+            SegmentedColumn(title = stringResource(R.string.settings_group_effects)) {
+                item {
+                    SettingsChooseWidget(
+                        icon = Icons.TwoTone.Animation,
+                        title = stringResource(R.string.settings_nav_animation),
+                        description = stringResource(R.string.settings_nav_animation_desc),
+                        items = NexusNavAnimationStyle.entries.map { navAnimationLabel(it) },
+                        selectedIndex = NexusNavAnimationStyle.entries.indexOf(navAnimation),
+                        onSelectedIndexChange = { index ->
+                            navAnimation = NexusNavAnimationStyle.entries[index]
+                            repository?.applyNavAnimationStyle(config, navAnimation)
+                        }
+                    )
+                }
+                item {
+                    SettingsChooseWidget(
+                        icon = Icons.TwoTone.SwapHoriz,
+                        title = stringResource(R.string.settings_nav_exit_direction),
+                        description = stringResource(R.string.settings_nav_exit_direction_desc),
+                        enabled = navAnimation == NexusNavAnimationStyle.SCALE,
+                        items = PredictiveBackExitDirection.entries.map {
+                            navExitDirectionLabel(it)
+                        },
+                        selectedIndex = PredictiveBackExitDirection.entries.indexOf(navExitDirection),
+                        onSelectedIndexChange = { index ->
+                            navExitDirection = PredictiveBackExitDirection.entries[index]
+                            repository?.applyNavExitDirection(config, navExitDirection)
+                        }
+                    )
+                }
+                item {
+                    SettingsSwitchWidget(
+                        icon = Icons.TwoTone.Swipe,
+                        title = stringResource(R.string.settings_nav_swipe_dismiss),
+                        description = stringResource(R.string.settings_nav_swipe_dismiss_desc),
+                        checked = navSwipeDismiss,
+                        onCheckedChange = {
+                            navSwipeDismiss = it
+                            repository?.applyNavSwipeDismiss(config, it)
+                        }
+                    )
+                }
+            }
+        }
+
+        item {
+            SegmentedColumn(title = stringResource(R.string.settings_bottom_bar_style)) {
+                item {
+                    SettingsChooseWidget(
+                        icon = Icons.TwoTone.Tune,
+                        title = stringResource(R.string.settings_bottom_bar_style),
+                        items = listOf(
+                            stringResource(R.string.settings_bottom_bar_style_standard),
+                            stringResource(R.string.settings_bottom_bar_style_floating)
+                        ),
+                        selectedIndex = bottomBarStyle.ordinal,
+                        onSelectedIndexChange = { index ->
+                            bottomBarStyle = NexusBottomBarStyle.fromOrdinal(index)
+                            repository?.applyBottomBarStyle(config, bottomBarStyle)
+                        }
+                    )
                 }
             }
         }
