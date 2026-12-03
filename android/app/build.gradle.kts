@@ -10,7 +10,7 @@ plugins {
 
 // 版本号唯一真源：只需修改 appVersionName，versionCode 会自动按
 // major * 10000 + minor * 100 + patch 推导（例如 1.2.0 -> 10200）。
-val appVersionName = "1.3.0"
+val appVersionName = "1.3.1"
 val appVersionCode = appVersionName
     .substringBefore('-')
     .split('.')
