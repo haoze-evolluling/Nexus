@@ -2,6 +2,10 @@ package com.haoze.nexus.ui.design.theme
 
 import android.net.Uri
 import androidx.compose.ui.graphics.toArgb
+import com.haoze.nexus.ui.design.motion.NexusNavAnimationStyle
+import com.haoze.nexus.ui.design.motion.PredictiveBackExitDirection
+import com.haoze.nexus.ui.design.motion.predictiveBackExitDirectionFromStorage
+import com.haoze.nexus.ui.design.motion.storageValue
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 
@@ -51,6 +55,13 @@ class ThemeRepository(private val prefs: ThemePrefs) {
         config.bottomBarStyle = NexusBottomBarStyle.fromOrdinal(
             prefs.getInt(KEY_BOTTOM_BAR_STYLE, NexusBottomBarStyle.FLOATING.ordinal)
         )
+        config.navAnimationStyle = NexusNavAnimationStyle.fromStorageValue(
+            prefs.getString(KEY_NAV_ANIMATION, null)
+        )
+        config.navExitDirection = predictiveBackExitDirectionFromStorage(
+            prefs.getString(KEY_NAV_EXIT_DIRECTION, null)
+        )
+        config.navSwipeDismiss = prefs.getBoolean(KEY_NAV_SWIPE_DISMISS, true)
 
         cardConfig.cardAlpha = prefs.getFloat(KEY_CARD_ALPHA, 1f)
         cardConfig.isCustomBackgroundEnabled = prefs.getBoolean(KEY_CARD_CUSTOM_BACKGROUND, false)
@@ -126,6 +137,21 @@ class ThemeRepository(private val prefs: ThemePrefs) {
         config.bottomBarStyle = style
     }
 
+    fun applyNavAnimationStyle(config: ThemeConfig, style: NexusNavAnimationStyle) {
+        prefs.putString(KEY_NAV_ANIMATION, style.storageValue)
+        config.navAnimationStyle = style
+    }
+
+    fun applyNavExitDirection(config: ThemeConfig, direction: PredictiveBackExitDirection) {
+        prefs.putString(KEY_NAV_EXIT_DIRECTION, direction.storageValue())
+        config.navExitDirection = direction
+    }
+
+    fun applyNavSwipeDismiss(config: ThemeConfig, enabled: Boolean) {
+        prefs.putBoolean(KEY_NAV_SWIPE_DISMISS, enabled)
+        config.navSwipeDismiss = enabled
+    }
+
     fun applyCardAlpha(cardConfig: CardConfig, alpha: Float) {
         prefs.putFloat(KEY_CARD_ALPHA, alpha)
         cardConfig.cardAlpha = alpha
@@ -144,6 +170,9 @@ class ThemeRepository(private val prefs: ThemePrefs) {
         const val KEY_HIGH_CONTRAST = "theme_high_contrast"
         const val KEY_BUILTIN_MONO = "theme_use_builtin_mono"
         const val KEY_BOTTOM_BAR_STYLE = "theme_bottom_bar_style"
+        const val KEY_NAV_ANIMATION = "nav_transition_animation"
+        const val KEY_NAV_EXIT_DIRECTION = "nav_transition_exit_direction"
+        const val KEY_NAV_SWIPE_DISMISS = "nav_swipe_dismiss"
         const val KEY_CARD_ALPHA = "card_alpha"
         const val KEY_CARD_CUSTOM_BACKGROUND = "card_custom_background_enabled"
         const val KEY_CARD_SHADOW = "card_shadow_enabled"

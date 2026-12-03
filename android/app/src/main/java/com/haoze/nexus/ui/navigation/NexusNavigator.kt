@@ -1,14 +1,21 @@
 package com.haoze.nexus.ui.navigation
 
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import top.yukonga.miuix.kmp.nav.core.NavBackStack
+import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 
-/** 轻量子页面返回栈，首项固定为 [NexusRoute.Main]。 */
-class NexusNavigator(initial: NexusRoute = NexusRoute.Main) {
+/**
+ * 轻量子页面返回栈，首项固定为 [NexusRoute.Main]。
+ *
+ * 返回栈本身是 miuix-nav 的 [NavBackStack]（`SnapshotStateList<NavKey>`），
+ * 因此可直接交给 `NavDisplay` 渲染并获得预测性返回、滑动返回与状态恢复能力。
+ */
+class NexusNavigator(val backStack: NavBackStack) {
 
-    val backStack = mutableStateListOf(initial)
-
-    val current: NexusRoute get() = backStack.last()
+    val current: NexusRoute
+        get() = backStack.lastOrNull() as? NexusRoute ?: NexusRoute.Main
 
     val canPop: Boolean get() = backStack.size > 1
 
@@ -32,6 +39,13 @@ class NexusNavigator(initial: NexusRoute = NexusRoute.Main) {
             backStack.removeAt(backStack.lastIndex)
         }
     }
+}
+
+/** 创建可跨配置变更与进程重建恢复的返回栈及导航器。 */
+@Composable
+fun rememberNexusNavigator(): NexusNavigator {
+    val backStack = rememberNavBackStack<NexusRoute>(NexusRoute.Main)
+    return remember(backStack) { NexusNavigator(backStack) }
 }
 
 val LocalNavigator = staticCompositionLocalOf<NexusNavigator> {

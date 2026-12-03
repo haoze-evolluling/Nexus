@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.twotone.Animation
 import androidx.compose.material.icons.twotone.Brightness4
 import androidx.compose.material.icons.twotone.DarkMode
 import androidx.compose.material.icons.twotone.Image
 import androidx.compose.material.icons.twotone.Palette
+import androidx.compose.material.icons.twotone.SwapHoriz
+import androidx.compose.material.icons.twotone.Swipe
 import androidx.compose.material.icons.twotone.Tune
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.TopAppBarDefaults
@@ -34,6 +37,8 @@ import com.haoze.nexus.ui.compose.setThemeColorStyle
 import com.haoze.nexus.ui.compose.setThemeModeIndex
 import com.haoze.nexus.ui.compose.getThemeModeIndex
 import com.haoze.nexus.ui.design.component.NexusPageScaffold
+import com.haoze.nexus.ui.design.motion.NexusNavAnimationStyle
+import com.haoze.nexus.ui.design.motion.PredictiveBackExitDirection
 import com.haoze.nexus.ui.design.settings.SegmentedColumn
 import com.haoze.nexus.ui.design.settings.SettingsBaseWidget
 import com.haoze.nexus.ui.design.settings.SettingsChooseWidget
@@ -134,6 +139,9 @@ fun ThemeSettingsPage(
     var highContrast by remember { mutableStateOf(config.isHighContrastMode) }
     var backgroundDim by remember { mutableFloatStateOf(config.backgroundDim) }
     var bottomBarStyle by remember { mutableStateOf(config.bottomBarStyle) }
+    var navAnimation by remember { mutableStateOf(config.navAnimationStyle) }
+    var navExitDirection by remember { mutableStateOf(config.navExitDirection) }
+    var navSwipeDismiss by remember { mutableStateOf(config.navSwipeDismiss) }
     var paletteStyle by remember { mutableStateOf(config.dynamicPaletteStyle) }
     var colorSpec by remember { mutableStateOf(config.dynamicColorSpec) }
     var useBackgroundSeed by remember { mutableStateOf(config.isUseBackgroundSeedColor) }
@@ -319,6 +327,45 @@ fun ThemeSettingsPage(
                             }
                         )
                     }
+                    item {
+                        SettingsDropdownWidget(
+                            icon = Icons.TwoTone.Animation,
+                            title = stringResource(R.string.settings_nav_animation),
+                            description = stringResource(R.string.settings_nav_animation_desc),
+                            choice = NexusNavAnimationStyle.entries.indexOf(navAnimation),
+                            data = NexusNavAnimationStyle.entries.map { navAnimationLabel(it) },
+                            onChoiceChange = { index ->
+                                navAnimation = NexusNavAnimationStyle.entries[index]
+                                repository?.applyNavAnimationStyle(config, navAnimation)
+                            }
+                        )
+                    }
+                    item {
+                        SettingsDropdownWidget(
+                            icon = Icons.TwoTone.SwapHoriz,
+                            title = stringResource(R.string.settings_nav_exit_direction),
+                            description = stringResource(R.string.settings_nav_exit_direction_desc),
+                            enabled = navAnimation == NexusNavAnimationStyle.SCALE,
+                            choice = PredictiveBackExitDirection.entries.indexOf(navExitDirection),
+                            data = PredictiveBackExitDirection.entries.map { navExitDirectionLabel(it) },
+                            onChoiceChange = { index ->
+                                navExitDirection = PredictiveBackExitDirection.entries[index]
+                                repository?.applyNavExitDirection(config, navExitDirection)
+                            }
+                        )
+                    }
+                    item {
+                        SettingsSwitchWidget(
+                            icon = Icons.TwoTone.Swipe,
+                            title = stringResource(R.string.settings_nav_swipe_dismiss),
+                            description = stringResource(R.string.settings_nav_swipe_dismiss_desc),
+                            checked = navSwipeDismiss,
+                            onCheckedChange = {
+                                navSwipeDismiss = it
+                                repository?.applyNavSwipeDismiss(config, it)
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -345,5 +392,25 @@ private fun colorSpecLabel(spec: ColorSpec.SpecVersion): String = stringResource
     when (spec) {
         ColorSpec.SpecVersion.SPEC_2021 -> R.string.settings_color_spec_2021
         ColorSpec.SpecVersion.SPEC_2025 -> R.string.settings_color_spec_2025
+    }
+)
+
+@Composable
+private fun navAnimationLabel(style: NexusNavAnimationStyle): String = stringResource(
+    when (style) {
+        NexusNavAnimationStyle.SCALE -> R.string.settings_nav_animation_scale
+        NexusNavAnimationStyle.AOSP -> R.string.settings_nav_animation_aosp
+        NexusNavAnimationStyle.MIUIX -> R.string.settings_nav_animation_miuix
+        NexusNavAnimationStyle.CLASSIC -> R.string.settings_nav_animation_classic
+        NexusNavAnimationStyle.NONE -> R.string.settings_nav_animation_none
+    }
+)
+
+@Composable
+private fun navExitDirectionLabel(direction: PredictiveBackExitDirection): String = stringResource(
+    when (direction) {
+        PredictiveBackExitDirection.FOLLOW_GESTURE -> R.string.settings_nav_exit_direction_follow
+        PredictiveBackExitDirection.ALWAYS_RIGHT -> R.string.settings_nav_exit_direction_right
+        PredictiveBackExitDirection.ALWAYS_LEFT -> R.string.settings_nav_exit_direction_left
     }
 )

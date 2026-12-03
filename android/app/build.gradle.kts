@@ -5,6 +5,7 @@ import org.gradle.api.tasks.Copy
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // 版本号唯一真源：只需修改 appVersionName，versionCode 会自动按
@@ -101,8 +102,8 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures {
         compose = true
@@ -181,6 +182,12 @@ listOf("debug", "release").forEach { buildType ->
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+    }
+}
+
 dependencies {
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.activity.compose)
@@ -194,6 +201,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.material.kolor)
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.nav)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.io.coil.kt.coil.compose)
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.material.icons.extended)

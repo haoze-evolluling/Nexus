@@ -7,10 +7,11 @@ espressoCore = "3.7.0"
 activityKtx = "1.13.0"
 activityCompose = "1.13.0"
 lifecycle = "2.11.0"
-kotlin = "2.4.10"
+kotlin = "2.4.20"
 coreSplashscreen = "1.2.0"
-composeBom = "2026.06.01"
-composeMaterial3 = "1.5.0-alpha28"
+composeBom = "2026.09.00"
+composeMaterial3 = "1.5.0-alpha29"
+serialization = "1.11.0"
 materialKolor = "5.0.1"
 coil = "2.7.0"
 datastore = "1.1.1"
@@ -40,8 +41,11 @@ androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lif
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 json = { group = "org.json", name = "json", version.ref = "json" }
 miuix-blur = { group = "top.yukonga.miuix.kmp", name = "miuix-blur-android", version.ref = "miuix" }
+miuix-nav = { group = "top.yukonga.miuix.kmp", name = "miuix-nav", version.ref = "miuix" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

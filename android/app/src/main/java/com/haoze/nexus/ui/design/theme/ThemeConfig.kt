@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.haoze.nexus.ui.design.motion.NexusNavAnimationStyle
+import com.haoze.nexus.ui.design.motion.PredictiveBackExitDirection
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 
@@ -32,6 +34,11 @@ class ThemeConfig {
     var isHighContrastMode by mutableStateOf(false)
     var isUseBackgroundSeedColor by mutableStateOf(false)
     var bottomBarStyle by mutableStateOf(NexusBottomBarStyle.FLOATING)
+
+    /** 页面过渡动画风格。 */
+    var navAnimationStyle by mutableStateOf(NexusNavAnimationStyle.SCALE)
+    var navExitDirection by mutableStateOf(PredictiveBackExitDirection.FOLLOW_GESTURE)
+    var navSwipeDismiss by mutableStateOf(true)
 
     var backgroundImageLoaded by mutableStateOf(false)
     var isThemeChanging by mutableStateOf(false)
