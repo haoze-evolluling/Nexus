@@ -19,7 +19,8 @@ use tauri::Manager;
 use app::AppState;
 
 /// 窗口在部分 DPI 组合下会以工作区尺寸创建；显式恢复设计尺寸后再显示，
-/// 避免无边框窗口首帧铺满屏幕。
+/// 并在显示前把原生窗口与 WebView 背景设成当前主题的底色，避免深色模式
+/// 启动瞬间闪出浅色。
 fn restore_main_window(app: &tauri::AppHandle) {
     let Some(window) = app.get_webview_window("main") else {
         return;
@@ -27,6 +28,14 @@ fn restore_main_window(app: &tauri::AppHandle) {
     let _ = window.unmaximize();
     let _ = window.set_size(tauri::LogicalSize::new(1120.0, 700.0));
     let _ = window.center();
+
+    let dark = matches!(window.theme(), Ok(tauri::Theme::Dark));
+    let background = if dark {
+        tauri::webview::Color(33, 31, 38, 255)
+    } else {
+        tauri::webview::Color(243, 237, 247, 255)
+    };
+    let _ = window.set_background_color(Some(background));
     let _ = window.show();
 }
 

@@ -220,6 +220,13 @@ begin
 end;
 
 procedure InitializeWizard;
+var
+  Gap: Integer;
 begin
   WizardForm.WelcomeLabel2.Caption := ExpandConstant('{cm:WelcomeText}');
+  { Use the existing Next/Cancel gap for the Back/Next pair too. }
+  Gap := WizardForm.CancelButton.Left - WizardForm.NextButton.Left -
+    WizardForm.NextButton.Width;
+  WizardForm.BackButton.Left :=
+    WizardForm.NextButton.Left - WizardForm.BackButton.Width - Gap;
 end;

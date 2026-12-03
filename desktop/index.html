@@ -5,6 +5,43 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>Nexus</title>
+    <style>
+      /* Covers the first paint before the app CSS and palette are applied. */
+      html,
+      body {
+        margin: 0;
+        background-color: var(--boot-bg, #f3edf7);
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background-color: var(--boot-bg, #211f26);
+        }
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var prefs = JSON.parse(
+            localStorage.getItem('nexus.desktop.preferences.v3') || 'null'
+          );
+          var mode = prefs && prefs.themeMode;
+          var dark =
+            mode === 'dark' ||
+            (mode !== 'light' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var bg = dark ? '#211f26' : '#f3edf7';
+          var root = document.documentElement;
+          root.style.colorScheme = dark ? 'dark' : 'light';
+          root.style.setProperty('--boot-bg', bg);
+          root.style.setProperty('--md-surface-container', bg);
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', dark ? 'dark' : 'light');
+        } catch (error) {
+          /* The media query above is the fallback. */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
