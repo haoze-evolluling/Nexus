@@ -399,7 +399,6 @@ private fun colorSpecLabel(spec: ColorSpec.SpecVersion): String = stringResource
 private fun navAnimationLabel(style: NexusNavAnimationStyle): String = stringResource(
     when (style) {
         NexusNavAnimationStyle.SCALE -> R.string.settings_nav_animation_scale
-        NexusNavAnimationStyle.AOSP -> R.string.settings_nav_animation_aosp
         NexusNavAnimationStyle.MIUIX -> R.string.settings_nav_animation_miuix
         NexusNavAnimationStyle.CLASSIC -> R.string.settings_nav_animation_classic
         NexusNavAnimationStyle.NONE -> R.string.settings_nav_animation_none

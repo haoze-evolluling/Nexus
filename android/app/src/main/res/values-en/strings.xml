@@ -436,7 +436,6 @@
     <string name="settings_nav_animation">Back animation</string>
     <string name="settings_nav_animation_desc">Transition effect for page navigation and back</string>
     <string name="settings_nav_animation_scale">Scale</string>
-    <string name="settings_nav_animation_aosp">AOSP fade</string>
     <string name="settings_nav_animation_miuix">MIUIX slide</string>
     <string name="settings_nav_animation_classic">KernelSU classic</string>
     <string name="settings_nav_animation_none">No predictive back</string>

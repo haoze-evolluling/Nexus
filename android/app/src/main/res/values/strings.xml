@@ -479,7 +479,6 @@
   <string name="settings_nav_animation">返回动画</string>
   <string name="settings_nav_animation_desc">页面跳转与返回时的过渡效果</string>
   <string name="settings_nav_animation_scale">缩放</string>
-  <string name="settings_nav_animation_aosp">AOSP 淡入</string>
   <string name="settings_nav_animation_miuix">MIUIX 滑入</string>
   <string name="settings_nav_animation_classic">KernelSU 经典</string>
   <string name="settings_nav_animation_none">无预测返回</string>

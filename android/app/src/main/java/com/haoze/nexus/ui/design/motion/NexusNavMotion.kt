@@ -15,7 +15,6 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 /** 全局页面过渡动画风格，与 BakaSU 的预测性返回动画选项一一对应。 */
 enum class NexusNavAnimationStyle(val storageValue: String) {
     SCALE("scale"),
-    AOSP("aosp"),
     MIUIX("miuix"),
     CLASSIC("ksu_classic"),
     NONE("none");
@@ -46,7 +45,6 @@ fun nexusNavTransition(
     exitDirection: PredictiveBackExitDirection,
 ): NavTransition = when (style) {
     NexusNavAnimationStyle.SCALE -> scaleNavTransition(exitDirection)
-    NexusNavAnimationStyle.AOSP -> AospNavTransition
     NexusNavAnimationStyle.MIUIX -> NavTransitions.MiuixDefault
     NexusNavAnimationStyle.CLASSIC -> ClassicNavTransition
     NexusNavAnimationStyle.NONE -> NoPredictiveBackTransition
@@ -61,8 +59,7 @@ fun nexusNavTransition(
 @Composable
 fun rememberNexusNavEffects(style: NexusNavAnimationStyle): NavDisplayEffects {
     val systemRadius = rememberNavSystemCornerRadius()
-    val roundAllCorners = style == NexusNavAnimationStyle.AOSP ||
-        style == NexusNavAnimationStyle.SCALE ||
+    val roundAllCorners = style == NexusNavAnimationStyle.SCALE ||
         style == NexusNavAnimationStyle.CLASSIC
     return remember(systemRadius, roundAllCorners) {
         NavDisplayEffects(
