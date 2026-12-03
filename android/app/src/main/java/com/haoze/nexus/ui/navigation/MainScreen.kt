@@ -2,7 +2,10 @@ package com.haoze.nexus.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.SnackbarHostState
@@ -13,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haoze.nexus.ui.audio.AudioReceiverScreen
 import com.haoze.nexus.ui.compose.BottomBarDestination
@@ -114,6 +118,8 @@ fun NexusMainScreen(
     }
 
     val blurBackdrop = rememberMaterial3BlurBackdrop(enableBlur = true)
+    val subPageBottomPadding =
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
 
     CompositionLocalProvider(
         LocalNavigator provides navigator,
@@ -128,89 +134,95 @@ fun NexusMainScreen(
                 navigator = navigator,
                 transition = transition,
                 effects = navEffects,
-                modifier = Modifier.fillMaxSize().blurSource(),
+                modifier = Modifier.fillMaxSize(),
                 swipeDismiss = swipeDismiss,
                 onBack = ::navigateBack
             ) { hostModifier, route ->
                 if (route == NexusRoute.Main) {
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxSize(),
-                        beyondViewportPageCount = (items.size - 1).coerceAtLeast(1)
-                    ) { page ->
-                        val destination = items.getOrNull(page)
-                        if (destination != null) {
-                            CompositionLocalProvider(
-                                LocalSnackbarHost provides snackbarHosts.getOrElse(page) { SnackbarHostState() },
-                                LocalPagerPage provides page
-                            ) {
-                                when (destination) {
-                                    BottomBarDestination.HOME -> HomePage(
-                                        onShowDeviceList = ::openDeviceList,
-                                        onOpenKeyboard = actions.onOpenKeyboard,
-                                        onOpenTouchpad = actions.onOpenTouchpad,
-                                        onOpenGamepad = actions.onOpenGamepad,
-                                        onOpenTvRemote = {
-                                            openDestination(BottomBarDestination.TV_REMOTE) {
-                                                navigator.push(NexusRoute.TvRemote)
-                                            }
-                                        },
-                                        onOpenAudioReceiver = {
-                                            openDestination(BottomBarDestination.AUDIO_RECEIVER, actions.onOpenAudioReceiver)
-                                        },
-                                        onOpenAgent = {
-                                            openDestination(BottomBarDestination.AGENT) {
-                                                navigator.push(NexusRoute.Agent)
-                                            }
-                                        },
-                                        onOpenSettings = {
-                                            openDestination(BottomBarDestination.SETTINGS) {
-                                                navigator.push(NexusRoute.SettingsRoot)
-                                            }
-                                        },
-                                        bottomPadding = BottomContentPadding
-                                    )
+                    Box(Modifier.fillMaxSize()) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize().blurSource(),
+                            beyondViewportPageCount = (items.size - 1).coerceAtLeast(1)
+                        ) { page ->
+                            val destination = items.getOrNull(page)
+                            if (destination != null) {
+                                CompositionLocalProvider(
+                                    LocalSnackbarHost provides snackbarHosts.getOrElse(page) { SnackbarHostState() },
+                                    LocalPagerPage provides page
+                                ) {
+                                    when (destination) {
+                                        BottomBarDestination.HOME -> HomePage(
+                                            onShowDeviceList = ::openDeviceList,
+                                            onOpenKeyboard = actions.onOpenKeyboard,
+                                            onOpenTouchpad = actions.onOpenTouchpad,
+                                            onOpenGamepad = actions.onOpenGamepad,
+                                            onOpenTvRemote = {
+                                                openDestination(BottomBarDestination.TV_REMOTE) {
+                                                    navigator.push(NexusRoute.TvRemote)
+                                                }
+                                            },
+                                            onOpenAudioReceiver = {
+                                                openDestination(BottomBarDestination.AUDIO_RECEIVER, actions.onOpenAudioReceiver)
+                                            },
+                                            onOpenAgent = {
+                                                openDestination(BottomBarDestination.AGENT) {
+                                                    navigator.push(NexusRoute.Agent)
+                                                }
+                                            },
+                                            onOpenSettings = {
+                                                openDestination(BottomBarDestination.SETTINGS) {
+                                                    navigator.push(NexusRoute.SettingsRoot)
+                                                }
+                                            },
+                                            bottomPadding = BottomContentPadding
+                                        )
 
-                                    BottomBarDestination.AUDIO_RECEIVER -> AudioReceiverScreen(
-                                        discovery = state.audioDiscovery,
-                                        connector = state.audioConnector,
-                                        selfId = state.audioSelfId,
-                                        selfName = state.audioSelfName,
-                                        receiverRunning = state.audioReceiverRunning,
-                                        localNetworkGranted = state.localNetworkGranted,
-                                        onRequestLocalNetwork = actions.onRequestLocalNetwork,
-                                        onConnect = actions.onAudioConnect,
-                                        onDisconnect = actions.onAudioDisconnect,
-                                        onBack = {},
-                                        showBackIcon = false,
-                                        contentBottomPadding = BottomContentPadding
-                                    )
+                                        BottomBarDestination.AUDIO_RECEIVER -> AudioReceiverScreen(
+                                            discovery = state.audioDiscovery,
+                                            connector = state.audioConnector,
+                                            selfId = state.audioSelfId,
+                                            selfName = state.audioSelfName,
+                                            receiverRunning = state.audioReceiverRunning,
+                                            localNetworkGranted = state.localNetworkGranted,
+                                            onRequestLocalNetwork = actions.onRequestLocalNetwork,
+                                            onConnect = actions.onAudioConnect,
+                                            onDisconnect = actions.onAudioDisconnect,
+                                            onBack = {},
+                                            showBackIcon = false,
+                                            contentBottomPadding = BottomContentPadding
+                                        )
 
-                                    BottomBarDestination.AGENT -> AgentPage(
-                                        isConnected = state.isConnected,
-                                        connectedDeviceName = state.connectedDeviceName,
-                                        onBack = {},
-                                        onCoreCommand = actions.onCoreCommand,
-                                        onMacroClick = actions.onMacroClick,
-                                        showBackIcon = false,
-                                        contentBottomPadding = BottomContentPadding
-                                    )
+                                        BottomBarDestination.AGENT -> AgentPage(
+                                            isConnected = state.isConnected,
+                                            connectedDeviceName = state.connectedDeviceName,
+                                            onBack = {},
+                                            onCoreCommand = actions.onCoreCommand,
+                                            onMacroClick = actions.onMacroClick,
+                                            showBackIcon = false,
+                                            contentBottomPadding = BottomContentPadding
+                                        )
 
-                                    BottomBarDestination.TV_REMOTE -> TvRemoteScreen(
-                                        enabled = state.isConnected,
-                                        onBack = {},
-                                        onAction = actions.onTvRemoteAction,
-                                        showBackIcon = false,
-                                        contentBottomPadding = BottomContentPadding
-                                    )
+                                        BottomBarDestination.TV_REMOTE -> TvRemoteScreen(
+                                            enabled = state.isConnected,
+                                            onBack = {},
+                                            onAction = actions.onTvRemoteAction,
+                                            showBackIcon = false,
+                                            contentBottomPadding = BottomContentPadding
+                                        )
 
-                                    BottomBarDestination.SETTINGS -> SettingsPage(
-                                        onNavigate = { navigator.push(it) },
-                                        bottomPadding = BottomContentPadding
-                                    )
+                                        BottomBarDestination.SETTINGS -> SettingsPage(
+                                            onNavigate = { navigator.push(it) },
+                                            bottomPadding = BottomContentPadding
+                                        )
+                                    }
                                 }
                             }
                         }
+                        MainNavigationBar(
+                            destinations = items,
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
                     }
                 } else {
                     NexusSubRoute(
@@ -218,15 +230,11 @@ fun NexusMainScreen(
                         state = state,
                         actions = actions,
                         navigator = navigator,
+                        bottomPadding = subPageBottomPadding,
                         modifier = hostModifier
                     )
                 }
             }
-
-            MainNavigationBar(
-                destinations = items,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
         }
     }
 }
@@ -237,6 +245,7 @@ private fun NexusSubRoute(
     state: NexusAppState,
     actions: NexusAppActions,
     navigator: NexusNavigator,
+    bottomPadding: Dp,
     modifier: Modifier
 ) {
     val back: () -> Unit = { navigator.pop() }
@@ -244,7 +253,7 @@ private fun NexusSubRoute(
         NexusRoute.Main -> Unit
         NexusRoute.SettingsRoot -> SettingsPage(
             onNavigate = { navigator.push(it) },
-            bottomPadding = BottomContentPadding,
+            bottomPadding = bottomPadding,
             onBack = back,
             modifier = modifier
         )
@@ -252,49 +261,49 @@ private fun NexusSubRoute(
         NexusRoute.Appearance -> AppearanceSettingsPage(
             onNavigate = { navigator.push(it) },
             onBack = back,
-            bottomPadding = BottomContentPadding,
+            bottomPadding = bottomPadding,
             modifier = modifier
         )
 
         NexusRoute.Theme -> ThemeSettingsPage(
             onBack = back,
-            bottomPadding = BottomContentPadding,
+            bottomPadding = bottomPadding,
             modifier = modifier
         )
 
-        NexusRoute.Input -> InputSettingsPage(onBack = back, bottomPadding = BottomContentPadding)
-        NexusRoute.Feedback -> FeedbackSettingsPage(onBack = back, bottomPadding = BottomContentPadding)
+        NexusRoute.Input -> InputSettingsPage(onBack = back, bottomPadding = bottomPadding)
+        NexusRoute.Feedback -> FeedbackSettingsPage(onBack = back, bottomPadding = bottomPadding)
         NexusRoute.Connection -> ConnectionSettingsPage(
             inputProfile = state.inputProfile,
             onInputProfileChanged = actions.onInputProfileChanged,
             onBack = back,
-            bottomPadding = BottomContentPadding
+            bottomPadding = bottomPadding
         )
         NexusRoute.Audio -> AudioSettingsPage(
             repository = state.audioRepository,
             trustRepository = state.audioTrustRepository,
             onBack = back,
-            bottomPadding = BottomContentPadding
+            bottomPadding = bottomPadding
         )
         NexusRoute.DataManagement -> DataManagementSettingsPage(
             onBack = back,
-            bottomPadding = BottomContentPadding
+            bottomPadding = bottomPadding
         )
         NexusRoute.About -> AboutSettingsPage(
             onNavigate = { navigator.push(it) },
             onBack = back,
-            bottomPadding = BottomContentPadding
+            bottomPadding = bottomPadding
         )
         NexusRoute.Sponsor -> SponsorSettingsPage(
             onBack = back,
-            bottomPadding = BottomContentPadding
+            bottomPadding = bottomPadding
         )
         NexusRoute.SponsorList -> SponsorListSettingsPage(
             onBack = back,
-            bottomPadding = BottomContentPadding
+            bottomPadding = bottomPadding
         )
-        NexusRoute.BottomBar -> BottomBarSettingsPage(onBack = back, bottomPadding = BottomContentPadding)
-        NexusRoute.Language -> LanguageSettingsPage(onBack = back, bottomPadding = BottomContentPadding)
+        NexusRoute.BottomBar -> BottomBarSettingsPage(onBack = back, bottomPadding = bottomPadding)
+        NexusRoute.Language -> LanguageSettingsPage(onBack = back, bottomPadding = bottomPadding)
         NexusRoute.Agent -> AgentPage(
             isConnected = state.isConnected,
             connectedDeviceName = state.connectedDeviceName,
@@ -302,14 +311,14 @@ private fun NexusSubRoute(
             onCoreCommand = actions.onCoreCommand,
             onMacroClick = actions.onMacroClick,
             showBackIcon = true,
-            contentBottomPadding = BottomContentPadding
+            contentBottomPadding = bottomPadding
         )
         NexusRoute.TvRemote -> TvRemoteScreen(
             enabled = state.isConnected,
             onBack = back,
             onAction = actions.onTvRemoteAction,
             showBackIcon = true,
-            contentBottomPadding = BottomContentPadding
+            contentBottomPadding = bottomPadding
         )
         NexusRoute.DeviceList -> DeviceListPage(
             devices = state.pairedDevices,
@@ -324,7 +333,7 @@ private fun NexusSubRoute(
             onDeviceSelected = actions.onDeviceSelected,
             onDisconnect = actions.onDisconnectDevice,
             onConnectionTimeout = actions.onConnectionTimeout,
-            bottomPadding = BottomContentPadding,
+            bottomPadding = bottomPadding,
             modifier = modifier
         )
     }

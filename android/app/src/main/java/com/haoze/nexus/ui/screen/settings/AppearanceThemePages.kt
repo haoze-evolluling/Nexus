@@ -328,27 +328,27 @@ fun ThemeSettingsPage(
                         )
                     }
                     item {
-                        SettingsDropdownWidget(
+                        SettingsChooseWidget(
                             icon = Icons.TwoTone.Animation,
                             title = stringResource(R.string.settings_nav_animation),
                             description = stringResource(R.string.settings_nav_animation_desc),
-                            choice = NexusNavAnimationStyle.entries.indexOf(navAnimation),
-                            data = NexusNavAnimationStyle.entries.map { navAnimationLabel(it) },
-                            onChoiceChange = { index ->
+                            items = NexusNavAnimationStyle.entries.map { navAnimationLabel(it) },
+                            selectedIndex = NexusNavAnimationStyle.entries.indexOf(navAnimation),
+                            onSelectedIndexChange = { index ->
                                 navAnimation = NexusNavAnimationStyle.entries[index]
                                 repository?.applyNavAnimationStyle(config, navAnimation)
                             }
                         )
                     }
                     item {
-                        SettingsDropdownWidget(
+                        SettingsChooseWidget(
                             icon = Icons.TwoTone.SwapHoriz,
                             title = stringResource(R.string.settings_nav_exit_direction),
                             description = stringResource(R.string.settings_nav_exit_direction_desc),
                             enabled = navAnimation == NexusNavAnimationStyle.SCALE,
-                            choice = PredictiveBackExitDirection.entries.indexOf(navExitDirection),
-                            data = PredictiveBackExitDirection.entries.map { navExitDirectionLabel(it) },
-                            onChoiceChange = { index ->
+                            items = PredictiveBackExitDirection.entries.map { navExitDirectionLabel(it) },
+                            selectedIndex = PredictiveBackExitDirection.entries.indexOf(navExitDirection),
+                            onSelectedIndexChange = { index ->
                                 navExitDirection = PredictiveBackExitDirection.entries[index]
                                 repository?.applyNavExitDirection(config, navExitDirection)
                             }
