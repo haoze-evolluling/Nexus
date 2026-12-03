@@ -1,132 +1,189 @@
 # Nexus
 
-Nexus is an open-source, cross-platform control suite combining **driverless Bluetooth HID peripheral emulation** on Android with **ultra-low-latency LAN wireless audio streaming** from Windows.
+**Turn an Android phone into a driverless Bluetooth HID peripheral hub — and stream Windows system audio to it over LAN with Opus.**
 
-- **Android Client**: A native Android application (Jetpack Compose + NDK/C++ Opus) that emulates standard Bluetooth HID input hardware (multitouch touchpad, customizable mechanical keyboard, dual-stick gamepad, and smart TV remote) alongside a synchronized low-latency Opus audio receiver.
-- **Windows Desktop Sender**: A lightweight desktop streamer (Rust + Tauri 2) that captures system audio via WASAPI Loopback, compresses it in real time using libopus, and streams it over UDP to one or more Android devices with per-device channel routing and clock synchronization. Its React frontend mirrors the Android design language (Material 3 Expressive, dynamic color seeds, segmented surface cards) inside a frameless custom-chrome window.
+Nexus is an open-source, cross-platform control suite built around two independent engines:
+
+- **Android client** — a native app (Kotlin · Jetpack Compose · NDK/C++) that emulates standard Bluetooth HID hardware: a multitouch touchpad, mechanical keyboard, gamepad, and smart TV remote, plus a synchronized low-latency Opus audio receiver.
+- **Windows desktop sender** — a Rust + Tauri 2 application with a React 19 interface that captures system audio through WASAPI loopback, encodes it with libopus, and streams it over UDP to one or more Android devices with per-device routing and clock synchronization.
+
+The target host needs no driver, companion app, or proprietary receiver: input enumerates as ordinary Bluetooth HID, while audio uses a compact UDP protocol between Nexus endpoints.
 
 ---
 
-## Architecture Overview
+## Highlights
+
+- **One phone, five controllers** — touchpad, mechanical keyboard, gamepad, TV remote, and a terminal-oriented agent console, all over standard Bluetooth HID.
+- **Dual HID enumeration profiles** — switch between a keyboard/mouse-first descriptor and a gamepad-first descriptor so Windows, Linux, Android TV, and browser Gamepad API hosts each see the intended device.
+- **Portrait combo mode** — touchpad and keyboard share one portrait screen, turning the phone into a compact laptop-style input surface.
+- **Realistic keyboard acoustics** — 12 synthesized mechanical switch profiles, mute control, and import of Mechvibes V2 sound packs; six character layouts including QWERTY, AZERTY, QWERTZ, Dvorak, Colemak, and ЙЦУКЕН.
+- **A gamepad that adapts to the target** — Native, Android, and Web output modes; Xbox Series and PlayStation 5 skins; a draggable layout editor with persisted per-element positions; haptic feedback.
+- **Low-latency LAN audio** — 48 kHz stereo Opus at 10/20 ms frames and 64–192 kbps, WASAPI loopback capture, NTP-style clock sync, adaptive jitter buffering, per-device Left/Right/Stereo routing, and multi-receiver calibration.
+- **A real desktop app again** — frameless Material 3 Expressive window with live receiver discovery, multi-device session management, trusted-device controls, and an Inno Setup installer.
+- **Private by design** — local-network only, nonce-based handshakes, explicit approval prompts, remember-device whitelists, and instant session teardown.
+
+---
+
+## Architecture
 
 ```text
 ┌────────────────────────────────────────────────────────┐
-│               Windows Desktop Streamer                 │
-│  (Rust / Tauri 2 / WASAPI Loopback / libopus)          │
+│                 Windows Desktop Sender                 │
+│   Rust · Tauri 2 · WASAPI Loopback · libopus           │
+│   React 19 UI · mDNS discovery · multi-device routing  │
 └──────────────┬───────────────────────────▲─────────────┘
-               │ UDP Audio (NX01)          │ Feedback (NXCT)
-               │ Control / Handshake       │ TimeSync (NXTS)
+               │ NX01 audio over UDP       │ NXCT/NXTS feedback
                ▼                           │
 ┌──────────────────────────────────────────┴─────────────┐
 │                 Android Client (Nexus)                 │
-│         (Kotlin / Jetpack Compose / NDK libopus)        │
+│        Kotlin · Jetpack Compose · NDK libopus          │
 ├────────────────────────────┬───────────────────────────┤
 │    Audio Receiver Engine   │   Bluetooth HID Emulation  │
-│  - UDP Jitter Buffer       │   - Touchpad (Gestures)   │
-│  - NTP Clock Sync (NXTS)   │   - Mechanical Keyboard   │
-│  - Peer Calibration (NXAC) │   - Dual-Stick Gamepad    │
-│  - Background MediaSession │   - TV & Media Remote     │
-│                            │   - AI Agent Console      │
+│  - UDP jitter buffer       │   - Touchpad (gestures)   │
+│  - NXTS clock sync         │   - Mechanical keyboard   │
+│  - NXAC peer calibration   │   - Gamepad               │
+│  - Background MediaSession │   - TV & media remote     │
+│                            │   - Agent console         │
 └────────────────────────────┴─────────────┬─────────────┘
                                            │ Standard Bluetooth HID
                                            ▼
                                  ┌───────────────────┐
-                                 │   Target Host     │
-                                 │ (PC / TV / Console│
-                                 │  No Drivers Req.) │
+                                 │    Target Host    │
+                                 │ PC / TV / Console │
+                                 │  No Drivers Req.  │
                                  └───────────────────┘
 ```
 
 ---
 
-## Key Features
+## Android Client
 
-### 1. Bluetooth HID Peripheral Emulation (Android)
+### Bluetooth HID emulation
 
-Nexus transforms your Android phone or tablet into standard Bluetooth HID hardware without requiring any client-side software or proprietary drivers on the target host.
+Nexus registers as a standard `BluetoothHidDevice`, so hosts pair with it as they would with any Bluetooth keyboard, mouse, or controller. Two report-descriptor profiles control how the host enumerates the same physical collections:
 
-- **Dual HID Enumeration Profiles**:
-  - `KEYBOARD_MOUSE`: Keyboard Top-Level Collection (TLC) placed first; host enumerates as a composite keyboard and mouse.
-  - `GAMEPAD`: Gamepad TLC placed first; recognized natively as a standard 6-axis 16-button HID Game Controller across Windows DirectInput/XInput, Linux, SDL, browser Gamepad API, and Android TV.
-- **Virtual Multi-Touch Touchpad**:
-  - Single-finger cursor tracking and single-tap (left click).
-  - Two-finger scrolling and two-finger tap (right click).
-  - Three-finger tap (middle click).
-  - Long-press to drag with anti-jitter thresholds.
-  - Configurable sensitivity (1–10 scale), cursor speed, natural/inverted scroll direction, and on-screen hardware-style click buttons.
-- **Mechanical Keyboard & Switch Acoustic Synthesizer**:
-  - Full on-screen keyboard layout with modifier keys (Ctrl, Shift, Alt, GUI) and 6-key rollover.
-  - Built-in real-time physical acoustic synthesizer (`KeyboardSoundSynthesizer`) generating authentic switch sound profiles:
-    - *Tactile / Clicky / Linear*: Cherry MX Browns, Cherry MX Blues, Cherry MX Blacks, Holy Pandas, Alpacas, Turquoise Tealios, Gateron Black Inks, Kailh Box Navies, Buckling Spring, SKCM Blue Alps, Topre 45g, and NovelKeys Creams.
-- **Virtual Gamepad**:
-  - Dual 16-bit analog thumbsticks ($X/Y$ and $Z/R_x$), 8-direction hat switch D-pad, analog triggers ($R_y/R_z$), and 16 digital buttons.
-  - Switchable console layout themes: **Xbox Series** (A/B/X/Y, View/Menu, Xbox Guide) and **PlayStation 5** ($\triangle$/$\bigcirc$/$\times$/$\square$, Create/Options, PS Guide).
-  - Interactive Layout Customizer: Drag and scale thumbsticks, D-pads, and buttons with per-element coordinate persistence.
-  - Haptic vibration feedback on button activation.
-- **Smart TV Remote**:
-  - Circular navigation D-pad, OK/Confirm, Back, Home, Power, Volume +/−/Mute, Play/Pause, Next/Previous/Stop, and Google Assistant key using standard Consumer Control report codes.
-- **Developer / Agent Remote Console**:
-  - Dedicated controller optimized for terminal workflows and coding agents (e.g., Claude Code CLI).
-  - One-tap Core Commands: Yes (`y`), Yes to All, No (`n`), `Ctrl+C`, Backspace, Enter.
-  - Built-in slash command presets: `/clear`, `/compact`, `/model`, `/btw`.
-  - Custom macro manager: create, edit, sort, and trigger repetitive shell sequences.
+- **`KEYBOARD_MOUSE`** — the keyboard top-level collection (TLC) comes first, so the host registers a composite keyboard and mouse.
+- **`GAMEPAD`** — the gamepad TLC comes first, so the host registers a standard HID game controller. Keyboard, mouse, and consumer-control collections remain available.
 
-### 2. Low-Latency LAN Wireless Audio Streaming
+Switching profiles disconnects the current link and takes effect on the next connection. A host that still caches the previous descriptor can be fixed by removing the pairing and pairing again.
 
-Nexus streams low-latency PC system audio to one or multiple Android devices over local Wi-Fi.
+### Touchpad
 
-- **Audio Engine**:
-  - High-fidelity Opus codec operating at 48 kHz stereo.
-  - Configurable low frame lengths (10 ms or 20 ms) and bitrates (64, 96, 128, 192 kbps).
-  - Windows WASAPI Loopback system audio capture via miniaudio.
-  - Native C++ Opus decoding on Android via NDK/CMake.
-- **High-Precision Clock Synchronization & Multi-Device Playback**:
-  - Nanosecond-accuracy sender timestamps embedded in audio packets (`NX01`).
-  - NTP-style four-timestamp round-trip probe protocol (`NXTS`) calculating running offset and network jitter.
-  - Adaptive jitter buffer and playback scheduler eliminating drift and audio stuttering.
-  - Multi-receiver support: stream simultaneously to multiple phones/tablets.
-  - Independent channel routing per receiver: `Stereo` (pass-through), `Left` (mono duplicated to L/R), or `Right` (mono duplicated to L/R), allowing two phones to act as dedicated split left/right desktop speakers.
-  - Receiver-to-receiver sync calibration protocol (`NXAC`) for multi-speaker acoustic alignment.
-- **Zero-Configuration Discovery & Security**:
-  - Automatic LAN discovery and advertising via mDNS (`_nexus-audio._udp`).
-  - Cryptographic nonces and device fingerprint authorization (`NXCR`).
-  - Sender and receiver approval prompts with permanent whitelist options ("Remember device").
-  - Instant session termination signals (`ConnBye`) preventing lingering feedback loops.
-- **Background & Lock-Screen Playback**:
-  - Foreground Android Service with MediaSession integration and sticky lifecycle.
-  - Automatic reconnection manager when network interfaces switch.
+- Single-finger cursor tracking and single-tap left click.
+- Two-finger scrolling with optional natural direction.
+- Two-finger tap for right click; three-finger tap for middle click.
+- Long-press drag with anti-jitter thresholds.
+- Adjustable pointer sensitivity, cursor speed, and haptic feedback.
 
-### 3. Modern Design & User Experience
+### Keyboard
 
-- **Android**:
-  - Pure Jetpack Compose architecture following Material Design 3 and Material You Expressive standards.
-  - Dynamic Monet color scheme extraction (Android 12+), explicit dark/light mode toggle, and custom palette selection.
-  - Customizable floating bottom navigation bar (reorder/toggle tabs: Home, Audio Receiver, Agent, TV Remote, Settings).
-  - Fully bilingual interface (English and Simplified Chinese).
-- **Desktop**:
-  - Rust backend packaged with a Tauri 2 shell; the frontend UI has been removed and the window is intentionally blank until a new interface is added.
-  - Backend retains real-time status events, bitrate/frame controls, channel routing, NTP diagnostics, and trusted device management through its command surface.
+- Mechanical on-screen keyboard with Ctrl, Shift, Alt, and GUI modifiers and 6-key rollover.
+- Six character layouts: US QWERTY, French AZERTY, German QWERTZ, Dvorak, Colemak, and Russian ЙЦУКЕН.
+- Twelve synthesized switch profiles: Cherry MX Brown, Blue, and Black; Holy Panda; Alpaca; Turquoise Tealio; Gateron Black Ink; Kailh Box Navy; Buckling Spring; SKCM Blue Alps; Topre 45g; NovelKeys Cream.
+- Import Mechvibes V2 sound packs (ZIP with `config.json`) for custom press/release samples, with a mute toggle.
+
+### Portrait combo mode
+
+A dedicated portrait screen combines the touchpad and a compact touch keyboard, so the phone can drive a cursor and type without switching between landscape activities. It keeps the same gesture, sensitivity, and keyboard-sound settings as the standalone views.
+
+### Gamepad
+
+- 19 mappable buttons, an 8-direction hat D-pad, and five 16-bit axes; the right stick is mirrored to `Rx` for compatibility with both `Z/Rz` and `Rx/Rz` mappings. LT/RT are reported as digital button bits.
+- Three output modes that reuse the same descriptor, so no re-registration or re-pairing is needed:
+  - **Native** — standard HID hat switch for Windows and Linux games.
+  - **Android** — button offsets rearranged for Android's `Generic.kl` mapping.
+  - **Web** — D-pad mapped to buttons 12–15 for the browser Gamepad API.
+- Xbox Series and PlayStation 5 layout skins, with themed face buttons, sticks, and guide keys.
+- Drag-and-scale layout editor with per-element coordinate persistence.
+- Haptic vibration on button activation.
+
+### Smart TV remote
+
+Circular navigation D-pad, OK, Back, Home, Power, Volume +/−/Mute, Play/Pause, Next/Previous/Stop, and a voice-assistant key, all sent through standard consumer-control report codes.
+
+### Developer / agent console
+
+A controller for terminal workflows and coding agents:
+
+- One-tap responses: `y`, Yes to All, `n`, `Ctrl+C`, Backspace, and Enter.
+- Slash-command presets: `/clear`, `/compact`, `/model`, `/btw`.
+- Custom macro manager for creating, editing, sorting, and triggering shell sequences.
+
+### Audio receiver
+
+- Foreground service with MediaSession integration, lock-screen controls, and sticky lifecycle.
+- mDNS discovery of nearby desktop senders and Android peer speakers.
+- Adaptive jitter buffer, NTP-style clock synchronization, and synchronized playback scheduling.
+- Multi-receiver channel routing: Stereo, Left, or Right (mono duplicated to both output channels).
+- Receiver-to-receiver acoustic calibration (`NXAC`) for multi-speaker alignment.
+- Automatic reconnection when network interfaces change.
+- Android 17+ local-network permission handling, with graceful startup only after the user grants access.
+
+### Interface and lifecycle
+
+- Jetpack Compose with Material 3 Expressive styling, dynamic Monet colors (Android 12+), explicit dark/light modes, and selectable palettes.
+- Reorderable floating bottom navigation (Home, Audio, Agent, TV Remote, Settings).
+- Bilingual English and Simplified Chinese interface.
+- Quick Settings tile for Bluetooth HID, auto-connect on launch, configurable auto-reconnect, keep-screen-on, and connection notifications.
+
+---
+
+## Windows Desktop Sender
+
+The desktop app is a **React 19 + Vite + TypeScript** interface running inside a frameless **Rust + Tauri 2** window. It mirrors the Android design language: Material 3 tokens, nine seed colors, segmented surface cards, Material Symbols-style inline icons, and consistent motion and spacing.
+
+### Interface
+
+- **Receivers** — discover and rescan, view nearby devices, connect multiple receivers, monitor live bitrate and connection state, run multi-device sync calibration, and choose per-device channel routing.
+- **Settings** — bitrate and frame length, NTP server configuration and connectivity test, trusted-device management, dark mode, seed color, and language.
+- **About** — version, open-source credits, and privacy notes.
+
+### Audio pipeline
+
+- Captures the default Windows playback device through WASAPI loopback.
+- Encodes 48 kHz stereo Opus with in-band FEC and DTX enabled.
+- Streams to multiple receivers simultaneously and adapts bitrate from receiver feedback.
+- Supports 10 ms or 20 ms frames and 64/96/128/192 kbps bitrates.
+- Uses the same mDNS service and wire protocol as the Android client, so either side can discover and initiate a session.
+
+### Installer
+
+`build.bat` / `npm run package` produces artifacts in `desktop/release/`:
+
+- `Nexus.exe` — single-file portable build.
+- `Nexus_<version>_x64-setup.exe` — per-user Inno Setup installer.
+
+The installer follows the system dark/light theme, selects Chinese or English from the system UI language, closes a running Nexus before upgrading, only launches the WebView2 bootstrapper when the runtime is missing, and preserves app data on uninstall. The package is not code-signed, so SmartScreen may warn on first run.
 
 ---
 
 ## Network & Wire Protocol
 
-All audio and control communication runs over UDP:
+All audio and control traffic uses UDP.
 
 | Port | Protocol | Description |
 | :--- | :--- | :--- |
-| **`40125`** | UDP | **Android Receiver Port**: Receives audio datagrams (`NX01`), connection requests (`NXCR`), time sync probes (`NXTS`), setting sync (`NXCS`), and peer calibration (`NXAC`). |
-| **`40126`** | UDP | **Desktop Control Port**: Receives inbound connection requests and session control from Android receivers. |
+| **`40125`** | UDP | Android receiver port: `NX01` audio, `NXCR` connection control, `NXTS` time sync, `NXCS` settings sync, `NXCT` feedback, `NXHB` heartbeat, and `NXAC` peer calibration. |
+| **`40126`** | UDP | Desktop control port: inbound connection requests and session control from Android receivers. |
 
-### Datagram Packet Types
+### Datagram types
 
-- **`NX01` (Audio Frame)**: 40-byte header containing codec type, sample rate (48 kHz), channel count, bitrate, session ID, sequence counter, payload length, frame duration (10/20 ms), flags (FEC/DTX), and nanosecond sender capture timestamp (`timestampNs`), followed by Opus-encoded bytes.
-- **`NXCR` (Connection Control)**: Handshake datagrams for connection request (`Kind=1`), response (`Kind=2`), and immediate disconnection notice (`Kind=3`), carrying random nonces and 64-byte UTF-8 device identities.
-- **`NXCT` (Receiver Feedback)**: 35-byte periodic report (session, highest sequence, received, lost, buffer queue depth, current bitrate, sync state 0–3, clock offset in ms, and round-trip time).
-- **`NXCS` (Stream Settings)**: Propagates bitrate and frame size adjustments across peers.
-- **`NXTS` (Time Sync)**: 40-byte NTP-style round-trip probe carrying $T_1, T_2, T_3$ timestamps to calculate monotonic clock drift between host and receiver.
-- **`NXAC` (Peer Calibration)**: Android-to-Android coordinate datagrams (`REQUEST`, `ACCEPT`, `REJECT`, `COMMIT`, `COMPLETE`, `CANCEL`) for speaker-to-speaker acoustic alignment.
-- **`NXHB` (Heartbeat)**: Keepalive ping/pong packets maintaining connection state during idle or silent periods.
+- **`NX01` (Audio frame)** — 40-byte header containing version, codec, 48 kHz sample rate, channel count, bitrate, session ID, sequence counter, payload length, frame duration (10/20 ms), FEC/DTX flags, and a nanosecond sender timestamp, followed by Opus payload bytes.
+- **`NXCR` (Connection control)** — request, response, and immediate disconnect (`ConnBye`) datagrams carrying a random nonce and up to 64 bytes of UTF-8 device identity.
+- **`NXCT` (Receiver feedback)** — 35-byte periodic report: session, highest sequence, received/lost counts, jitter-buffer depth, current bitrate, sync state, clock offset, and round-trip time.
+- **`NXCS` (Stream settings)** — 40-byte propagation of bitrate and frame size across peers.
+- **`NXTS` (Time sync)** — 40-byte NTP-style probe carrying `T1`, `T2`, and `T3` timestamps to estimate clock offset and drift.
+- **`NXHB` (Heartbeat)** — 32-byte ping/pong keepalive for idle or silent sessions.
+- **`NXAC` (Peer calibration)** — Android-to-Android `REQUEST`, `ACCEPT`, `REJECT`, `COMMIT`, `COMPLETE`, and `CANCEL` messages for speaker-to-speaker acoustic alignment.
+
+### Discovery and trust
+
+Devices advertise over mDNS as `_nexus._udp.local.`:
+
+- Android receivers publish `role=speaker` with codec, sample-rate, channel, bitrate, and frame metadata.
+- The desktop publishes `role=pc` with its device ID.
+
+First-time connections require approval on the receiving side. Random nonces tie each handshake to a session, trusted devices can be remembered permanently, and explicit disconnect notices prevent stale feedback loops.
 
 ---
 
@@ -134,126 +191,138 @@ All audio and control communication runs over UDP:
 
 ```text
 Nexus/
-├── android/                   # Android client project (Kotlin, Jetpack Compose, C++/NDK)
+├── android/                       # Android client
 │   ├── app/
-│   │   ├── src/main/cpp/      # CMakeLists.txt and third-party libopus source tree
-│   │   ├── src/main/java/     # Kotlin application source code
-│   │   │   └── com/haoze/nexus/
-│   │   │       ├── audio/     # UDP streaming, JitterBuffer, ClockSync, Nsd, JNI bindings
-│   │   │       ├── bluetooth/ # Android BluetoothHidDevice service, descriptors, senders
-│   │   │       ├── macro/     # Macro definitions and repository for CLI agents
-│   │   │       ├── sound/     # Mechanical keyboard switch audio synthesizer
-│   │   │       ├── ui/        # Compose UI (Touchpad, Keyboard, Gamepad, TV Remote, Home)
-│   │   │       └── util/      # Haptic feedback and platform helpers
-│   │   └── build.gradle.kts   # Module build configuration and APK versioned output copy tasks
-│   ├── build_apk.bat          # Interactive Android APK build tool
-│   └── gradlew.bat            # Gradle wrapper executable
-├── desktop/                   # Windows desktop streamer (Rust + React, Tauri 2)
-│   ├── src/                   # React UI (Vite, TypeScript)
-│   │   ├── pages/             # Receivers, Settings, About
-│   │   ├── components/        # Shell (titlebar, rail), receiver cards, shared UI
-│   │   ├── hooks/             # Devices, preferences, theme, window frame
-│   │   ├── lib/               # Tauri bridge, Material color, i18n, mock transport
-│   │   └── styles/            # M3 tokens, shell, cards, settings
+│   │   ├── src/main/cpp/          # CMake and vendored libopus source
+│   │   ├── src/main/java/com/haoze/nexus/
+│   │   │   ├── audio/             # UDP receiver, jitter buffer, clock sync, NSD, JNI
+│   │   │   ├── bluetooth/         # HID service, descriptors, profile switching, senders
+│   │   │   ├── macro/             # Agent macros and presets
+│   │   │   ├── sound/             # Switch sound synthesis and custom sound packs
+│   │   │   ├── ui/                # Compose UI: touchpad, keyboard, combo, gamepad, TV, audio
+│   │   │   ├── util/              # Haptics and platform helpers
+│   │   │   └── crash/             # Crash handling
+│   │   └── build.gradle.kts       # SDK/NDK config and versioned APK copy tasks
+│   ├── build_apk.bat              # Interactive APK build tool
+│   └── gradlew.bat
+├── desktop/                       # Windows sender
+│   ├── src/                       # React 19 UI (Vite, TypeScript)
+│   │   ├── pages/                 # Receivers, Settings, About
+│   │   ├── components/            # Shell, device cards, shared controls
+│   │   ├── hooks/                 # Devices, preferences, theme, window frame
+│   │   ├── lib/                   # Tauri bridge, Material color, i18n, mock transport
+│   │   └── styles/                # M3 tokens and page styles
 │   ├── src-tauri/
 │   │   ├── src/
-│   │   │   ├── app.rs         # Capture/encode/send pipeline and session state
-│   │   │   ├── app_conn.rs    # Handshake, inbound authorization, discovery
-│   │   │   ├── capture.rs     # WASAPI loopback capture (windows crate)
-│   │   │   ├── opus.rs        # Vendored libopus wrapper
-│   │   │   ├── protocol*.rs   # NX01 / NXCR / NXCS / NXCT / NXHB / NXTS
-│   │   │   ├── sender.rs      # Per-receiver UDP sender and feedback loop
-│   │   │   ├── gateway.rs     # Desktop UDP control listener (40126)
-│   │   │   ├── discovery.rs   # mDNS advertiser and browser (mdns-sd)
-│   │   │   └── config.rs      # Identity, trusted devices, NTP settings
-│   │   └── vendor/opus/       # libopus 1.6.1 built with the app
-│   ├── build.bat              # Tauri release build + NSIS installer
-│   └── package.json           # Tauri CLI scripts
-└── scripts/                   # Auxiliary repository maintenance scripts
+│   │   │   ├── app.rs             # Capture/encode/send pipeline and session state
+│   │   │   ├── app_conn.rs        # Handshake, inbound authorization, discovery
+│   │   │   ├── capture.rs         # WASAPI loopback capture
+│   │   │   ├── opus.rs            # Vendored libopus wrapper
+│   │   │   ├── protocol*.rs       # NX01 / NXCR / NXCS / NXCT / NXHB / NXTS
+│   │   │   ├── sender.rs          # Per-receiver sender and feedback loop
+│   │   │   ├── gateway.rs         # UDP control listener (40126)
+│   │   │   ├── discovery.rs       # mDNS advertiser and browser
+│   │   │   └── config.rs          # Identity, trusted devices, NTP settings
+│   │   └── vendor/opus/           # libopus 1.6.1 compiled with the app
+│   ├── installer/                 # Inno Setup script, languages, branding assets
+│   ├── scripts/                   # Icon and installer resource generation
+│   └── build.bat                  # Package app + installer
+├── scripts/                       # Repository maintenance scripts
+├── Docs/                          # Design and maintenance notes
+├── AGENTS.md
+└── recognition_members.json
 ```
 
 ---
 
-## Prerequisites & Requirements
+## Requirements
 
-### Android Client
-- **JDK**: Java Development Kit 11 or higher.
-- **Android SDK**: Compile SDK `37`, Target SDK `37`, Min SDK `28` (Android 9.0+).
-- **Android NDK**: Version `27.0.12077973` (installed via Android SDK Manager).
-- **CMake**: 3.22.1 or newer.
-- **Hardware**: Android device with Bluetooth HID Device profile support (`BluetoothHidDevice`).
+### Android
 
-### Windows Desktop Streamer
-- **Operating System**: Windows 10 / 11 (64-bit) with WebView2 Runtime.
-- **Rust**: Stable MSVC toolchain (`stable-x86_64-pc-windows-msvc`, pinned by `desktop/rust-toolchain.toml`).
-- **Node.js & npm**: Node.js 18+ and current npm.
-- **CMake**: 3.16 or newer (builds the vendored libopus).
-- **C/C++ Compiler**: Visual Studio Build Tools with the MSVC toolchain and Windows SDK.
-- **NSIS**: Downloaded automatically by the Tauri CLI for installer generation.
+- **JDK 21** (the module targets Java 21).
+- **Android SDK** — compile SDK `37`, target SDK `37`, min SDK `28` (Android 9.0+).
+- **Android NDK** `27.0.12077973` and **CMake** `3.22.1+`.
+- A device that supports the Bluetooth HID Device profile (`BluetoothHidDevice`).
+
+### Windows desktop
+
+- Windows 10/11 (64-bit) with the WebView2 Runtime.
+- Rust stable MSVC toolchain (`stable-x86_64-pc-windows-msvc`, pinned by `desktop/rust-toolchain.toml`; Rust 1.77+).
+- Node.js 20+ and npm.
+- Visual Studio Build Tools with the MSVC toolchain and Windows SDK.
+- CMake 3.16+ (builds the vendored libopus).
+- Inno Setup 7 is downloaded automatically by the build script if missing.
 
 ---
 
 ## Building from Source
 
-### 1. Android Client Build
+### Android client
 
-You can open the `android/` directory directly in Android Studio, or compile from the terminal:
+Open `android/` in Android Studio, or build from a terminal:
 
 ```powershell
 cd android
 
-# Option A: Interactive script with build-type menu:
+# Interactive script with build-type menu:
 .\build_apk.bat
 
-# Option B: Direct Gradle compilation:
+# Direct Gradle build:
 .\gradlew.bat assembleDebug -PsignDebugWithRelease=true
 ```
 
-After a successful build, `build_apk.bat` reports the versioned APK path, APK size, the native ABIs bundled in the package, and the signer certificate DN. Versioned archives are written to `app/build/outputs/apk/versioned/<debug|release>/Nexus-<type>-v<versionName>.apk`.
+Versioned APKs are written to `app/build/outputs/apk/versioned/<debug|release>/Nexus-<type>-v<versionName>.apk`. The build script also reports APK size, bundled native ABIs, and the signing certificate.
 
----
-
-### 2. Windows Desktop Build
+### Windows desktop
 
 ```powershell
 cd desktop
 
 npm install
 
-# Live development mode:
+# Live development:
 npm run tauri dev
 
-# Production build (portable exe + NSIS installer):
+# UI-only preview with mock data:
+npm run dev
+# then open http://localhost:1420/?mock=1
+
+# Portable exe + Inno Setup installer:
 .\build.bat
 ```
 
-Finished artifacts are collected into `desktop/release/` — `Nexus.exe` (single-file portable) and `Nexus_<version>_x64-setup.exe` (NSIS installer).
+Artifacts are collected in `desktop/release/`.
 
 ---
 
-## How to Use
+## Usage
 
-### Bluetooth HID Peripherals
-1. Launch **Nexus** on your Android device.
-2. In the top connection card, tap **Connect** to select or pair with your host device (PC, Mac, Smart TV, Tablet).
-3. If connecting to a PC/console for gaming, switch the profile from **Keyboard / Mouse** to **Gamepad** in Settings or on the Home screen to ensure the host enumerates a native game controller.
-4. Open the **Touchpad**, **Keyboard**, **Gamepad**, or **TV Remote** tab to start controlling.
-5. In the Gamepad view, tap **Edit Layout** to reposition and resize on-screen thumbsticks, buttons, and triggers to fit your grip.
+### Bluetooth HID peripherals
 
-### LAN Audio Streaming
-1. Ensure both your Windows PC and Android device are connected to the same Wi-Fi / LAN network.
-2. Open the **Audio Receiver** tab on the Android app and start the receiver service.
-3. Launch `Nexus.exe` on your Windows PC; it advertises itself via mDNS and finds nearby receivers.
-4. In the **Receivers** page, pick a discovered device and connect. Approve a pending request from the Android side when prompted; trusted devices are remembered.
-5. Adjust bitrate, frame size, channel route, clock sync, and trusted devices in **Settings**. The stream keeps running while the window is open, even when other pages are shown.
+1. Launch Nexus on the Android device.
+2. On the Home screen, connect or pair with the target host.
+3. Choose the device profile: **Keyboard / Mouse** or **Gamepad**. If the host still shows the old device type after switching, remove the pairing on the host and pair again.
+4. Open Touchpad, Keyboard, Combo, Gamepad, TV Remote, or Agent to start controlling.
+5. In the Gamepad view, use **Edit Layout** to reposition and resize sticks, D-pad, buttons, and triggers.
 
-### Terminal Agent Console
-1. Navigate to the **Agent** tab on Android.
-2. Pair via Bluetooth HID to your development workstation.
-3. With a terminal running an AI coding assistant (such as Claude Code) focused on your workstation, use one-tap responses (**Yes**, **No**, **Yes to All**, **Ctrl+C**) or trigger custom slash commands without touching the physical keyboard.
+### LAN audio streaming
+
+1. Connect the Windows PC and Android device to the same LAN.
+2. Open **Wireless Audio** on Android and grant local-network permission; start the receiver.
+3. Launch `Nexus.exe`. The desktop discovers the receiver over mDNS.
+4. On the **Receivers** page, select the device and connect. Approve the request on the Android side; choose **Remember** for future sessions.
+5. Adjust bitrate, frame length, channel route, NTP, and trusted devices in **Settings**. Audio keeps streaming while other desktop pages are open.
+
+---
+
+## Notes
+
+- Nexus is intended for devices and networks you own or are authorized to use.
+- The desktop installer is unsigned; first-run SmartScreen warnings are expected until a code-signing certificate is configured.
+- Bluetooth HID profile changes take effect on the next connection and may require re-pairing on hosts that cache descriptors.
 
 ---
 
 ## Recognition & Acknowledgments
 
-We express sincere gratitude to all community supporters and co-builders who contribute to the project. See [`recognition_members.json`](./recognition_members.json) for the full list of recognized contributors and sponsors.
+Thanks to all community supporters and co-builders who contribute to the project. See [`recognition_members.json`](./recognition_members.json) for the full list of recognized contributors and sponsors.
