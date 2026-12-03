@@ -8,6 +8,7 @@ import androidx.compose.material.icons.twotone.BugReport
 import androidx.compose.material.icons.twotone.Favorite
 import androidx.compose.material.icons.twotone.GraphicEq
 import androidx.compose.material.icons.twotone.Info
+import androidx.compose.material.icons.twotone.Memory
 import androidx.compose.material.icons.twotone.People
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +24,7 @@ import com.haoze.nexus.ui.navigation.NexusRoute
 private const val PROJECT_REPOSITORY_URL = "https://github.com/haoze-evolluling/Nexus"
 private const val BLUKE_REPOSITORY_URL = "https://github.com/arnav-kr/Bluke"
 private const val KBSIM_REPOSITORY_URL = "https://github.com/tplai/kbsim"
+private const val BAKASU_REPOSITORY_URL = "https://github.com/Baka-SU/BakaSU"
 private const val GPL_LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 
 /** 应用信息：应用名称与当前版本。 */
@@ -77,7 +79,7 @@ fun AboutSupportSettingsPage(
         bottomPadding = bottomPadding
     ) {
         item {
-            SegmentedColumn(title = stringResource(R.string.settings_sub_support_title)) {
+            SegmentedColumn(title = stringResource(R.string.about_group_support)) {
                 item {
                     SettingsJumpPageWidget(
                         icon = Icons.TwoTone.Favorite,
@@ -94,14 +96,11 @@ fun AboutSupportSettingsPage(
                         onClick = { onNavigate(NexusRoute.SponsorList) }
                     )
                 }
-                item {
-                    SettingsJumpPageWidget(
-                        icon = Icons.TwoTone.BugReport,
-                        title = stringResource(R.string.about_github_repo_title),
-                        description = PROJECT_REPOSITORY_URL.removePrefix("https://"),
-                        onClick = { openUrl(PROJECT_REPOSITORY_URL) }
-                    )
-                }
+            }
+        }
+
+        item {
+            SegmentedColumn(title = stringResource(R.string.about_group_acknowledgements)) {
                 item {
                     SettingsJumpPageWidget(
                         icon = Icons.TwoTone.Bluetooth,
@@ -116,6 +115,27 @@ fun AboutSupportSettingsPage(
                         title = stringResource(R.string.about_acknowledgements_kbsim_title),
                         description = stringResource(R.string.about_acknowledgements_kbsim_desc),
                         onClick = { openUrl(KBSIM_REPOSITORY_URL) }
+                    )
+                }
+                item {
+                    SettingsJumpPageWidget(
+                        icon = Icons.TwoTone.Memory,
+                        title = stringResource(R.string.about_acknowledgements_bakasu_title),
+                        description = stringResource(R.string.about_acknowledgements_bakasu_desc),
+                        onClick = { openUrl(BAKASU_REPOSITORY_URL) }
+                    )
+                }
+            }
+        }
+
+        item {
+            SegmentedColumn(title = stringResource(R.string.about_group_project_license)) {
+                item {
+                    SettingsJumpPageWidget(
+                        icon = Icons.TwoTone.BugReport,
+                        title = stringResource(R.string.about_github_repo_title),
+                        description = PROJECT_REPOSITORY_URL.removePrefix("https://"),
+                        onClick = { openUrl(PROJECT_REPOSITORY_URL) }
                     )
                 }
                 item {

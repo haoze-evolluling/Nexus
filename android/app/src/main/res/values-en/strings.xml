@@ -507,10 +507,15 @@
     <string name="about_section_sponsor_subtitle">Buy the developer a Sprite to support maintenance</string>
     <string name="about_section_sponsor_list_subtitle">Thanks to all friends who supported Nexus</string>
     <string name="about_info_title">Application Information</string>
+    <string name="about_group_support">Support Nexus</string>
+    <string name="about_group_acknowledgements">Open Source Credits</string>
+    <string name="about_group_project_license">Project &amp; License</string>
     <string name="about_acknowledgements_bluke_title">Bluke</string>
     <string name="about_acknowledgements_bluke_desc">Reference for Bluetooth HID, gamepad and keyboard sound implementation · AGPL-3.0</string>
     <string name="about_acknowledgements_kbsim_title">kbsim</string>
     <string name="about_acknowledgements_kbsim_desc">Source of mechanical switch sound assets</string>
+    <string name="about_acknowledgements_bakasu_title">BakaSU</string>
+    <string name="about_acknowledgements_bakasu_desc">Reference for the settings system, page transitions and bottom bar · GPL-3.0</string>
     <string name="about_license_title">Open Source License</string>
     <string name="about_license_desc">GNU General Public License v3.0</string>
     <string name="about_capabilities_section">Capabilities</string>
