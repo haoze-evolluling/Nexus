@@ -9,6 +9,10 @@ src-tauri/target/
 src-tauri/gen/
 src-tauri/vendor/opus/build/
 
+# Local installer build tools and scratch research files
+.tools/
+.tmp-research/
+
 # Local environment and IDE settings
 .env
 .env.*

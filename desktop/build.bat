@@ -6,11 +6,8 @@ echo [Nexus] Installing Tauri CLI dependencies...
 call npm install --no-audit --no-fund
 if errorlevel 1 goto :fail
 
-echo [Nexus] Building the Tauri desktop app and NSIS installer...
-call npm run tauri build
-if errorlevel 1 goto :fail
-
-call node scripts\collect-artifacts.mjs
+echo [Nexus] Building the desktop app and Inno Setup installer...
+call npm run package
 if errorlevel 1 goto :fail
 
 echo.

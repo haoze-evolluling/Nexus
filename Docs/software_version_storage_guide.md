@@ -11,7 +11,7 @@ Nexus 采用“**Android 移动客户端 + Windows 桌面端 (Rust + Tauri 2) + 
 | 模块 / 平台 | 相对路径 | 涉及字段 | 说明 |
 | :--- | :--- | :--- | :--- |
 | **Android 客户端** | `android/app/build.gradle.kts` | `appVersionName`<br>（推导 `versionCode`） | 安卓端版本号唯一真源，只需修改 `appVersionName` |
-| **Windows 桌面宿主** | `desktop/src-tauri/tauri.conf.json` | `version` | Tauri 应用版本，注入 Windows exe 属性与 NSIS 安装包 |
+| **Windows 桌面宿主** | `desktop/src-tauri/tauri.conf.json` | `version` | Tauri 应用版本，注入 Windows exe 属性与 Inno Setup 安装包 |
 | **桌面 Rust 后端** | `desktop/src-tauri/Cargo.toml` | `package.version` | Rust crate 版本（构建后 `Cargo.lock` 自动同步） |
 | **桌面构建工具** | `desktop/package.json` | `version` | Tauri CLI 工具链版本标识 |
 | **桌面构建锁文件** | `desktop/package-lock.json` | `version` (根包及项目) | npm 依赖锁定文件，与 `package.json` 保持同步 |
@@ -79,7 +79,7 @@ Nexus 采用“**Android 移动客户端 + Windows 桌面端 (Rust + Tauri 2) + 
   version = "1.2.0"
   ```
 * **字段说明与规范**：
-  * **`tauri.conf.json` 的 `version`**：桌面端产品版本，Tauri 构建 Windows 单文件与 NSIS 安装包时据此填充 PE 属性与安装包名。
+  * **`tauri.conf.json` 的 `version`**：桌面端产品版本，Tauri 构建 Windows 单文件、`scripts/build-installer.mjs` 构建 Inno Setup 安装包时据此填充 PE 属性与安装包名。
   * **`Cargo.toml` 的 `package.version`**：Rust crate 版本。修改后首次 `cargo build` 会自动更新 `src-tauri/Cargo.lock` 中本包的版本记录。
 
 ---
@@ -131,4 +131,4 @@ Nexus 采用“**Android 移动客户端 + Windows 桌面端 (Rust + Tauri 2) + 
    ```powershell
    .\build.bat
    ```
-   检查 `src-tauri/target/release/` 下的 `nexus-desktop.exe` 与 `bundle/nsis/Nexus_<版本号>_x64-setup.exe`。
+   检查 `release/Nexus.exe`（便携版）与 `release/Nexus_<版本号>_x64-setup.exe`（Inno Setup 安装包）。

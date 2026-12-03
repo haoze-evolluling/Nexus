@@ -30,6 +30,7 @@ Windows 桌面发送端：把系统正在播放的声音通过局域网推送到
 - Node.js 20+（Vite 与 Tauri CLI）
 - CMake 3.16+（用于编译随仓库携带的 libopus）
 - Windows 10/11 与 WebView2 Runtime
+- Inno Setup 7（打包时自动下载，无需手动安装）
 
 ```powershell
 npm install
@@ -54,12 +55,25 @@ cargo check --manifest-path src-tauri/Cargo.toml
 npm run package
 ```
 
-或直接运行 `build.bat`。两者都会在构建后把产物收集到 `release/`：
+或直接运行 `build.bat`。安装包由 **Inno Setup 7** 构建，产物写入 `release/`：
 
 - `release/Nexus.exe`：单文件便携版（MSVC 静态链接 WebView2Loader，无需额外 DLL）
-- `release/Nexus_<版本>_x64-setup.exe`：NSIS 安装包，按当前用户安装，无需管理员权限
+- `release/Nexus_<版本>_x64-setup.exe`：安装包，按当前用户安装，无需管理员权限
 
-若只想手动构建、不收集产物，仍可运行 `npm run tauri build`。
+打包脚本会优先使用已安装的 Inno Setup 7；若未检测到，则自动下载并校验 7.1.1，以当前用户身份安装到 `desktop/.tools/InnoSetup7`，不会污染系统目录。WebView2 引导程序也会在缺失时自动下载并随安装包携带。
+
+安装器特性：
+
+- 原生向导，启动快；`WizardStyle=modern dynamic` 自动跟随系统深色/浅色模式
+- 中英文界面按系统 UI 语言自动选择，无语言选择弹窗
+- 覆盖升级旧版 NSIS 安装：复用原安装目录、清理旧卸载项与快捷方式，设置数据保留
+- 安装或卸载前先关闭正在运行的 Nexus，避免 `Nexus.exe` 被占用导致失败或残留
+- 仅在系统缺少 WebView2 时才运行运行时引导程序，避免无网络时卡住
+- 卸载时保留应用数据（`%APPDATA%\Nexus\desktop.json` 与 WebView2 数据目录）
+
+安装包未做代码签名，首次运行可能在 SmartScreen 中提示“未知发布者”；配置代码签名证书后可消除。
+
+也可分步执行：`npm run build:app` 只构建应用，`npm run build:installer` 只构建安装包（要求应用已构建）。`npm run tauri build` 只生成可执行文件，不再生成安装包。
 
 ## 目录
 
@@ -72,6 +86,7 @@ desktop/
 │  ├─ lib/                Tauri 桥接、Material 动态取色、i18n、模拟数据
 │  └─ styles/             M3 令牌、外壳、卡片、设置页样式
 ├─ release/               构建产物（便携版与安装包）
+├─ installer/             Inno Setup 脚本、语言配置与深/浅色品牌图
 ├─ src-tauri/
 │  ├─ src/                Rust 后端
 │  │  ├─ app.rs           采集/编码/发送流水线与会话状态
@@ -84,7 +99,7 @@ desktop/
 │  │  ├─ discovery.rs     mDNS 广播与浏览
 │  │  └─ config.rs        身份、授权列表、NTP 配置
 │  └─ vendor/opus/        随包编译的 libopus（Opus 1.6.1，BSD）
-└─ scripts/               图标生成与产物收集
+└─ scripts/               图标/安装器资源生成与安装包构建
 ```
 
 ## 与手机端的兼容性

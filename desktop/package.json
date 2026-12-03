@@ -8,8 +8,11 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "package": "npm run tauri build && node scripts/collect-artifacts.mjs",
-    "icons": "node scripts/generate-icons.mjs"
+    "build:app": "tauri build --no-bundle",
+    "build:installer": "node scripts/build-installer.mjs",
+    "package": "npm run build:app && npm run build:installer",
+    "icons": "node scripts/generate-icons.mjs && npm run installer:assets",
+    "installer:assets": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/generate-installer-assets.ps1"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0",
