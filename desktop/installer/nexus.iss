@@ -7,10 +7,10 @@
 ; The build script passes /DAppVersion and /DAppVersion4.
 
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.3.1"
 #endif
 #ifndef AppVersion4
-  #define AppVersion4 "1.2.0.0"
+  #define AppVersion4 "1.3.1.0"
 #endif
 #ifndef WizardAppearance
   #define WizardAppearance "dynamic"
