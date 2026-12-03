@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.twotone.Bluetooth
 import androidx.compose.material.icons.twotone.GraphicEq
+import androidx.compose.material.icons.twotone.Info
 import androidx.compose.material.icons.twotone.Keyboard
 import androidx.compose.material.icons.twotone.Palette
 import androidx.compose.material.icons.twotone.Storage
@@ -108,9 +109,17 @@ fun SettingsPage(
                     item {
                         SettingsJumpPageWidget(
                             icon = Icons.TwoTone.Storage,
-                            title = stringResource(R.string.settings_category_data_about),
-                            description = stringResource(R.string.settings_summary_data_about),
-                            onClick = { onNavigate(NexusRoute.DataAbout) }
+                            title = stringResource(R.string.settings_section_data),
+                            description = stringResource(R.string.settings_summary_data),
+                            onClick = { onNavigate(NexusRoute.DataManagement) }
+                        )
+                    }
+                    item {
+                        SettingsJumpPageWidget(
+                            icon = Icons.TwoTone.Info,
+                            title = stringResource(R.string.settings_category_about),
+                            description = stringResource(R.string.settings_summary_about),
+                            onClick = { onNavigate(NexusRoute.About) }
                         )
                     }
                 }

@@ -34,6 +34,11 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setInitialBitrate(kbps: Int) = update(kbps, settingsSnapshot().frameMs)
     suspend fun setFrameMs(frameMs: Int) = update(settingsSnapshot().initialBitrateKbps, frameMs)
+
+    /** 清除已保存的音频设置，恢复默认码率与帧长。 */
+    suspend fun resetToDefaults() {
+        context.settingsDataStore.edit { it.clear() }
+    }
     suspend fun applyIfNewer(incoming: AudioSettings): Boolean {
         val current = settingsSnapshot()
         if (compareVersion(incoming, current) <= 0) return false

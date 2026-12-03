@@ -60,7 +60,8 @@ enum class BottomBarDestination(
         const val MIN_COUNT = 2
         const val MAX_COUNT = 4
 
-        val DEFAULT_DESTINATIONS: List<BottomBarDestination> = listOf(HOME, AUDIO_RECEIVER)
+        val DEFAULT_DESTINATIONS: List<BottomBarDestination> =
+            listOf(HOME, AUDIO_RECEIVER, TV_REMOTE, SETTINGS)
 
         fun fromId(id: String): BottomBarDestination? = entries.firstOrNull { it.id == id }
 

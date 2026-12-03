@@ -11,7 +11,6 @@ import androidx.compose.material.icons.twotone.Add
 import androidx.compose.material.icons.twotone.ArrowDownward
 import androidx.compose.material.icons.twotone.ArrowUpward
 import androidx.compose.material.icons.twotone.Delete
-import androidx.compose.material.icons.twotone.Tune
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -167,22 +166,6 @@ fun BottomBarSettingsPage(
                                 )
                             }
                         }
-                    }
-                }
-            }
-
-            item {
-                SegmentedColumn(title = stringResource(R.string.settings_group_actions)) {
-                    item {
-                        SettingsBaseWidget(
-                            icon = Icons.TwoTone.Tune,
-                            title = stringResource(R.string.bottom_bar_reset),
-                            description = stringResource(R.string.bottom_bar_reset_desc),
-                            onClick = {
-                                BottomBarPreferences.resetBottomBarDestinations(context)
-                                (context as? Activity)?.recreate()
-                            }
-                        )
                     }
                 }
             }

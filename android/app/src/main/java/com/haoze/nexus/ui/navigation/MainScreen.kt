@@ -33,7 +33,8 @@ import com.haoze.nexus.ui.screen.settings.AppearanceSettingsPage
 import com.haoze.nexus.ui.screen.settings.AudioSettingsPage
 import com.haoze.nexus.ui.screen.settings.BottomBarSettingsPage
 import com.haoze.nexus.ui.screen.settings.ConnectionSettingsPage
-import com.haoze.nexus.ui.screen.settings.DataAboutSettingsPage
+import com.haoze.nexus.ui.screen.settings.AboutSettingsPage
+import com.haoze.nexus.ui.screen.settings.DataManagementSettingsPage
 import com.haoze.nexus.ui.screen.settings.FeedbackSettingsPage
 import com.haoze.nexus.ui.screen.settings.InputSettingsPage
 import com.haoze.nexus.ui.screen.settings.LanguageSettingsPage
@@ -259,8 +260,11 @@ private fun NexusSubRoute(
             onBack = back,
             bottomPadding = BottomContentPadding
         )
-        NexusRoute.DataAbout -> DataAboutSettingsPage(
-            onResetMacros = actions.onResetMacros,
+        NexusRoute.DataManagement -> DataManagementSettingsPage(
+            onBack = back,
+            bottomPadding = BottomContentPadding
+        )
+        NexusRoute.About -> AboutSettingsPage(
             onNavigate = { navigator.push(it) },
             onBack = back,
             bottomPadding = BottomContentPadding

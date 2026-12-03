@@ -43,6 +43,13 @@ class PcTrustRepository(private val context: Context) {
         }
     }
 
+    /** 清除所有已记住的电脑。 */
+    suspend fun clearAll() {
+        context.pcTrustDataStore.edit { prefs ->
+            prefs.remove(Keys.entries)
+        }
+    }
+
     private fun formatEntry(deviceId: String, name: String): String = "$deviceId\u0000$name"
 
     private fun parseEntry(entry: String): Pair<String, String>? {

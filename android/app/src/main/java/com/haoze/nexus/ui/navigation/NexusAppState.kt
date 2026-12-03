@@ -51,5 +51,4 @@ data class NexusAppActions(
     val onRequestLocalNetwork: () -> Unit,
     val onAudioConnect: (com.haoze.nexus.audio.PcDevice) -> Unit,
     val onAudioDisconnect: (com.haoze.nexus.audio.PcDevice) -> Unit,
-    val onResetMacros: () -> Unit,
 )

@@ -1,6 +1,5 @@
 package com.haoze.nexus.ui.compose
 
-import android.app.Activity
 import android.bluetooth.BluetoothDevice
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.haoze.nexus.R
@@ -23,7 +21,6 @@ import com.haoze.nexus.audio.PcTrustRepository
 import com.haoze.nexus.audio.SettingsRepository
 import com.haoze.nexus.bluetooth.HidProfile
 import com.haoze.nexus.macro.Macro
-import com.haoze.nexus.macro.MacroRepository
 import com.haoze.nexus.ui.navigation.NexusAppActions
 import com.haoze.nexus.ui.navigation.NexusAppState
 import com.haoze.nexus.ui.navigation.NexusMainScreen
@@ -71,8 +68,6 @@ fun NexusApp(
     onMacroClick: (Macro) -> Unit,
     onTvRemoteAction: (TvRemoteAction) -> Unit
 ) {
-    val context = LocalContext.current
-    val macroRepository = remember { MacroRepository(context) }
     var showConnectionTimeout by remember { mutableStateOf(false) }
 
     val state = NexusAppState(
@@ -116,11 +111,7 @@ fun NexusApp(
         onTvRemoteAction = onTvRemoteAction,
         onRequestLocalNetwork = onRequestLocalNetwork,
         onAudioConnect = onAudioConnect,
-        onAudioDisconnect = onAudioDisconnect,
-        onResetMacros = {
-            macroRepository.resetToDefaults()
-            (context as? Activity)?.recreate()
-        }
+        onAudioDisconnect = onAudioDisconnect
     )
 
     NexusMainScreen(state = state, actions = actions)

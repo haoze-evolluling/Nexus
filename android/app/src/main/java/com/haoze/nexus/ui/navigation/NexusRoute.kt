@@ -11,7 +11,8 @@ sealed interface NexusRoute {
     data object Connection : NexusRoute
     data object Audio : NexusRoute
     data object Language : NexusRoute
-    data object DataAbout : NexusRoute
+    data object DataManagement : NexusRoute
+    data object About : NexusRoute
     data object Sponsor : NexusRoute
     data object SponsorList : NexusRoute
     data object BottomBar : NexusRoute

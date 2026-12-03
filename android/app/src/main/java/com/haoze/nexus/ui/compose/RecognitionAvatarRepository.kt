@@ -93,6 +93,12 @@ object RecognitionAvatarRepository {
         }
     }
 
+    /** 删除已缓存的致谢头像，下次展示时重新下载。 */
+    fun clearCache(context: Context): Boolean {
+        val directory = avatarDirectory(context)
+        return !directory.exists() || directory.deleteRecursively()
+    }
+
     private fun avatarDirectory(context: Context): File = File(context.filesDir, AVATAR_DIRECTORY)
 
     private fun replaceAtomically(destination: File, source: File) {

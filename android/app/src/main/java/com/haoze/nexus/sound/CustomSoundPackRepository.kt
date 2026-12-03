@@ -89,6 +89,13 @@ class CustomSoundPackRepository(
         return deleted
     }
 
+    /** 删除全部导入的音效包，并恢复使用内置合成音效。 */
+    fun deleteAllPacks(): Boolean {
+        val allDeleted = packsDirectory.listFiles().orEmpty().all { it.deleteRecursively() }
+        select(null)
+        return allDeleted
+    }
+
     fun importZip(input: InputStream): SoundPackImportResult {
         packsDirectory.mkdirs()
         val staging = File(packsDirectory, ".import-${System.nanoTime()}")
