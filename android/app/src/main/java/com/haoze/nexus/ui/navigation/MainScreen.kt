@@ -17,12 +17,15 @@ import androidx.compose.ui.unit.dp
 import com.haoze.nexus.ui.audio.AudioReceiverScreen
 import com.haoze.nexus.ui.compose.BottomBarDestination
 import com.haoze.nexus.ui.compose.TvRemoteScreen
+import com.haoze.nexus.ui.design.component.LocalBlurState
 import com.haoze.nexus.ui.design.component.LocalHandlePageChange
 import com.haoze.nexus.ui.design.component.LocalPagerPage
 import com.haoze.nexus.ui.design.component.LocalPagerState
 import com.haoze.nexus.ui.design.component.LocalPortraitState
 import com.haoze.nexus.ui.design.component.LocalSelectedPage
 import com.haoze.nexus.ui.design.component.LocalSnackbarHost
+import com.haoze.nexus.ui.design.component.blurSource
+import com.haoze.nexus.ui.design.component.rememberMaterial3BlurBackdrop
 import com.haoze.nexus.ui.screen.agent.AgentPage
 import com.haoze.nexus.ui.screen.device.DeviceListPage
 import com.haoze.nexus.ui.screen.home.HomePage
@@ -96,18 +99,21 @@ fun NexusMainScreen(
         }
     }
 
+    val blurBackdrop = rememberMaterial3BlurBackdrop(enableBlur = true)
+
     CompositionLocalProvider(
         LocalNavigator provides navigator,
         LocalPagerState provides pagerState,
         LocalSelectedPage provides currentPage,
         LocalHandlePageChange provides { selectPage(it) },
-        LocalPortraitState provides true
+        LocalPortraitState provides true,
+        LocalBlurState provides blurBackdrop
     ) {
         Box(modifier = modifier.fillMaxSize()) {
             // 子页面覆盖主内容时隐藏 Pager，避免透明页面背景下层内容透出
             if (!navigator.canPop) HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().blurSource(),
                 beyondViewportPageCount = (items.size - 1).coerceAtLeast(1)
             ) { page ->
                 val destination = items.getOrNull(page)
@@ -186,7 +192,10 @@ fun NexusMainScreen(
             }
 
             if (navigator.canPop) {
-                NexusNavHost(navigator = navigator, modifier = Modifier.fillMaxSize()) { hostModifier, route ->
+                NexusNavHost(
+                    navigator = navigator,
+                    modifier = Modifier.fillMaxSize().blurSource()
+                ) { hostModifier, route ->
                     NexusSubRoute(
                         route = route,
                         state = state,
@@ -198,12 +207,7 @@ fun NexusMainScreen(
             }
 
             MainNavigationBar(
-                items = items,
-                selectedPage = currentPage,
-                onSelected = ::selectPage,
-                pagerProgress = {
-                    pagerState.currentPage + pagerState.currentPageOffsetFraction
-                },
+                destinations = items,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
