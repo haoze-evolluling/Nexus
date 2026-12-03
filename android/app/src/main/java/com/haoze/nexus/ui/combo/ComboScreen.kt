@@ -177,7 +177,7 @@ fun ComboScreen(
                 keyHeight = keyHeight,
                 modifier = Modifier
                     .screenEntranceBottomBar(entranceState)
-                    .padding(bottom = 2.dp),
+                    .padding(bottom = 8.dp),
                 onKeyEvent = sendKey,
                 onPressFeedback = { code ->
                     if (hapticsEnabled) {

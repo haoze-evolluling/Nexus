@@ -47,6 +47,10 @@ object ComboKeyboardLayouts {
         mod("Alt", KeyboardLayouts.MOD_LALT),
         mod("Win", KeyboardLayouts.MOD_LWIN),
         fn("Del", KeyboardLayouts.KEY_DELETE),
+        fn("←", KeyboardLayouts.KEY_LEFT),
+        fn("↑", KeyboardLayouts.KEY_UP),
+        fn("↓", KeyboardLayouts.KEY_DOWN),
+        fn("→", KeyboardLayouts.KEY_RIGHT),
     )
 
     private val letterRows: List<List<ComboKeySpec>> = listOf(
@@ -64,7 +68,6 @@ object ComboKeyboardLayouts {
             char("G", KeyboardLayouts.KEY_G), char("H", KeyboardLayouts.KEY_H),
             char("J", KeyboardLayouts.KEY_J), char("K", KeyboardLayouts.KEY_K),
             char("L", KeyboardLayouts.KEY_L),
-            fn("⌫", KeyboardLayouts.KEY_BACKSPACE, weight = 1.5f),
         ),
         listOf(
             mod("⇧", KeyboardLayouts.MOD_LSHIFT, weight = 1.4f),
@@ -72,16 +75,14 @@ object ComboKeyboardLayouts {
             char("C", KeyboardLayouts.KEY_C), char("V", KeyboardLayouts.KEY_V),
             char("B", KeyboardLayouts.KEY_B), char("N", KeyboardLayouts.KEY_N),
             char("M", KeyboardLayouts.KEY_M),
-            fn("↵", KeyboardLayouts.KEY_ENTER, weight = 1.6f),
+            fn("⌫", KeyboardLayouts.KEY_BACKSPACE, weight = 1.6f),
         ),
         listOf(
             layer("?123", ComboLayer.NUMBERS, weight = 1.5f),
-            char(",", KeyboardLayouts.KEY_COMMA, weight = 0.8f),
-            fn("←", KeyboardLayouts.KEY_LEFT, weight = 0.9f),
-            fn("↓", KeyboardLayouts.KEY_DOWN, weight = 0.9f),
-            fn("→", KeyboardLayouts.KEY_RIGHT, weight = 0.9f),
-            fn("", KeyboardLayouts.KEY_SPACE, weight = 4.2f),
-            char(".", KeyboardLayouts.KEY_PERIOD, weight = 0.8f),
+            char(",", KeyboardLayouts.KEY_COMMA),
+            fn("", KeyboardLayouts.KEY_SPACE, weight = 4.5f),
+            char(".", KeyboardLayouts.KEY_PERIOD),
+            fn("↵", KeyboardLayouts.KEY_ENTER, weight = 1.5f),
         ),
     )
 
@@ -118,11 +119,11 @@ object ComboKeyboardLayouts {
             fn("⌫", KeyboardLayouts.KEY_BACKSPACE, weight = 1.5f),
         ),
         listOf(
-            layer("ABC", ComboLayer.LETTERS, weight = 1.5f),
-            layer("#+=", ComboLayer.SYMBOLS, weight = 1.3f),
-            char("[", KeyboardLayouts.KEY_LBRACKET),
-            char("]", KeyboardLayouts.KEY_RBRACKET),
-            fn("", KeyboardLayouts.KEY_SPACE, weight = 3.2f),
+            layer("ABC", ComboLayer.LETTERS, weight = 1.4f),
+            layer("#+=", ComboLayer.SYMBOLS, weight = 1.2f),
+            char("[", KeyboardLayouts.KEY_LBRACKET, weight = 0.9f),
+            char("]", KeyboardLayouts.KEY_RBRACKET, weight = 0.9f),
+            fn("", KeyboardLayouts.KEY_SPACE, weight = 3.6f),
             fn("↵", KeyboardLayouts.KEY_ENTER, weight = 1.5f),
         ),
     )
@@ -166,12 +167,12 @@ object ComboKeyboardLayouts {
             fn("⌫", KeyboardLayouts.KEY_BACKSPACE, weight = 1.5f),
         ),
         listOf(
-            layer("ABC", ComboLayer.LETTERS, weight = 1.5f),
-            layer("123", ComboLayer.NUMBERS, weight = 1.3f),
-            char(",", KeyboardLayouts.KEY_COMMA),
-            char(".", KeyboardLayouts.KEY_PERIOD),
-            char("'", KeyboardLayouts.KEY_APOSTROPHE),
-            fn("", KeyboardLayouts.KEY_SPACE, weight = 3f),
+            layer("ABC", ComboLayer.LETTERS, weight = 1.3f),
+            layer("123", ComboLayer.NUMBERS, weight = 1.1f),
+            char(",", KeyboardLayouts.KEY_COMMA, weight = 0.8f),
+            char(".", KeyboardLayouts.KEY_PERIOD, weight = 0.8f),
+            char("'", KeyboardLayouts.KEY_APOSTROPHE, weight = 0.8f),
+            fn("", KeyboardLayouts.KEY_SPACE, weight = 3.7f),
             fn("↵", KeyboardLayouts.KEY_ENTER, weight = 1.5f),
         ),
     )

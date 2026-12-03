@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -66,7 +67,11 @@ fun PhoneKeyboardView(
         onPressFeedback(spec.code)
         when (spec.kind) {
             ComboKeyKind.MODIFIER -> toggleModifier(spec.code)
-            ComboKeyKind.LAYER -> spec.target?.let { layer = it }
+            ComboKeyKind.LAYER -> {
+                spec.target?.let { layer = it }
+                // 切换层时清除粘滞修饰键，避免符号层标签与实际发送不一致
+                latchedModifiers.clear()
+            }
             ComboKeyKind.CHARACTER, ComboKeyKind.FUNCTION -> {
                 val count = heldCounts[spec.code] ?: 0
                 heldCounts[spec.code] = count + 1
@@ -107,9 +112,12 @@ fun PhoneKeyboardView(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(horizontal = 6.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        rows.forEach { row ->
+        rows.forEachIndexed { index, row ->
+            if (index > 0) {
+                // 工具行与字母区之间留出更大间距，便于盲按区分
+                Spacer(Modifier.height(if (index == 1) 8.dp else 4.dp))
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -217,7 +225,7 @@ private fun PhoneKey(
                 text = label,
                 color = content,
                 fontSize = when {
-                    label.length == 1 -> 16.sp
+                    label.length == 1 -> 17.sp
                     label.length == 2 -> 12.sp
                     label.length == 3 -> 11.sp
                     else -> 10.sp
