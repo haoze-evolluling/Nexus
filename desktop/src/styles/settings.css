@@ -1,5 +1,5 @@
 .settings-column {
-  max-width: 820px;
+  max-width: var(--page-narrow);
 }
 
 .settings-group {

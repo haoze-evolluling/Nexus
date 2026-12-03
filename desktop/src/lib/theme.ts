@@ -5,7 +5,6 @@ import {
   type DynamicColor,
   type DynamicScheme,
 } from '@material/material-color-utilities';
-import type { ThemeMode } from '../types';
 
 /**
  * 安卓端 ThemeColorStyle 的种子色。桌面端沿用同一组色相，
@@ -84,11 +83,6 @@ function readColors(scheme: DynamicScheme): Record<string, string> {
 export function paletteFor(seed: number, dark: boolean): Palette {
   const scheme = new SchemeTonalSpot(Hct.fromInt(seed), dark, 0, '2021');
   return { dark, colors: readColors(scheme) };
-}
-
-export function resolveDark(mode: ThemeMode): boolean {
-  if (mode !== 'system') return mode === 'dark';
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
 export function applyPalette(palette: Palette): void {

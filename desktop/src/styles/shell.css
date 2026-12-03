@@ -175,6 +175,13 @@
   animation: page-in var(--motion-slow) var(--ease-decelerate) both;
 }
 
+/* Settings and About use a narrower column, so narrow the whole page to keep
+   the header and cards centered together instead of hugging the left edge. */
+.page--settings,
+.page--about {
+  max-width: calc(var(--page-narrow) + 2 * var(--page-pad-x));
+}
+
 /* ---------- Floating navigation ---------- */
 
 .nav-rail {

@@ -169,9 +169,7 @@ Nexus/
 │   │   └── vendor/opus/       # libopus 1.6.1 built with the app
 │   ├── build.bat              # Tauri release build + NSIS installer
 │   └── package.json           # Tauri CLI scripts
-├── output/                    # Unified build destination for all generated APKs and EXEs
-├── scripts/                   # Auxiliary repository maintenance scripts
-└── build_all.bat              # One-click master script to build both Android and Windows targets
+└── scripts/                   # Auxiliary repository maintenance scripts
 ```
 
 ---
@@ -187,36 +185,17 @@ Nexus/
 
 ### Windows Desktop Streamer
 - **Operating System**: Windows 10 / 11 (64-bit) with WebView2 Runtime.
-- **Rust**: Stable toolchain (GNU or MSVC target) with Cargo.
+- **Rust**: Stable MSVC toolchain (`stable-x86_64-pc-windows-msvc`, pinned by `desktop/rust-toolchain.toml`).
 - **Node.js & npm**: Node.js 18+ and current npm.
 - **CMake**: 3.16 or newer (builds the vendored libopus).
-- **C/C++ Compiler**: MinGW-w64 (GCC) or MSVC.
+- **C/C++ Compiler**: Visual Studio Build Tools with the MSVC toolchain and Windows SDK.
 - **NSIS**: Downloaded automatically by the Tauri CLI for installer generation.
 
 ---
 
 ## Building from Source
 
-### 1. One-Click Unified Build (All Platforms)
-
-To build both the signed Android APK and the Windows desktop binaries into a single directory:
-
-```powershell
-# Run the root build script (interactive mode)
-.\build_all.bat
-
-# Or run non-interactively (ideal for CI / automated pipelines):
-.\build_all.bat --no-pause
-```
-
-Once completed, all artifacts will be copied automatically to the `output/` directory:
-- `Nexus-debug-v1.2.0.apk` (and `Nexus-debug.apk`): Android package signed with release keystore.
-- `Nexus.exe`: Standalone portable Windows executable.
-- `Nexus_<version>_x64-setup.exe`: Windows desktop setup installer (NSIS, per-user).
-
----
-
-### 2. Standalone Android Client Build
+### 1. Android Client Build
 
 You can open the `android/` directory directly in Android Studio, or compile from the terminal:
 
@@ -230,11 +209,11 @@ cd android
 .\gradlew.bat assembleDebug -PsignDebugWithRelease=true
 ```
 
-After a successful build, `build_apk.bat` reports the versioned APK path, APK size, the native ABIs bundled in the package, and the signer certificate DN. Versioned archives are written to `app/build/outputs/apk/versioned/<debug|release>/Nexus-<type>-v<versionName>.apk` and copied to the repository-level `output/` directory.
+After a successful build, `build_apk.bat` reports the versioned APK path, APK size, the native ABIs bundled in the package, and the signer certificate DN. Versioned archives are written to `app/build/outputs/apk/versioned/<debug|release>/Nexus-<type>-v<versionName>.apk`.
 
 ---
 
-### 3. Standalone Windows Desktop Build
+### 2. Windows Desktop Build
 
 ```powershell
 cd desktop
@@ -248,7 +227,7 @@ npm run tauri dev
 .\build.bat
 ```
 
-Build outputs live under `desktop/src-tauri/target/release/` — `nexus-desktop.exe` and `bundle/nsis/Nexus_<version>_x64-setup.exe`. `build_all.bat` copies the executable to `output/Nexus.exe`.
+Finished artifacts are collected into `desktop/release/` — `Nexus.exe` (single-file portable) and `Nexus_<version>_x64-setup.exe` (NSIS installer).
 
 ---
 

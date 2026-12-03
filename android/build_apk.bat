@@ -127,13 +127,6 @@ echo [SUCCESS] %BUILD_TYPE_NAME% build completed successfully!
 echo [INFO] Located APK: %FOUND_APK%
 for %%F in ("%FOUND_APK%") do echo [INFO] Size: %%~zF bytes
 echo [INFO] Version: %APP_VERSION_NAME%
-if exist "..\output" (
-    copy /y "%FOUND_APK%" "..\output\" >nul 2>nul
-    for /f "delims=" %%V in ('dir /b /a-d "app\build\outputs\apk\versioned\%BUILD_TYPE%\*.apk" 2^>nul') do (
-        copy /y "app\build\outputs\apk\versioned\%BUILD_TYPE%\%%V" "..\output\" >nul 2>nul
-    )
-    echo [INFO] Copied APK to root output directory: ..\output\
-)
 
 :: Versioned archive from copy*ApkWithVersion in app\build.gradle.kts.
 set "VERSIONED_APK=%CD%\app\build\outputs\apk\versioned\%BUILD_TYPE%\Nexus-%BUILD_TYPE%-v%APP_VERSION_NAME%.apk"

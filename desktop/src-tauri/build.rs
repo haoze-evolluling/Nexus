@@ -1,5 +1,8 @@
 fn main() {
     tauri_build::build();
+    // tauri-build embeds icons/icon.ico into the Windows resource but does not
+    // watch it, so relink whenever the generated icon set changes.
+    println!("cargo:rerun-if-changed=icons/icon.ico");
     build_opus();
 }
 

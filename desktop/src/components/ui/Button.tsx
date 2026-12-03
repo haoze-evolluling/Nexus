@@ -38,30 +38,3 @@ export function Button({
     </button>
   );
 }
-
-interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  icon: string;
-  label: string;
-  size?: number;
-}
-
-export function IconButton({
-  icon,
-  label,
-  size = 24,
-  className = '',
-  type = 'button',
-  ...rest
-}: IconButtonProps) {
-  return (
-    <button
-      type={type}
-      className={`icon-btn${className ? ` ${className}` : ''}`}
-      aria-label={label}
-      title={label}
-      {...rest}
-    >
-      <Icon name={icon} size={size} />
-    </button>
-  );
-}

@@ -108,14 +108,11 @@ Nexus 采用“**Android 移动客户端 + Windows 桌面端 (Rust + Tauri 2) + 
 ### 4. 项目主文档：`README.md`
 
 * **相对路径**：`README.md`
-* **涉及内容**：在“构建产物说明”章节中，记录了带有版本号的安装包命名规则：
+* **涉及内容**：构建说明章节中记录了带版本号的产物命名规则：
   ```markdown
-  Once completed, all artifacts will be copied automatically to the `output/` directory:
-  - `Nexus-debug-v1.1.0.apk` (and `Nexus-debug.apk`): Android package signed with release keystore.
-  - `Nexus.exe`: Standalone portable Windows executable (copied from `nexus-desktop.exe`).
-  - `Nexus_<version>_x64-setup.exe`: Windows desktop NSIS setup installer.
+  Versioned archives are written to `app/build/outputs/apk/versioned/<debug|release>/Nexus-<type>-v<versionName>.apk`.
   ```
-* **修改说明**：同步将构建输出中的 `Nexus-debug-v<版本号>.apk` 修改为当前新版本号。
+* **修改说明**：同步将构建输出中的 `Nexus-<type>-v<版本号>.apk` 修改为当前新版本号。
 
 ---
 
@@ -123,13 +120,15 @@ Nexus 采用“**Android 移动客户端 + Windows 桌面端 (Rust + Tauri 2) + 
 
 修改完成后，可通过以下步骤验证构建与版本产物：
 
-1. **一键全平台构建**：
-   在项目根目录下运行：
+1. **Android 客户端**：
+   在 `android/` 目录下运行：
    ```powershell
-   .\build_all.bat --no-pause
+   .\build_apk.bat
    ```
-2. **检查输出目录**：
-   检查根目录下的 `output/` 文件夹，确认生成的文件名包含新版本号：
-   * `output/Nexus-debug-v1.1.0.apk`
-   * `output/Nexus.exe`
-   * `output/Nexus_<版本号>_x64-setup.exe`
+   检查 `app/build/outputs/apk/versioned/<debug|release>/Nexus-<type>-v<版本号>.apk`。
+2. **Windows 桌面端**：
+   在 `desktop/` 目录下运行：
+   ```powershell
+   .\build.bat
+   ```
+   检查 `src-tauri/target/release/` 下的 `nexus-desktop.exe` 与 `bundle/nsis/Nexus_<版本号>_x64-setup.exe`。

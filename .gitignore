@@ -3,8 +3,6 @@
 *.aab
 *.ap_
 *.dex
-/output/*
-!/output/.gitkeep
 
 # JVM and generated files
 *.class

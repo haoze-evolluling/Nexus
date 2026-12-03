@@ -25,7 +25,8 @@ Windows 桌面发送端：把系统正在播放的声音通过局域网推送到
 
 需要：
 
-- Rust 工具链（MSVC 或 GNU 版本均可）与 C 编译器
+- Rust MSVC 工具链（`stable-x86_64-pc-windows-msvc`，已由 `rust-toolchain.toml` 固定）
+- Visual Studio 生成工具（“使用 C++ 的桌面开发”负载，含 MSVC 与 Windows SDK）
 - Node.js 20+（Vite 与 Tauri CLI）
 - CMake 3.16+（用于编译随仓库携带的 libopus）
 - Windows 10/11 与 WebView2 Runtime
@@ -50,10 +51,15 @@ cargo check --manifest-path src-tauri/Cargo.toml
 ## 打包
 
 ```powershell
-npm run tauri build
+npm run package
 ```
 
-或直接运行 `build.bat`。产物为 `src-tauri/target/release/nexus-desktop.exe`（便携版）与 `src-tauri/target/release/bundle/nsis` 下的安装包，按当前用户安装，无需管理员权限。
+或直接运行 `build.bat`。两者都会在构建后把产物收集到 `release/`：
+
+- `release/Nexus.exe`：单文件便携版（MSVC 静态链接 WebView2Loader，无需额外 DLL）
+- `release/Nexus_<版本>_x64-setup.exe`：NSIS 安装包，按当前用户安装，无需管理员权限
+
+若只想手动构建、不收集产物，仍可运行 `npm run tauri build`。
 
 ## 目录
 
@@ -65,6 +71,7 @@ desktop/
 │  ├─ hooks/              设备、偏好、主题、窗口边框
 │  ├─ lib/                Tauri 桥接、Material 动态取色、i18n、模拟数据
 │  └─ styles/             M3 令牌、外壳、卡片、设置页样式
+├─ release/               构建产物（便携版与安装包）
 ├─ src-tauri/
 │  ├─ src/                Rust 后端
 │  │  ├─ app.rs           采集/编码/发送流水线与会话状态
@@ -77,7 +84,7 @@ desktop/
 │  │  ├─ discovery.rs     mDNS 广播与浏览
 │  │  └─ config.rs        身份、授权列表、NTP 配置
 │  └─ vendor/opus/        随包编译的 libopus（Opus 1.6.1，BSD）
-└─ scripts/               图标生成
+└─ scripts/               图标生成与产物收集
 ```
 
 ## 与手机端的兼容性

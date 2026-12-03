@@ -90,7 +90,7 @@ function AppFrame() {
           />
         </div>
         <main className="main">
-          <div className="page" key={tab}>
+          <div className={`page page--${tab}`} key={tab}>
             {tab === 'devices' ? (
               <DevicesPage devices={devices} preferences={preferences.preferences} />
             ) : tab === 'settings' ? (

@@ -149,7 +149,6 @@ listOf("debug", "release").forEach { buildType ->
     val capitalizedBuildType = buildType.replaceFirstChar { it.uppercase() }
     val apkOutputDirectory = layout.buildDirectory.dir("outputs/apk/$buildType")
     val versionedApkOutputDirectory = layout.buildDirectory.dir("outputs/apk/versioned/$buildType")
-    val rootOutputDirectory = rootProject.file("../output")
 
     val copyApkTask = tasks.register<Copy>("copy${capitalizedBuildType}ApkWithVersion") {
         dependsOn("assemble$capitalizedBuildType")
@@ -159,25 +158,9 @@ listOf("debug", "release").forEach { buildType ->
         into(versionedApkOutputDirectory)
     }
 
-    val copyToRootOutputTask = tasks.register<Copy>("copy${capitalizedBuildType}ApkToRootOutput") {
-        dependsOn(copyApkTask)
-        from(apkOutputDirectory)
-        include("app-$buildType.apk")
-        rename("app-$buildType.apk", "Nexus-$buildType-v$apkVersionName.apk")
-        into(rootOutputDirectory)
-    }
-
-    val copyGenericToRootOutputTask = tasks.register<Copy>("copy${capitalizedBuildType}GenericApkToRootOutput") {
-        dependsOn(copyApkTask)
-        from(apkOutputDirectory)
-        include("app-$buildType.apk")
-        rename("app-$buildType.apk", "Nexus-$buildType.apk")
-        into(rootOutputDirectory)
-    }
-
     tasks.configureEach {
         if (name == "assemble$capitalizedBuildType") {
-            finalizedBy(copyApkTask, copyToRootOutputTask, copyGenericToRootOutputTask)
+            finalizedBy(copyApkTask)
         }
     }
 }

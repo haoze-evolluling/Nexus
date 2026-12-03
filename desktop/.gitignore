@@ -1,6 +1,7 @@
 # Node / Tauri CLI
 node_modules/
 dist/
+release/
 *.log
 
 # Tauri / Rust

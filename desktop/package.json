@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
+    "package": "npm run tauri build && node scripts/collect-artifacts.mjs",
     "icons": "node scripts/generate-icons.mjs"
   },
   "devDependencies": {

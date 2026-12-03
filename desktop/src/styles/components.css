@@ -78,32 +78,6 @@
   font: var(--type-label-medium);
 }
 
-.icon-btn {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  color: var(--md-on-surface-variant);
-  transition:
-    background-color var(--motion-fast) var(--ease-standard),
-    color var(--motion-fast) var(--ease-standard);
-}
-
-.icon-btn:hover {
-  background: color-mix(in srgb, var(--md-on-surface) 8%, transparent);
-  color: var(--md-on-surface);
-}
-
-.icon-btn:active {
-  background: color-mix(in srgb, var(--md-on-surface) 12%, transparent);
-}
-
-.icon-btn:disabled {
-  opacity: 0.38;
-  pointer-events: none;
-}
-
 /* ---------- Chips ---------- */
 
 .chip-row {
@@ -152,50 +126,6 @@
   height: 28px;
   padding: 0 10px;
   font: 500 11px/14px var(--font-sans);
-}
-
-/* ---------- Switch ---------- */
-
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 52px;
-  height: 32px;
-  flex: 0 0 auto;
-  border-radius: 16px;
-  background: var(--md-surface-container-highest);
-  box-shadow: inset 0 0 0 2px var(--md-outline);
-  transition:
-    background-color var(--motion-base) var(--ease-standard),
-    box-shadow var(--motion-base) var(--ease-standard);
-}
-
-.switch[data-checked='true'] {
-  background: var(--md-primary);
-  box-shadow: none;
-}
-
-.switch__thumb {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--md-outline);
-  color: var(--md-surface-variant);
-  transition:
-    transform var(--motion-base) var(--ease-spring),
-    background-color var(--motion-base) var(--ease-standard),
-    color var(--motion-base) var(--ease-standard);
-}
-
-.switch[data-checked='true'] .switch__thumb {
-  transform: translateX(20px);
-  background: var(--md-on-primary);
-  color: var(--md-primary);
 }
 
 /* ---------- Text field ---------- */

@@ -10,8 +10,11 @@ echo [Nexus] Building the Tauri desktop app and NSIS installer...
 call npm run tauri build
 if errorlevel 1 goto :fail
 
+call node scripts\collect-artifacts.mjs
+if errorlevel 1 goto :fail
+
 echo.
-echo [Nexus] Build finished. Installer is under src-tauri\target\release\bundle\nsis
+echo [Nexus] Build finished. Artifacts are in the release folder.
 if /i not "%~1"=="--no-pause" pause
 exit /b 0
 

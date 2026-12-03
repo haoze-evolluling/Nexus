@@ -88,6 +88,7 @@
   --rail-w: 84px;
   --rail-gutter: 118px;
   --page-max: 1120px;
+  --page-narrow: 820px;
   --page-pad-x: 40px;
 }
 
