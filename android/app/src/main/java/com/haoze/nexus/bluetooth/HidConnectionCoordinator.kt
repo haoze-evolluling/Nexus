@@ -71,6 +71,7 @@ class HidConnectionCoordinator(
         override val isReady: Boolean
             get() = hidDevice != null && bluetoothAdapterProvider()?.isEnabled == true &&
                 !isShuttingDownProvider()
+        @SuppressLint("MissingPermission")
         override fun register(attemptId: Int): Boolean {
             val hd = hidDevice ?: return false
             val settings = activeProfile.buildSdpSettings(context.getString(R.string.app_name))
@@ -79,6 +80,7 @@ class HidConnectionCoordinator(
                 hd.registerApp(settings, null, null, callbackExecutor, callback)
             }.getOrDefault(false)
         }
+        @SuppressLint("MissingPermission")
         override fun unregister(): Boolean {
             val hd = hidDevice ?: return false
             return runCatching { hd.unregisterApp() }.getOrDefault(false)
@@ -465,6 +467,7 @@ class HidConnectionCoordinator(
         }
     }
 
+    @SuppressLint("MissingPermission")
     fun shutdown() {
         finishProfileSwitch()
         registrationController.stop()

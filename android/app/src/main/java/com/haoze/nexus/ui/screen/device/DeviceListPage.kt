@@ -1,5 +1,6 @@
 package com.haoze.nexus.ui.screen.device
 
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
@@ -142,6 +143,7 @@ fun DeviceListPage(
     }
 }
 
+@SuppressLint("MissingPermission") // 设备列表仅在蓝牙连接权限授予后展示。
 @Composable
 private fun DeviceRow(
     device: BluetoothDevice,

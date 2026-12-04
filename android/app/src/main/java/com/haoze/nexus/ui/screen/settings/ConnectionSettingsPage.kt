@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.haoze.nexus.R
@@ -32,6 +33,7 @@ fun ConnectionSettingsPage(
     bottomPadding: Dp
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val autoConnect = rememberBooleanPref("auto_connect_on_launch", true)
     val autoReconnect = rememberBooleanPref("auto_reconnect_on_disconnect", true)
     val keepScreenOn = rememberBooleanPref("keep_screen_on", true)
@@ -65,13 +67,13 @@ fun ConnectionSettingsPage(
                             if (target != inputProfile) {
                                 pendingProfile = target
                                 switchConfirm.showConfirm(
-                                    title = context.getString(
+                                    title = resources.getString(
                                         R.string.settings_device_type_switch_title
                                     ),
-                                    content = context.getString(
+                                    content = resources.getString(
                                         R.string.settings_device_type_switch_confirm
                                     ),
-                                    confirm = context.getString(R.string.dialog_confirm)
+                                    confirm = resources.getString(R.string.dialog_confirm)
                                 )
                             }
                         }
@@ -92,11 +94,11 @@ fun ConnectionSettingsPage(
                         description = stringResource(R.string.settings_device_type_repair_guide_desc),
                         onClick = {
                             repairGuide.showConfirm(
-                                title = context.getString(R.string.settings_device_type_repair_guide),
-                                content = context.getString(
+                                title = resources.getString(R.string.settings_device_type_repair_guide),
+                                content = resources.getString(
                                     R.string.settings_device_type_repair_guide_content
                                 ),
-                                confirm = context.getString(R.string.dialog_confirm)
+                                confirm = resources.getString(R.string.dialog_confirm)
                             )
                         }
                     )

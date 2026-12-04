@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -182,6 +183,7 @@ fun SponsorListSettingsPage(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = LocalSnackbarHost.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -205,7 +207,7 @@ fun SponsorListSettingsPage(
         runCatching { RecognitionMembersRepository.refresh(context.applicationContext) }
             .onSuccess { if (it != null) configuration = it }
             .onFailure { error ->
-                showMessage(context.getString(R.string.sponsor_list_copy_failed, error.message.orEmpty()))
+                showMessage(resources.getString(R.string.sponsor_list_copy_failed, error.message.orEmpty()))
             }
         isLoading = false
     }
@@ -223,27 +225,27 @@ fun SponsorListSettingsPage(
                             RecognitionMembersRepository.refresh(context.applicationContext)
                         }.getOrElse { error ->
                             showMessage(
-                                context.getString(R.string.sponsor_list_copy_failed, error.message.orEmpty())
+                                resources.getString(R.string.sponsor_list_copy_failed, error.message.orEmpty())
                             )
                             return@launch
                         }
                         if (refreshed != null) {
                             configuration = refreshed
-                            showMessage(context.getString(R.string.sponsor_list_avatar_syncing))
+                            showMessage(resources.getString(R.string.sponsor_list_avatar_syncing))
                             return@launch
                         }
                         val result = avatarLoader.retryMissingOrFailed()
                         showMessage(
                             when {
                                 result.refreshedCount == 0 && result.failedCount == 0 ->
-                                    context.getString(R.string.sponsor_list_avatar_cached)
+                                    resources.getString(R.string.sponsor_list_avatar_cached)
                                 result.failedCount == 0 ->
-                                    context.getString(
+                                    resources.getString(
                                         R.string.sponsor_list_avatar_refreshed_all,
                                         result.refreshedCount
                                     )
                                 else ->
-                                    context.getString(
+                                    resources.getString(
                                         R.string.sponsor_list_avatar_refreshed_partial,
                                         result.refreshedCount,
                                         result.failedCount
@@ -265,7 +267,7 @@ fun SponsorListSettingsPage(
             IconButton(onClick = {
                 newestFirst = !newestFirst
                 showMessage(
-                    context.getString(
+                    resources.getString(
                         if (newestFirst) R.string.sponsor_list_sort_newest else R.string.sponsor_list_sort_oldest
                     )
                 )

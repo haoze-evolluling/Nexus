@@ -101,7 +101,11 @@ object CrashLogManager {
                 if (content.isNotBlank()) {
                     val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
                     val fileName = "Nexus-crash-auto-backup-$timestamp.txt"
-                    val uri = exportToDownloads(context, fileName, content)
+                    val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        exportToDownloads(context, fileName, content)
+                    } else {
+                        exportToDownloadsFile(fileName, content)
+                    }
                     if (uri != null) {
                         Log.i(TAG, "Auto-saved crash logs to system Download: $fileName")
                         prefs.edit()
@@ -143,7 +147,8 @@ object CrashLogManager {
     /**
      * Exports the log content to the system Download directory.
      */
-    fun exportToDownloads(context: Context, fileName: String, content: String): Uri? {
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
+    private fun exportToDownloads(context: Context, fileName: String, content: String): Uri? {
         return runCatching {
             val resolver = context.contentResolver
             val values = ContentValues().apply {
@@ -163,15 +168,17 @@ object CrashLogManager {
             uri
         }.getOrElse { e ->
             Log.e(TAG, "Failed to export crash log to Downloads via MediaStore, trying direct file", e)
-            runCatching {
-                val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                if (!dir.exists()) dir.mkdirs()
-                val file = File(dir, fileName)
-                file.writeText(content, Charsets.UTF_8)
-                Uri.fromFile(file)
-            }.getOrNull()
+            exportToDownloadsFile(fileName, content)
         }
     }
+
+    private fun exportToDownloadsFile(fileName: String, content: String): Uri? = runCatching {
+        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        if (!dir.exists()) dir.mkdirs()
+        val file = File(dir, fileName)
+        file.writeText(content, Charsets.UTF_8)
+        Uri.fromFile(file)
+    }.getOrNull()
 
     /**
      * Returns all local crash log files sorted from newest to oldest.

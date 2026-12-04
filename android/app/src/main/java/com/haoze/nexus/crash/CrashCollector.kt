@@ -1,5 +1,6 @@
 package com.haoze.nexus.crash
 
+import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
@@ -159,8 +160,9 @@ object CrashCollector {
             val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
             append("Power Save Mode  : ").append(pm?.isPowerSaveMode ?: false).append("\n")
 
-            // Network
-            runCatching {
+            // Network: the manifest declares ACCESS_NETWORK_STATE; no runtime prompt is needed.
+            @SuppressLint("MissingPermission")
+            fun appendNetworkStatus() {
                 val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
                 val activeNetwork = cm?.activeNetwork
                 val caps = cm?.getNetworkCapabilities(activeNetwork)
@@ -177,6 +179,7 @@ object CrashCollector {
                     append("Network Transport: Disconnected / Unavailable\n")
                 }
             }
+            runCatching { appendNetworkStatus() }
         }
 
         // 4. Crashing Thread
@@ -376,10 +379,10 @@ object CrashCollector {
         return list
     }
 
-    // threadId() is only available on API 35+; older versions must still read
+    // threadId() is only available on API 36+; older versions must still read
     // the deprecated-but-not-removed id property.
     private fun threadIdOf(thread: Thread): Long =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+        if (Build.VERSION.SDK_INT >= 36) {
             thread.threadId()
         } else {
             @Suppress("DEPRECATION")

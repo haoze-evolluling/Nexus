@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.haoze.nexus.R
@@ -44,6 +45,7 @@ fun DataManagementSettingsPage(
     bottomPadding: Dp
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -63,9 +65,9 @@ fun DataManagementSettingsPage(
     fun confirm(titleRes: Int, messageRes: Int, confirmRes: Int, action: () -> Unit) {
         pendingAction = action
         confirmDialog.showConfirm(
-            title = context.getString(titleRes),
-            content = context.getString(messageRes),
-            confirm = context.getString(confirmRes)
+            title = resources.getString(titleRes),
+            content = resources.getString(messageRes),
+            confirm = resources.getString(confirmRes)
         )
     }
 

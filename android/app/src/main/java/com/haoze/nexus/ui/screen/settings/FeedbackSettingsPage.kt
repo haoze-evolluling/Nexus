@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.haoze.nexus.R
@@ -34,6 +35,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun FeedbackSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val haptic = rememberBooleanPref("haptic_feedback", true)
     val sound = rememberBooleanPref("key_sound_enabled", true)
     val soundPackRepository = remember { CustomSoundPackRepository(context) }
@@ -62,7 +64,7 @@ fun FeedbackSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
                     selectedPackId = result.pack.id
                     Toast.makeText(
                         context,
-                        context.getString(R.string.sound_pack_import_success, result.pack.name),
+                        resources.getString(R.string.sound_pack_import_success, result.pack.name),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -72,14 +74,14 @@ fun FeedbackSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
                     selectedPackId = result.pack.id
                     Toast.makeText(
                         context,
-                        context.getString(R.string.sound_pack_import_duplicate, result.pack.name),
+                        resources.getString(R.string.sound_pack_import_duplicate, result.pack.name),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
 
                 is SoundPackImportResult.Failure -> Toast.makeText(
                     context,
-                    context.getString(R.string.sound_pack_import_failed, result.message),
+                    resources.getString(R.string.sound_pack_import_failed, result.message),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -178,12 +180,12 @@ fun FeedbackSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
                             isError = true,
                             onClick = {
                                 deleteSoundPack.showConfirm(
-                                    title = context.getString(R.string.sound_pack_delete_title),
-                                    content = context.getString(
+                                    title = resources.getString(R.string.sound_pack_delete_title),
+                                    content = resources.getString(
                                         R.string.sound_pack_delete_confirm,
                                         pack.name
                                     ),
-                                    confirm = context.getString(R.string.dialog_reset)
+                                    confirm = resources.getString(R.string.dialog_reset)
                                 )
                             }
                         )

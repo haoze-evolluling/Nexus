@@ -307,6 +307,7 @@
     <string name="android_sync_complete">Both devices are synchronized</string>
     <string name="android_sync_action">Calibrate time</string>
     <plurals name="device_count">
+        <item quantity="one">%1$d PC</item>
         <item quantity="other">%1$d PCs</item>
     </plurals>
     <string name="pc_denied">The PC rejected the connection request</string>
