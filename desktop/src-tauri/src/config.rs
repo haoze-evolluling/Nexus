@@ -25,6 +25,10 @@ struct ConfigData {
     authorized: Vec<AuthorizedDevice>,
     #[serde(default)]
     ntp_server: String,
+    #[serde(default)]
+    mic_output_id: Option<String>,
+    #[serde(default)]
+    mic_output_name: String,
 }
 
 impl Default for ConfigData {
@@ -34,6 +38,8 @@ impl Default for ConfigData {
             device_name: String::new(),
             authorized: Vec::new(),
             ntp_server: String::new(),
+            mic_output_id: None,
+            mic_output_name: String::new(),
         }
     }
 }
@@ -118,6 +124,34 @@ impl ConfigStore {
         }
         self.save();
         Ok(())
+    }
+
+    pub fn mic_output_id(&self) -> Option<String> {
+        self.data
+            .lock()
+            .ok()
+            .and_then(|d| d.mic_output_id.clone())
+            .filter(|id| !id.trim().is_empty())
+    }
+
+    pub fn mic_output_name(&self) -> String {
+        self.data
+            .lock()
+            .map(|d| d.mic_output_name.clone())
+            .unwrap_or_default()
+    }
+
+    pub fn set_mic_output(&self, id: Option<String>, name: &str) {
+        if let Ok(mut d) = self.data.lock() {
+            let id = id.filter(|id| !id.trim().is_empty());
+            if d.mic_output_id == id && d.mic_output_name == name {
+                return;
+            }
+            d.mic_output_id = id;
+            d.mic_output_name = name.to_string();
+            drop(d);
+            self.save();
+        }
     }
 
     pub fn is_authorized(&self, device_id: &str) -> bool {

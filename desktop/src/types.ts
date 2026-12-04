@@ -37,6 +37,20 @@ export interface DeviceStatus {
   frameMs: number;
   phase: number;
   channelRoute: ChannelRoute;
+  micActive: boolean;
+  micVolume: number;
+  micMuted: boolean;
+}
+
+export interface MicOutputDevice {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
+
+export interface MicOutputSelection {
+  id: string | null;
+  name: string;
 }
 
 export interface Calibration {

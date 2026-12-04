@@ -314,6 +314,16 @@
   <string name="auth_channel">连接请求</string>
   <string name="auth_notification_text">%1$s 想要把电脑音频推送到本机播放</string>
 
+  <!-- 麦克风回传 -->
+  <string name="mic_uplink_title">麦克风回传</string>
+  <string name="mic_uplink_desc">把手机麦克风发送到这台电脑</string>
+  <string name="mic_uplink_active">正在发送手机麦克风</string>
+  <string name="mic_uplink_hint">建议佩戴耳机，减少回声与啸叫</string>
+  <string name="mic_uplink_permission_required">需要麦克风权限才能回传</string>
+  <string name="mic_uplink_permission_denied">未授予麦克风权限</string>
+  <string name="mic_uplink_start_failed">无法启动麦克风</string>
+  <string name="mic_uplink_failed">麦克风采集中断</string>
+
   <!-- 设置 -->
   <string name="settings_bitrate_title">初始发送码率</string>
   <string name="settings_bitrate_desc">电脑端发起连接时使用的 Opus 码率，播放中保持不变</string>

@@ -41,6 +41,7 @@ import com.haoze.nexus.R
 import com.haoze.nexus.audio.CalibrationPhase
 import com.haoze.nexus.audio.ConnectionBus
 import com.haoze.nexus.audio.ConnectionState
+import com.haoze.nexus.audio.MicUplinkBus
 import com.haoze.nexus.audio.PcConnector
 import com.haoze.nexus.audio.PcDevice
 import com.haoze.nexus.audio.PcDiscovery
@@ -59,6 +60,7 @@ fun AudioReceiverScreen(
     onRequestLocalNetwork: () -> Unit = {},
     onConnect: (PcDevice) -> Unit,
     onDisconnect: (PcDevice) -> Unit,
+    onMicToggle: (Boolean) -> Unit = {},
     onBack: () -> Unit,
     showBackIcon: Boolean = true,
     contentBottomPadding: androidx.compose.ui.unit.Dp = 0.dp
@@ -137,6 +139,17 @@ fun AudioReceiverScreen(
                                 onConnect = { onConnect(pc) },
                                 onDisconnect = { onDisconnect(pc) },
                             )
+                        }
+                        if (activePc != null) {
+                            item {
+                                val micActive by MicUplinkBus.active.collectAsState()
+                                val micError by MicUplinkBus.errorRes.collectAsState()
+                                MicUplinkCard(
+                                    active = micActive,
+                                    errorRes = micError,
+                                    onToggle = onMicToggle,
+                                )
+                            }
                         }
                         if (visibleAndroidDevices.isNotEmpty()) {
                             item {

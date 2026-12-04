@@ -28,7 +28,9 @@ uuid = { version = "1", features = ["v4"] }
 windows = { version = "0.58", features = [
   "Win32_Foundation",
   "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
   "Win32_Media_Audio",
+  "Win32_UI_Shell_PropertiesSystem",
 ] }
 
 [profile.release]

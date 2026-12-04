@@ -14,6 +14,10 @@ pub const DESKTOP_CONTROL_PORT: u16 = 40126;
 
 pub const FLAG_FEC: u8 = 1 << 0;
 pub const FLAG_DTX: u8 = 1 << 1;
+/// Marks an NX01 datagram as phone-microphone uplink. Receivers ignore it.
+pub const FLAG_UPLINK: u8 = 1 << 2;
+
+pub const MIC_CHANNELS: u8 = 1;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Header {
@@ -60,6 +64,43 @@ pub fn encode_audio(h: Header, opus: &[u8]) -> Option<Vec<u8>> {
     b[32..40].copy_from_slice(&h.timestamp_ns.to_be_bytes());
     b[HEADER_SIZE..].copy_from_slice(opus);
     Some(b)
+}
+
+/// One decoded phone-microphone frame. The wire layout mirrors `NX01`, with
+/// mono Opus and [`FLAG_UPLINK`] set so the direction is explicit.
+#[derive(Clone, Debug, Default)]
+pub struct MicPacket {
+    pub session: u32,
+    pub sequence: u32,
+    pub frame_ms: u16,
+    pub opus: Vec<u8>,
+}
+
+pub fn decode_mic_audio(b: &[u8]) -> Option<MicPacket> {
+    if b.len() < HEADER_SIZE
+        || &b[0..4] != MAGIC
+        || b[4] != VERSION
+        || b[5] != CODEC_OPUS
+        || b[10] != MIC_CHANNELS
+        || b[28] & FLAG_UPLINK == 0
+    {
+        return None;
+    }
+    let rate = u32::from_be_bytes(b[6..10].try_into().ok()?);
+    let frame_ms = u16::from_be_bytes(b[26..28].try_into().ok()?);
+    let payload_len = u16::from_be_bytes(b[24..26].try_into().ok()?) as usize;
+    if rate != SAMPLE_RATE
+        || (frame_ms != 10 && frame_ms != 20)
+        || HEADER_SIZE + payload_len != b.len()
+    {
+        return None;
+    }
+    Some(MicPacket {
+        session: u32::from_be_bytes(b[16..20].try_into().ok()?),
+        sequence: u32::from_be_bytes(b[20..24].try_into().ok()?),
+        frame_ms,
+        opus: b[HEADER_SIZE..].to_vec(),
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -187,4 +228,47 @@ pub struct Peer {
     pub name: String,
     pub addr: SocketAddr,
     pub nonce: u64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mic_header(flags: u8) -> Header {
+        Header {
+            codec: CODEC_OPUS,
+            sample_rate: SAMPLE_RATE,
+            channels: MIC_CHANNELS,
+            bitrate: 48_000,
+            session: 0x1234_5678,
+            sequence: 42,
+            frame_ms: 20,
+            flags,
+            timestamp_ns: 7,
+        }
+    }
+
+    #[test]
+    fn decodes_uplink_audio() {
+        let packet = encode_audio(mic_header(FLAG_UPLINK), &[1, 2, 3, 4]).unwrap();
+        let decoded = decode_mic_audio(&packet).expect("mic packet");
+        assert_eq!(decoded.session, 0x1234_5678);
+        assert_eq!(decoded.sequence, 42);
+        assert_eq!(decoded.frame_ms, 20);
+        assert_eq!(decoded.opus, vec![1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn ignores_downlink_audio() {
+        let packet = encode_audio(mic_header(FLAG_FEC | FLAG_DTX), &[1, 2, 3]).unwrap();
+        assert!(decode_mic_audio(&packet).is_none());
+    }
+
+    #[test]
+    fn rejects_stereo_uplink() {
+        let mut header = mic_header(FLAG_UPLINK);
+        header.channels = 2;
+        let packet = encode_audio(header, &[1]).unwrap();
+        assert!(decode_mic_audio(&packet).is_none());
+    }
 }

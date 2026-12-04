@@ -13,6 +13,8 @@ interface ReceiverCardProps {
   onConnect: (device: Device) => void;
   onDisconnect: (device: Device) => void;
   onRoute: (deviceId: string, route: ChannelRoute) => void;
+  onMicVolume: (deviceId: string, volume: number) => void;
+  onMicMute: (deviceId: string, muted: boolean) => void;
 }
 
 export function ReceiverCard({
@@ -24,6 +26,8 @@ export function ReceiverCard({
   onConnect,
   onDisconnect,
   onRoute,
+  onMicVolume,
+  onMicMute,
 }: ReceiverCardProps) {
   const { t } = useI18n();
   const connected = !!status;
@@ -122,6 +126,44 @@ export function ReceiverCard({
             ]}
           />
         </div>
+      ) : null}
+
+      {connected ? (
+        <div className="receiver__mic">
+          <span className="receiver__channel-label">{t('devices.mic')}</span>
+          {status.micActive ? (
+            <span className="receiver__mic-controls">
+              <Button
+                variant="text"
+                small
+                onClick={() => onMicMute(device.id, !status.micMuted)}
+              >
+                {status.micMuted ? t('devices.micUnmute') : t('devices.micMute')}
+              </Button>
+              <input
+                className="slider"
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round((status.micVolume ?? 800) / 10)}
+                aria-label={t('devices.micVolume')}
+                onChange={(event) =>
+                  onMicVolume(device.id, Number(event.target.value) * 10)
+                }
+              />
+              <span className="receiver__meta">
+                {Math.round((status.micVolume ?? 800) / 10)}%
+              </span>
+            </span>
+          ) : (
+            <span className="receiver__meta">{t('devices.micOff')}</span>
+          )}
+        </div>
+      ) : null}
+
+      {connected && status.micActive ? (
+        <span className="receiver__mic-hint">{t('devices.micHint')}</span>
       ) : null}
     </article>
   );

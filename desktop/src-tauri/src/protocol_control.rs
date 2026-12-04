@@ -113,6 +113,43 @@ pub fn decode_heartbeat(b: &[u8]) -> Option<Heartbeat> {
     })
 }
 
+// ---------------------------------------------------------------------------
+// Phone microphone uplink control (NXMU)
+// ---------------------------------------------------------------------------
+
+pub const MIC_START: u8 = 1;
+pub const MIC_STOP: u8 = 2;
+pub const MIC_CONTROL_SIZE: usize = 32;
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MicControl {
+    pub kind: u8,
+    pub session: u32,
+    #[allow(dead_code)]
+    pub bitrate: u32,
+    #[allow(dead_code)]
+    pub frame_ms: u16,
+    #[allow(dead_code)]
+    pub channels: u8,
+}
+
+pub fn decode_mic_control(b: &[u8]) -> Option<MicControl> {
+    if b.len() != MIC_CONTROL_SIZE || &b[0..4] != b"NXMU" || b[4] != VERSION {
+        return None;
+    }
+    let kind = b[5];
+    if kind != MIC_START && kind != MIC_STOP {
+        return None;
+    }
+    Some(MicControl {
+        kind,
+        session: u32::from_be_bytes(b[8..12].try_into().ok()?),
+        bitrate: u32::from_be_bytes(b[12..16].try_into().ok()?),
+        frame_ms: u16::from_be_bytes(b[16..18].try_into().ok()?),
+        channels: b[18],
+    })
+}
+
 pub const TIMESYNC_REQUEST: u8 = 1;
 pub const TIMESYNC_RESPONSE: u8 = 2;
 pub const TIMESYNC_SIZE: usize = 40;
@@ -149,4 +186,35 @@ pub fn decode_timesync(b: &[u8]) -> Option<TimeSync> {
         t2: u64::from_be_bytes(b[16..24].try_into().ok()?),
         t3: u64::from_be_bytes(b[24..32].try_into().ok()?),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn control(kind: u8) -> Vec<u8> {
+        let mut b = vec![0u8; MIC_CONTROL_SIZE];
+        b[0..4].copy_from_slice(b"NXMU");
+        b[4] = VERSION;
+        b[5] = kind;
+        b[8..12].copy_from_slice(&0x0102_0304u32.to_be_bytes());
+        b[12..16].copy_from_slice(&48_000u32.to_be_bytes());
+        b[16..18].copy_from_slice(&20u16.to_be_bytes());
+        b[18] = 1;
+        b
+    }
+
+    #[test]
+    fn decodes_start_and_stop() {
+        let start = decode_mic_control(&control(MIC_START)).expect("start");
+        assert_eq!(start.session, 0x0102_0304);
+        assert_eq!(start.frame_ms, 20);
+        let stop = decode_mic_control(&control(MIC_STOP)).expect("stop");
+        assert_eq!(stop.kind, MIC_STOP);
+    }
+
+    #[test]
+    fn rejects_unknown_control_kind() {
+        assert!(decode_mic_control(&control(9)).is_none());
+    }
 }

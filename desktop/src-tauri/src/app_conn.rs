@@ -106,6 +106,7 @@ impl AppState {
                 return Err(err);
             }
         };
+        let mic = crate::mic::MicUplink::new(self.mic_output.clone());
         let status = DeviceStatus {
             device_id: device.id.clone(),
             name: device.name.clone(),
@@ -115,6 +116,9 @@ impl AppState {
             frame_ms,
             phase: 0,
             channel_route: "stereo".to_string(),
+            mic_active: false,
+            mic_volume: mic.volume(),
+            mic_muted: mic.muted(),
         };
         let status_fallback = status.clone();
         let session = Arc::new(Session {
@@ -125,6 +129,7 @@ impl AppState {
             channel_route: Mutex::new("stereo".to_string()),
             stale: std::sync::atomic::AtomicBool::new(false),
             calib: Mutex::new(Calib::default()),
+            mic,
         });
 
         Self::install_callbacks(self, &session);
@@ -157,7 +162,12 @@ impl AppState {
         let snapshot = session
             .status
             .lock()
-            .map(|s| s.clone())
+            .map(|mut status| {
+                status.mic_active = session.mic.is_active();
+                status.mic_volume = session.mic.volume();
+                status.mic_muted = session.mic.muted();
+                status.clone()
+            })
             .unwrap_or(status_fallback);
         self.emit("stream:status", snapshot);
         Ok(())
@@ -167,6 +177,25 @@ impl AppState {
         let device_id = session.device.id.clone();
         let device_name = session.device.name.clone();
         let marker = session.sender.session_id();
+
+        let mic = session.mic.clone();
+        let weak = Arc::downgrade(state);
+        let mic_device = device_id.clone();
+        session.sender.set_mic_callback(Box::new(move |event| {
+            let changed = mic.handle(event);
+            if !changed {
+                return;
+            }
+            let Some(state) = weak.upgrade() else { return };
+            let current = state
+                .inner
+                .lock()
+                .ok()
+                .and_then(|inner| inner.sessions.get(&mic_device).cloned());
+            if let Some(current) = current {
+                state.emit_mic_status(&current);
+            }
+        }));
 
         let weak = Arc::downgrade(state);
         let feedback_id = device_id.clone();

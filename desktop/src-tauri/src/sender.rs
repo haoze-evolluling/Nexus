@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use crate::mic::MicEvent;
 use crate::protocol::{self, ConnControl};
 use crate::protocol_control::{self, Feedback, Heartbeat, TimeSync};
 
@@ -17,6 +18,7 @@ const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(1);
 type Callback = Box<dyn Fn(Feedback) + Send + Sync>;
 type BitrateCallback = Box<dyn Fn(u32) + Send + Sync>;
 type ClockFn = Box<dyn Fn() -> u64 + Send + Sync>;
+type MicCallback = Box<dyn Fn(MicEvent) + Send + Sync>;
 
 struct Inner {
     socket: UdpSocket,
@@ -30,6 +32,7 @@ struct Inner {
     conn_tx: MpscSender<ConnControl>,
     on_feedback: Mutex<Option<Callback>>,
     on_bitrate: Mutex<Option<BitrateCallback>>,
+    on_mic: Mutex<Option<MicCallback>>,
     clock: Mutex<Option<ClockFn>>,
     heartbeat_seq: AtomicU32,
     last_heartbeat: Mutex<Instant>,
@@ -75,6 +78,7 @@ impl Sender {
             conn_tx,
             on_feedback: Mutex::new(None),
             on_bitrate: Mutex::new(None),
+            on_mic: Mutex::new(None),
             clock: Mutex::new(None),
             heartbeat_seq: AtomicU32::new(0),
             last_heartbeat: Mutex::new(now),
@@ -111,6 +115,12 @@ impl Sender {
 
     pub fn set_bitrate_callback(&self, cb: BitrateCallback) {
         if let Ok(mut slot) = self.inner.on_bitrate.lock() {
+            *slot = Some(cb);
+        }
+    }
+
+    pub fn set_mic_callback(&self, cb: MicCallback) {
+        if let Ok(mut slot) = self.inner.on_mic.lock() {
             *slot = Some(cb);
         }
     }
@@ -240,7 +250,7 @@ impl Drop for Sender {
 }
 
 fn feedback_loop(inner: Arc<Inner>) {
-    let mut buf = [0u8; 512];
+    let mut buf = [0u8; 2048];
     while !inner.closed.load(Ordering::SeqCst) {
         let send_heartbeat = inner
             .last_heartbeat
@@ -311,6 +321,26 @@ fn feedback_loop(inner: Arc<Inner>) {
             continue;
         }
 
+        if let Some(control) = protocol_control::decode_mic_control(data) {
+            touch_feedback(&inner);
+            deliver_mic(&inner, MicEvent::from(control));
+            continue;
+        }
+
+        if let Some(mic) = protocol::decode_mic_audio(data) {
+            touch_feedback(&inner);
+            deliver_mic(
+                &inner,
+                MicEvent::Audio {
+                    session: mic.session,
+                    frame_ms: mic.frame_ms,
+                    sequence: mic.sequence,
+                    opus: mic.opus,
+                },
+            );
+            continue;
+        }
+
         if let Some(f) = protocol_control::decode_feedback(data) {
             if f.session != inner.session {
                 continue;
@@ -333,6 +363,14 @@ fn feedback_loop(inner: Arc<Inner>) {
                     }
                 }
             }
+        }
+    }
+}
+
+fn deliver_mic(inner: &Arc<Inner>, event: MicEvent) {
+    if let Ok(cb) = inner.on_mic.lock() {
+        if let Some(cb) = cb.as_ref() {
+            cb(event);
         }
     }
 }

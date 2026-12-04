@@ -19,10 +19,10 @@ JNIEXPORT jlong JNICALL Java_com_haoze_nexus_audio_OpusNative_createEncoder(JNIE
     return (jlong)(intptr_t)e;
 }
 
-JNIEXPORT jbyteArray JNICALL Java_com_haoze_nexus_audio_OpusNative_encode(JNIEnv *env, jclass cls, jlong handle, jbyteArray pcm, jint frameSamples) {
+JNIEXPORT jbyteArray JNICALL Java_com_haoze_nexus_audio_OpusNative_encode(JNIEnv *env, jclass cls, jlong handle, jbyteArray pcm, jint frameSamples, jint channels) {
     (void)cls;
-    OpusEncoder *e = as_encoder(handle); if (!e || !pcm || frameSamples <= 0) return NULL;
-    jsize n = (*env)->GetArrayLength(env, pcm); if (n != frameSamples * 2 * (jint)sizeof(int16_t)) return NULL;
+    OpusEncoder *e = as_encoder(handle); if (!e || !pcm || frameSamples <= 0 || channels <= 0) return NULL;
+    jsize n = (*env)->GetArrayLength(env, pcm); if (n != frameSamples * channels * (jint)sizeof(int16_t)) return NULL;
     jbyte *in = (*env)->GetByteArrayElements(env, pcm, NULL); if (!in) return NULL;
     unsigned char out[4000]; int encoded = opus_encode(e, (const opus_int16 *)in, frameSamples, out, sizeof(out));
     (*env)->ReleaseByteArrayElements(env, pcm, in, JNI_ABORT); if (encoded < 0) return NULL;

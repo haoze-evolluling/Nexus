@@ -14,6 +14,8 @@ use crate::capture::Capture;
 use crate::config::ConfigStore;
 use crate::discovery::{Advertisement, Discovery};
 use crate::gateway::Gateway;
+use crate::mic::MicUplink;
+use crate::mic_output::MicOutput;
 use crate::opus::Encoder;
 use crate::protocol::Peer;
 use crate::sender::Sender;
@@ -52,6 +54,7 @@ pub struct Session {
     pub channel_route: Mutex<String>,
     pub stale: AtomicBool,
     pub calib: Mutex<Calib>,
+    pub mic: Arc<MicUplink>,
 }
 
 pub struct Pending {
@@ -80,13 +83,16 @@ pub struct AppState {
     pub inner: Mutex<Inner>,
     pub capture: Mutex<Option<Capture>>,
     pub capture_gate: Mutex<()>,
+    pub mic_output: Arc<MicOutput>,
 }
 
 impl AppState {
     pub fn new(handle: AppHandle) -> Arc<Self> {
+        let config = ConfigStore::load_default();
+        let mic_output = MicOutput::new(config.mic_output_id());
         Arc::new(Self {
             app: Mutex::new(Some(handle)),
-            config: ConfigStore::load_default(),
+            config,
             inner: Mutex::new(Inner {
                 sessions: HashMap::new(),
                 pending: HashMap::new(),
@@ -103,6 +109,7 @@ impl AppState {
             }),
             capture: Mutex::new(None),
             capture_gate: Mutex::new(()),
+            mic_output,
         })
     }
 
@@ -288,17 +295,30 @@ impl AppState {
                     continue;
                 }
                 let stale = idle > STALE_AFTER;
-                if stale == session.stale.load(Ordering::SeqCst) {
-                    continue;
+                if stale != session.stale.load(Ordering::SeqCst) {
+                    session.stale.store(stale, Ordering::SeqCst);
+                    if let Ok(mut status) = session.status.lock() {
+                        status.message = if stale {
+                            msg("receiver_unresponsive")
+                        } else {
+                            msg("streaming")
+                        };
+                        updated.push(status.clone());
+                    }
                 }
-                session.stale.store(stale, Ordering::SeqCst);
+                let mic_active = session.mic.is_active();
+                let mic_volume = session.mic.volume();
+                let mic_muted = session.mic.muted();
                 if let Ok(mut status) = session.status.lock() {
-                    status.message = if stale {
-                        msg("receiver_unresponsive")
-                    } else {
-                        msg("streaming")
-                    };
-                    updated.push(status.clone());
+                    if status.mic_active != mic_active
+                        || status.mic_volume != mic_volume
+                        || status.mic_muted != mic_muted
+                    {
+                        status.mic_active = mic_active;
+                        status.mic_volume = mic_volume;
+                        status.mic_muted = mic_muted;
+                        updated.push(status.clone());
+                    }
                 }
             }
             for id in drop_ids {
@@ -403,6 +423,64 @@ impl AppState {
         };
         self.emit_status(&status);
         Ok(())
+    }
+
+    pub fn set_mic_volume(&self, device_id: &str, volume: u16) -> Result<(), String> {
+        let session = self
+            .inner
+            .lock()
+            .ok()
+            .and_then(|inner| inner.sessions.get(device_id).cloned())
+            .ok_or_else(|| msgf("err_not_connected", device_id))?;
+        session.mic.set_volume(volume);
+        self.emit_mic_status(&session);
+        Ok(())
+    }
+
+    pub fn set_mic_muted(&self, device_id: &str, muted: bool) -> Result<(), String> {
+        let session = self
+            .inner
+            .lock()
+            .ok()
+            .and_then(|inner| inner.sessions.get(device_id).cloned())
+            .ok_or_else(|| msgf("err_not_connected", device_id))?;
+        session.mic.set_muted(muted);
+        self.emit_mic_status(&session);
+        Ok(())
+    }
+
+    pub fn set_mic_output(&self, device_id: Option<String>) -> Result<(), String> {
+        let name = match device_id.as_deref() {
+            None => String::new(),
+            Some(id) => crate::mic_output::list_outputs()
+                .unwrap_or_default()
+                .into_iter()
+                .find(|device| device.id == id)
+                .map(|device| device.name)
+                .unwrap_or_default(),
+        };
+        self.mic_output.set(device_id.clone());
+        self.config.set_mic_output(device_id, &name);
+        Ok(())
+    }
+
+    pub fn mic_output_selection(&self) -> MicOutputSelection {
+        MicOutputSelection {
+            id: self.config.mic_output_id(),
+            name: self.config.mic_output_name(),
+        }
+    }
+
+    pub fn emit_mic_status(&self, session: &Arc<Session>) {
+        let snapshot = session.status.lock().ok().map(|mut status| {
+            status.mic_active = session.mic.is_active();
+            status.mic_volume = session.mic.volume();
+            status.mic_muted = session.mic.muted();
+            status.clone()
+        });
+        if let Some(snapshot) = snapshot {
+            self.emit("stream:status", snapshot);
+        }
     }
 
     pub fn save_local_settings(&self, bitrate: u32, frame_ms: u16) {

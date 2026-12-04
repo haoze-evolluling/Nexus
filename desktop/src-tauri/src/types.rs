@@ -50,6 +50,11 @@ pub struct DeviceStatus {
     pub phase: i32,
     /// "stereo" | "left" | "right"
     pub channel_route: String,
+    /// True while the phone is sending its microphone to this PC.
+    pub mic_active: bool,
+    /// Monitor volume for this phone's microphone, 0-1000.
+    pub mic_volume: u16,
+    pub mic_muted: bool,
 }
 
 impl DeviceStatus {
@@ -67,8 +72,19 @@ impl DeviceStatus {
             frame_ms: 0,
             phase: 0,
             channel_route: "stereo".into(),
+            mic_active: false,
+            mic_volume: 800,
+            mic_muted: false,
         }
     }
+}
+
+/// Current phone-microphone monitor endpoint selection.
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MicOutputSelection {
+    pub id: Option<String>,
+    pub name: String,
 }
 
 /// One receiver's multi-device sync progress, pushed on `calibration:progress`.

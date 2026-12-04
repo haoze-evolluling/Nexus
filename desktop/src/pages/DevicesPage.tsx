@@ -89,6 +89,8 @@ export function DevicesPage({ devices, preferences }: DevicesPageProps) {
               onConnect={(item) => void devices.connect(item)}
               onDisconnect={(item) => void devices.disconnect(item)}
               onRoute={(id, route) => void devices.setChannelRoute(id, route)}
+              onMicVolume={(id, volume) => void devices.setMicVolume(id, volume)}
+              onMicMute={(id, muted) => void devices.setMicMuted(id, muted)}
             />
           ))}
         </div>

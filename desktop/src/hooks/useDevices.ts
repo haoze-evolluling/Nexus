@@ -358,6 +358,39 @@ export function useDevices(
     [connected, showError]
   );
 
+  const setMicVolume = useCallback(
+    async (deviceId: string, volume: number) => {
+      const clamped = Math.max(0, Math.min(1000, Math.round(volume)));
+      setConnected((prev) =>
+        prev[deviceId]
+          ? { ...prev, [deviceId]: { ...prev[deviceId], micVolume: clamped } }
+          : prev
+      );
+      try {
+        await api.setMicVolume(deviceId, clamped);
+      } catch {
+        notify(t('status.micFailed'), 'error');
+      }
+    },
+    [notify, t]
+  );
+
+  const setMicMuted = useCallback(
+    async (deviceId: string, muted: boolean) => {
+      setConnected((prev) =>
+        prev[deviceId]
+          ? { ...prev, [deviceId]: { ...prev[deviceId], micMuted: muted } }
+          : prev
+      );
+      try {
+        await api.setMicMuted(deviceId, muted);
+      } catch {
+        notify(t('status.micFailed'), 'error');
+      }
+    },
+    [notify, t]
+  );
+
   return {
     devices,
     connected,
@@ -378,5 +411,7 @@ export function useDevices(
     connect,
     disconnect,
     setChannelRoute,
+    setMicVolume,
+    setMicMuted,
   };
 }

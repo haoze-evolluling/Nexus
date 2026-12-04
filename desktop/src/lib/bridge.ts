@@ -8,6 +8,8 @@ import type {
   Device,
   DeviceStatus,
   Identity,
+  MicOutputDevice,
+  MicOutputSelection,
   NtpStatus,
 } from '../types';
 import { createMockBridge } from './mock';
@@ -32,6 +34,14 @@ const real = {
   pendingRequests: () => invoke<ConnRequest[]>('get_pending_requests'),
   saveLocalSettings: (bitrate: number, frameMs: number) =>
     invoke<void>('save_local_settings', { bitrate, frameMs }),
+  micOutputs: () => invoke<MicOutputDevice[]>('list_mic_outputs'),
+  getMicOutput: () => invoke<MicOutputSelection>('get_mic_output'),
+  setMicOutput: (deviceId: string | null) =>
+    invoke<void>('set_mic_output', { deviceId }),
+  setMicVolume: (deviceId: string, volume: number) =>
+    invoke<void>('set_mic_volume', { deviceId, volume }),
+  setMicMuted: (deviceId: string, muted: boolean) =>
+    invoke<void>('set_mic_muted', { deviceId, muted }),
   respondConnection: (requestId: string, allow: boolean, remember: boolean) =>
     invoke<void>('respond_connection', { requestId, allow, remember }),
   getNtp: () => invoke<NtpStatus>('get_ntp_settings'),

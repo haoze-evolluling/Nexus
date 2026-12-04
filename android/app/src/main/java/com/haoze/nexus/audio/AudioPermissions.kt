@@ -1,5 +1,6 @@
 package com.haoze.nexus.audio
 
+import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -25,4 +26,10 @@ object AudioPermissions {
     /** 用户明确请求局域网权限时使用的请求数组；旧系统上为空。 */
     fun getLocalNetworkPermissionRequest(): Array<String> =
         if (isLocalNetworkPermissionSupported()) arrayOf(PERMISSION_ACCESS_LOCAL_NETWORK) else emptyArray()
+
+    const val PERMISSION_RECORD_AUDIO = Manifest.permission.RECORD_AUDIO
+
+    fun hasRecordAudioPermission(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, PERMISSION_RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
 }

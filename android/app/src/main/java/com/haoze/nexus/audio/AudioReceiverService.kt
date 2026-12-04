@@ -1,9 +1,13 @@
 package com.haoze.nexus.audio
 
+import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import android.util.Log
+import androidx.core.app.ServiceCompat
 import com.haoze.nexus.R
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -47,6 +51,10 @@ class AudioReceiverService : Service() {
     }
     private val sessionController by lazy { AudioSessionController(this, notificationManager) }
     private val peerCalibrationController = AudioPeerCalibrationController()
+    private val micTransport = MicUplinkTransport()
+    private val micManager by lazy {
+        AudioMicUplinkManager(this, micTransport, ::updateForegroundTypes)
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Android 17 起没有局域网权限时接收与广播都无法工作，直接结束服务，
@@ -56,6 +64,7 @@ class AudioReceiverService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        var micAction: Boolean? = null
         when (intent?.action) {
             AudioReceiverNotificationManager.ACTION_RESPOND -> {
                 val requestId = intent.getStringExtra(AudioReceiverNotificationManager.EXTRA_REQUEST_ID) ?: ""
@@ -63,6 +72,8 @@ class AudioReceiverService : Service() {
                 val remember = intent.getBooleanExtra(AudioReceiverNotificationManager.EXTRA_REMEMBER, false)
                 if (requestId.isNotEmpty()) ConnectionBus.decisions.add(Triple(requestId, allow, remember))
             }
+            AudioMicUplinkManager.ACTION_MIC_ON -> micAction = true
+            AudioMicUplinkManager.ACTION_MIC_OFF -> micAction = false
         }
         Log.i(TAG, "receiver service starting port=${NexusProtocol.port}")
         stopRequested = false
@@ -76,10 +87,10 @@ class AudioReceiverService : Service() {
         // Publish the media session-backed notification before doing network
         // work so Android treats this as an active lock-screen playback
         // service from the moment it is started.
-        startForeground(
-            AudioReceiverNotificationManager.FOREGROUND_NOTIFICATION_ID,
-            notificationManager.createForegroundNotification(null)
-        )
+        updateForegroundTypes(micAction == true)
+        if (micAction != null) {
+            if (micAction) micManager.start() else micManager.stop()
+        }
         val initialSettings = runBlocking { SettingsRepository(this@AudioReceiverService).settings.first() }
         try {
             nsdRegistrar.register(initialSettings)
@@ -95,8 +106,30 @@ class AudioReceiverService : Service() {
         return START_STICKY
     }
 
+    /**
+     * 前台服务类型必须覆盖当前实际用途：麦克风采集从 Android 14 起要求
+     * microphone 类型，否则系统会拒绝后台录音。
+     */
+    @SuppressLint("InlinedApi")
+    private fun updateForegroundTypes(micActive: Boolean) {
+        val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or
+            if (micActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            } else {
+                0
+            }
+        ServiceCompat.startForeground(
+            this,
+            AudioReceiverNotificationManager.FOREGROUND_NOTIFICATION_ID,
+            notificationManager.createForegroundNotification(ConnectionBus.activePc.value?.name),
+            types
+        )
+    }
+
     override fun onDestroy() {
         stopRequested = true
+        micManager.stop()
+        micTransport.detach()
         reconnectManager.cancelAll()
         sessionController.activePc?.let { pc ->
             // 让电脑端立即断开会话，而不是等反馈超时。
@@ -130,6 +163,7 @@ class AudioReceiverService : Service() {
         val track = AudioTrackFactory.createTrack()
         val buffer = PacketJitterBuffer(targetPackets = 2)
         socket = DatagramSocket(NexusProtocol.port)
+        micTransport.attach(socket)
         val bytes = ByteArray(MAX_UDP_PACKET)
         var received = 0L
         var decoded = 0L
@@ -176,6 +210,7 @@ class AudioReceiverService : Service() {
             clockSync.reset()
             player.resetForSession()
             peerCalibrationController.clearPeerOperation()
+            micManager.onSessionReset()
         }
 
         // 反馈的队列值表示超出同步预算的多余积压，而非总缓冲：
@@ -445,6 +480,7 @@ class AudioReceiverService : Service() {
 
                 lastAddress = datagram.address
                 lastPort = datagram.port
+                micTransport.update(datagram.address, datagram.port)
                 lastHeartbeatNs = System.nanoTime()
                 mediaSessionManager.updatePlaybackState(true)
 
@@ -519,6 +555,8 @@ class AudioReceiverService : Service() {
         } catch (e: Exception) {
             if (!stopRequested) Log.e(TAG, "receiver loop stopped", e)
         } finally {
+            micManager.stop()
+            micTransport.detach()
             player.close()
             OpusNative.destroyDecoder(decoderHandle)
             Log.i(TAG, "receiver stopped received=$received decoded=$decoded unauthorized=$unauthorizedDrops overflow=$playerOverflow droppedLate=${player.droppedLateFrames} played=${player.playedFrames}")

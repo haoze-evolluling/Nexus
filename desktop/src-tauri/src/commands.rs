@@ -6,7 +6,10 @@ use tauri::State;
 
 use crate::app::AppState;
 use crate::ntp;
-use crate::types::{AuthorizedDevice, ConnRequestInfo, Device, Identity, NtpStatus, Status};
+use crate::mic_output::MicOutputDevice;
+use crate::types::{
+    AuthorizedDevice, ConnRequestInfo, Device, Identity, MicOutputSelection, NtpStatus, Status,
+};
 
 fn state_of(state: &State<'_, Arc<AppState>>) -> Arc<AppState> {
     state.inner().clone()
@@ -53,6 +56,42 @@ pub fn set_channel_route(
 #[tauri::command]
 pub fn save_local_settings(state: State<'_, Arc<AppState>>, bitrate: u32, frame_ms: u16) {
     state_of(&state).save_local_settings(bitrate, frame_ms);
+}
+
+#[tauri::command]
+pub fn list_mic_outputs() -> Result<Vec<MicOutputDevice>, String> {
+    crate::mic_output::list_outputs()
+}
+
+#[tauri::command]
+pub fn get_mic_output(state: State<'_, Arc<AppState>>) -> MicOutputSelection {
+    state_of(&state).mic_output_selection()
+}
+
+#[tauri::command]
+pub fn set_mic_output(
+    state: State<'_, Arc<AppState>>,
+    device_id: Option<String>,
+) -> Result<(), String> {
+    state_of(&state).set_mic_output(device_id)
+}
+
+#[tauri::command]
+pub fn set_mic_volume(
+    state: State<'_, Arc<AppState>>,
+    device_id: String,
+    volume: u16,
+) -> Result<(), String> {
+    state_of(&state).set_mic_volume(&device_id, volume)
+}
+
+#[tauri::command]
+pub fn set_mic_muted(
+    state: State<'_, Arc<AppState>>,
+    device_id: String,
+    muted: bool,
+) -> Result<(), String> {
+    state_of(&state).set_mic_muted(&device_id, muted)
 }
 
 #[tauri::command]

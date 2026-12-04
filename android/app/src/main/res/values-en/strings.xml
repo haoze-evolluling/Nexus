@@ -291,6 +291,14 @@
     <string name="receiver_notification_active">Receiving PC audio from %1$s</string>
     <string name="auth_channel">Connection requests</string>
     <string name="auth_notification_text">%1$s wants to stream PC audio to this device</string>
+    <string name="mic_uplink_title">Phone microphone</string>
+    <string name="mic_uplink_desc">Send this phone\'s microphone to the PC</string>
+    <string name="mic_uplink_active">Sending phone microphone</string>
+    <string name="mic_uplink_hint">Headphones are recommended to reduce echo and feedback</string>
+    <string name="mic_uplink_permission_required">Microphone permission is required</string>
+    <string name="mic_uplink_permission_denied">Microphone permission was denied</string>
+    <string name="mic_uplink_start_failed">Could not start the microphone</string>
+    <string name="mic_uplink_failed">Microphone capture stopped</string>
     <string name="settings_bitrate_title">Initial bitrate</string>
     <string name="settings_bitrate_desc">Opus bitrate used when the PC connects; it remains fixed during playback</string>
     <string name="bitrate_recommended">Recommended · Suits most home networks</string>

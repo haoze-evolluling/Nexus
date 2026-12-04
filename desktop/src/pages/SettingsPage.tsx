@@ -3,6 +3,7 @@ import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SeedPicker } from '../components/ui/SeedPicker';
 import { SegmentedChoice } from '../components/ui/SegmentedChoice';
+import { MicOutputSettings } from '../components/settings/MicOutputSettings';
 import { SettingsGroup } from '../components/ui/SettingsGroup';
 import { SettingsRow } from '../components/ui/SettingsRow';
 import { useI18n } from '../lib/i18n';
@@ -75,6 +76,8 @@ export function SettingsPage({ preferences, devices, notify }: SettingsPageProps
             }
           />
         </SettingsGroup>
+
+        <MicOutputSettings />
 
         <SettingsGroup title={t('settings.time.title')} hint={t('settings.time.hint')}>
           <div className="settings-row settings-row--field">

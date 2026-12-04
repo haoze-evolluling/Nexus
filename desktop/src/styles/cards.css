@@ -343,6 +343,33 @@
   opacity: 0.66;
 }
 
+.receiver__mic {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, currentColor 13%, transparent);
+}
+
+.receiver__mic-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.receiver__mic-controls .slider {
+  width: 112px;
+  accent-color: currentColor;
+}
+
+.receiver__mic-hint {
+  font: 400 11px/16px var(--font-sans);
+  color: inherit;
+  opacity: 0.7;
+}
+
 .receiver--connected .chip {
   border-color: color-mix(in srgb, currentColor 30%, transparent);
   color: inherit;

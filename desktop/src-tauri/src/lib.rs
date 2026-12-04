@@ -5,6 +5,8 @@ mod commands;
 mod config;
 mod discovery;
 mod gateway;
+mod mic;
+mod mic_output;
 mod ntp;
 mod opus;
 mod protocol;
@@ -56,6 +58,11 @@ pub fn run() {
             commands::get_status,
             commands::set_channel_route,
             commands::save_local_settings,
+            commands::list_mic_outputs,
+            commands::get_mic_output,
+            commands::set_mic_output,
+            commands::set_mic_volume,
+            commands::set_mic_muted,
             commands::get_pending_requests,
             commands::respond_connection,
             commands::get_ntp_settings,

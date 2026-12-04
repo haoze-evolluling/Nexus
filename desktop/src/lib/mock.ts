@@ -6,6 +6,8 @@ import type {
   Device,
   DeviceStatus,
   Identity,
+  MicOutputDevice,
+  MicOutputSelection,
   NtpStatus,
 } from '../types';
 import type { EventMap } from './bridge';
@@ -27,6 +29,9 @@ export function createMockBridge() {
       frameMs: 10,
       phase: 2,
       channelRoute: 'stereo',
+      micActive: true,
+      micVolume: 800,
+      micMuted: false,
     },
   };
 
@@ -142,6 +147,9 @@ export function createMockBridge() {
         frameMs: device.frameMs,
         phase: 1,
         channelRoute: 'stereo',
+        micActive: false,
+        micVolume: 800,
+        micMuted: false,
       };
       emit('stream:status', connected[device.id]);
       window.setTimeout(() => {
@@ -183,6 +191,31 @@ export function createMockBridge() {
       return [];
     },
     async saveLocalSettings(): Promise<void> {},
+    async micOutputs(): Promise<MicOutputDevice[]> {
+      return [
+        { id: 'default', name: '系统默认输出', isDefault: true },
+        { id: 'headset', name: 'WH-1000XM5', isDefault: false },
+        { id: 'cable', name: 'CABLE Input (VB-Audio Virtual Cable)', isDefault: false },
+      ];
+    },
+    async getMicOutput(): Promise<MicOutputSelection> {
+      return { id: null, name: '' };
+    },
+    async setMicOutput(): Promise<void> {},
+    async setMicVolume(deviceId: string, volume: number): Promise<void> {
+      const current = statusOf(deviceId);
+      if (current) {
+        connected[deviceId] = { ...current, micVolume: volume };
+        emit('stream:status', connected[deviceId]);
+      }
+    },
+    async setMicMuted(deviceId: string, muted: boolean): Promise<void> {
+      const current = statusOf(deviceId);
+      if (current) {
+        connected[deviceId] = { ...current, micMuted: muted };
+        emit('stream:status', connected[deviceId]);
+      }
+    },
     async respondConnection(): Promise<void> {},
     async getNtp(): Promise<NtpStatus> {
       return { server: 'ntp.aliyun.com', offsetMs: 0, reachable: false };

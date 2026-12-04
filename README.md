@@ -19,6 +19,7 @@ The target host needs no driver, companion app, or proprietary receiver: input e
 - **Realistic keyboard acoustics** — 12 synthesized mechanical switch profiles, mute control, and import of Mechvibes V2 sound packs; six character layouts including QWERTY, AZERTY, QWERTZ, Dvorak, Colemak, and ЙЦУКЕН.
 - **A gamepad that adapts to the target** — Native, Android, and Web output modes; Xbox Series and PlayStation 5 skins; a draggable layout editor with persisted per-element positions; haptic feedback.
 - **Low-latency LAN audio** — 48 kHz stereo Opus at 10/20 ms frames and 64–192 kbps, WASAPI loopback capture, NTP-style clock sync, adaptive jitter buffering, per-device Left/Right/Stereo routing, and multi-receiver calibration.
+- **Phone microphone back to the PC** — the same authorised UDP session carries 48 kHz mono Opus from the phone at 48 kbps, with a short jitter buffer, selectable monitor output (including virtual cables), and per-phone volume/mute. Capture stays off until the phone toggles it on; echo cancellation is best-effort and the UI recommends headphones.
 - **A real desktop app again** — frameless Material 3 Expressive window with live receiver discovery, multi-device session management, trusted-device controls, and an Inno Setup installer.
 - **Private by design** — local-network only, nonce-based handshakes, explicit approval prompts, remember-device whitelists, and instant session teardown.
 
