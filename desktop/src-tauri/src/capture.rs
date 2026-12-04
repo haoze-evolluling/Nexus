@@ -271,10 +271,15 @@ fn pump(
 
 /// Converts the endpoint mix format to 48 kHz stereo 16-bit, carrying the
 /// fractional resampling position across packets so boundaries stay smooth.
+///
+/// Interpolation is 4-point Catmull-Rom rather than linear: the common
+/// 44.1 kHz endpoint would otherwise fold high frequencies into audible
+/// aliasing before Opus ever sees the signal.
 struct Resampler {
     step: f64,
     pos: f64,
-    prev: (f32, f32),
+    /// The last four input frames, oldest first.
+    history: [(f32, f32); 4],
 }
 
 impl Resampler {
@@ -287,7 +292,7 @@ impl Resampler {
         Self {
             step,
             pos: 0.0,
-            prev: (0.0, 0.0),
+            history: [(0.0, 0.0); 4],
         }
     }
 
@@ -334,17 +339,42 @@ impl Resampler {
     }
 
     fn emit(&mut self, l: f32, r: f32, out: &mut Vec<i16>) {
+        self.history = [
+            self.history[1],
+            self.history[2],
+            self.history[3],
+            (l, r),
+        ];
         while self.pos < 1.0 {
             let t = self.pos as f32;
-            let out_l = self.prev.0 + (l - self.prev.0) * t;
-            let out_r = self.prev.1 + (r - self.prev.1) * t;
+            let out_l = catmull_rom(
+                self.history[0].0,
+                self.history[1].0,
+                self.history[2].0,
+                self.history[3].0,
+                t,
+            );
+            let out_r = catmull_rom(
+                self.history[0].1,
+                self.history[1].1,
+                self.history[2].1,
+                self.history[3].1,
+                t,
+            );
             out.push(to_i16(out_l));
             out.push(to_i16(out_r));
             self.pos += self.step;
         }
         self.pos -= 1.0;
-        self.prev = (l, r);
     }
+}
+
+/// Catmull-Rom interpolation between `p1` and `p2`.
+fn catmull_rom(p0: f32, p1: f32, p2: f32, p3: f32, t: f32) -> f32 {
+    0.5 * ((2.0 * p1)
+        + (-p0 + p2) * t
+        + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t * t
+        + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t * t * t)
 }
 
 fn to_i16(v: f32) -> i16 {

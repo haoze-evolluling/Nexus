@@ -11,6 +11,7 @@ import type {
   MicOutputDevice,
   MicOutputSelection,
   NtpStatus,
+  VirtualMicStatus,
 } from '../types';
 import { createMockBridge } from './mock';
 
@@ -38,6 +39,7 @@ const real = {
   getMicOutput: () => invoke<MicOutputSelection>('get_mic_output'),
   setMicOutput: (deviceId: string | null) =>
     invoke<void>('set_mic_output', { deviceId }),
+  virtualMicStatus: () => invoke<VirtualMicStatus>('get_virtual_mic_status'),
   setMicVolume: (deviceId: string, volume: number) =>
     invoke<void>('set_mic_volume', { deviceId, volume }),
   setMicMuted: (deviceId: string, muted: boolean) =>

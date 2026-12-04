@@ -81,7 +81,9 @@ impl Sender {
             on_mic: Mutex::new(None),
             clock: Mutex::new(None),
             heartbeat_seq: AtomicU32::new(0),
-            last_heartbeat: Mutex::new(now),
+            // Send the first heartbeat immediately: in microphone mode the
+            // phone has no downlink audio to learn this port from.
+            last_heartbeat: Mutex::new(now - HEARTBEAT_INTERVAL),
         });
 
         let loop_inner = inner.clone();
@@ -143,7 +145,13 @@ impl Sender {
 
     /// Asks the receiver for permission, retransmitting until it answers or
     /// the timeout elapses. Returns true only on an allow with our nonce.
-    pub fn request_connection(&self, self_id: &str, self_name: &str, timeout: Duration) -> bool {
+    pub fn request_connection(
+        &self,
+        self_id: &str,
+        self_name: &str,
+        mode: u8,
+        timeout: Duration,
+    ) -> bool {
         let nonce = protocol::new_nonce();
         self.set_conn_nonce(nonce);
         let Some(bytes) = protocol::encode_conn(&ConnControl {
@@ -151,6 +159,7 @@ impl Sender {
             device_id: self_id.to_string(),
             name: self_name.to_string(),
             nonce,
+            mode,
             ..Default::default()
         }) else {
             return false;

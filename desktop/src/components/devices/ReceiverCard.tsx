@@ -31,6 +31,10 @@ export function ReceiverCard({
 }: ReceiverCardProps) {
   const { t } = useI18n();
   const connected = !!status;
+  const microphone = (status?.mode ?? device.mode) === 'microphone';
+  const modeLabel = microphone
+    ? t('devices.mode.microphone')
+    : t('devices.mode.speaker');
   const unsupported = !device.supportedFrameMs.includes(frameMs);
   const supported = device.supportedFrameMs.length
     ? device.supportedFrameMs.join(' / ')
@@ -61,6 +65,7 @@ export function ReceiverCard({
           <div className="receiver__host">
             <Icon name={device.host ? 'lan' : 'link'} size={13} />
             {device.host || t('devices.inboundOnly')}
+            <span className="receiver__mode">{modeLabel}</span>
           </div>
         </div>
         <div className="receiver__action">
@@ -98,7 +103,9 @@ export function ReceiverCard({
         </span>
         {connected ? (
           <span className="receiver__meta">
-            {Math.round(status.bitrate / 1000)} kbps · {status.frameMs} ms
+            {microphone
+              ? `${Math.round(status.bitrate / 1000)} kbps · ${modeLabel}`
+              : `${Math.round(status.bitrate / 1000)} kbps · ${status.frameMs} ms`}
           </span>
         ) : (
           <span
@@ -111,7 +118,7 @@ export function ReceiverCard({
         )}
       </div>
 
-      {connected ? (
+      {connected && !microphone ? (
         <div className="receiver__channel">
           <span className="receiver__channel-label">{t('devices.channel')}</span>
           <SegmentedChoice
@@ -128,7 +135,7 @@ export function ReceiverCard({
         </div>
       ) : null}
 
-      {connected ? (
+      {connected && microphone ? (
         <div className="receiver__mic">
           <span className="receiver__channel-label">{t('devices.mic')}</span>
           {status.micActive ? (
@@ -155,6 +162,12 @@ export function ReceiverCard({
               <span className="receiver__meta">
                 {Math.round((status.micVolume ?? 800) / 10)}%
               </span>
+              <progress
+                className="receiver__level"
+                max={1000}
+                value={status.micLevel ?? 0}
+                aria-label={t('devices.micLevel')}
+              />
             </span>
           ) : (
             <span className="receiver__meta">{t('devices.micOff')}</span>
@@ -162,7 +175,7 @@ export function ReceiverCard({
         </div>
       ) : null}
 
-      {connected && status.micActive ? (
+      {connected && microphone ? (
         <span className="receiver__mic-hint">{t('devices.micHint')}</span>
       ) : null}
     </article>

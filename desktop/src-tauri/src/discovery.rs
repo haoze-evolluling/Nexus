@@ -208,6 +208,8 @@ fn parse_entry(info: &ServiceInfo) -> Option<(Device, String)> {
         supported_frame_ms: frame_options,
         updated_at_ms: prop("settings_updated_at").parse::<i64>().unwrap_or(0),
         settings_device_id: prop("settings_device_id"),
+        mode: crate::protocol::mode_name(crate::protocol::mode_from_name(&prop("mode")))
+            .to_string(),
     };
     Some((device, fullname))
 }

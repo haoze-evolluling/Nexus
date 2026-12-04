@@ -9,6 +9,7 @@ use crate::ntp;
 use crate::mic_output::MicOutputDevice;
 use crate::types::{
     AuthorizedDevice, ConnRequestInfo, Device, Identity, MicOutputSelection, NtpStatus, Status,
+    VirtualMicStatus,
 };
 
 fn state_of(state: &State<'_, Arc<AppState>>) -> Arc<AppState> {
@@ -74,6 +75,11 @@ pub fn set_mic_output(
     device_id: Option<String>,
 ) -> Result<(), String> {
     state_of(&state).set_mic_output(device_id)
+}
+
+#[tauri::command]
+pub fn get_virtual_mic_status(state: State<'_, Arc<AppState>>) -> VirtualMicStatus {
+    state_of(&state).virtual_mic_status()
 }
 
 #[tauri::command]

@@ -8,6 +8,7 @@ import androidx.compose.material.icons.twotone.Favorite
 import androidx.compose.material.icons.twotone.GraphicEq
 import androidx.compose.material.icons.twotone.Info
 import androidx.compose.material.icons.twotone.Memory
+import androidx.compose.material.icons.twotone.Mic
 import androidx.compose.material.icons.twotone.People
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +26,7 @@ private const val PROJECT_REPOSITORY_URL = "https://github.com/haoze-evolluling/
 private const val BLUKE_REPOSITORY_URL = "https://github.com/arnav-kr/Bluke"
 private const val KBSIM_REPOSITORY_URL = "https://github.com/tplai/kbsim"
 private const val BAKASU_REPOSITORY_URL = "https://github.com/Baka-SU/BakaSU"
+private const val MICYOU_REPOSITORY_URL = "https://github.com/MicYou-Dev/MicYou"
 private const val GPL_LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 
 /** 应用信息：应用名称与当前版本。 */
@@ -123,6 +125,14 @@ fun AboutSupportSettingsPage(
                         title = stringResource(R.string.about_acknowledgements_bakasu_title),
                         description = stringResource(R.string.about_acknowledgements_bakasu_desc),
                         onClick = { openUrl(BAKASU_REPOSITORY_URL) }
+                    )
+                }
+                item {
+                    SettingsJumpPageWidget(
+                        icon = Icons.TwoTone.Mic,
+                        title = stringResource(R.string.about_acknowledgements_micyou_title),
+                        description = stringResource(R.string.about_acknowledgements_micyou_desc),
+                        onClick = { openUrl(MICYOU_REPOSITORY_URL) }
                     )
                 }
             }

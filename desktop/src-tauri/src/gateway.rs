@@ -52,6 +52,7 @@ impl Gateway {
                                 name: msg.name,
                                 addr,
                                 nonce: msg.nonce,
+                                mode: msg.mode,
                             });
                         }
                         protocol::CONN_BYE => on_bye(msg.device_id, msg.nonce, addr),

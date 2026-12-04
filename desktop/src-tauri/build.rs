@@ -10,6 +10,10 @@ fn main() {
 /// app ships without depending on a system libopus installation.
 fn build_opus() {
     let dst = cmake::Config::new("vendor/opus")
+        // Always build Opus with the release CRT: its debug configuration
+        // asserts through CrtDbgReportW, which the Rust debug target does not
+        // link, so `cargo test` would fail at link time.
+        .profile("Release")
         .define("OPUS_BUILD_PROGRAMS", "OFF")
         .define("OPUS_BUILD_TESTING", "OFF")
         .define("OPUS_BUILD_SHARED_LIBRARY", "OFF")

@@ -82,6 +82,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "..\src-tauri\target\release\nexus-desktop.exe"; DestDir: "{app}"; DestName: "Nexus.exe"; Flags: ignoreversion
+; Virtual-microphone driver package and endpoint configuration.
+Source: "..\src-tauri\resources\steam-audio\*"; DestDir: "{app}\resources\steam-audio"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\src-tauri\resources\LICENSE-SteamAudio.txt"; DestDir: "{app}\resources"; Flags: ignoreversion
 ; Stored compressed in Setup and extracted only when the runtime is missing.
 Source: "..\.tools\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: dontcopy
 
@@ -207,10 +210,51 @@ begin
   RegDeleteKeyIfEmpty(HKCU, 'Software\haoze');
 end;
 
+function PowerShellPath: String;
+begin
+  { The 32-bit installer must use the native PowerShell to reach 64-bit
+    pnputil; Sysnative is absent on 32-bit Windows. }
+  Result := ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe');
+  if not FileExists(Result) then
+    Result := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+end;
+
+{ Installs Valve's Steam Streaming audio driver and configures its endpoints.
+  The app installer stays per-user; only this helper is elevated, so the user
+  sees one UAC prompt and can still decline without aborting Nexus. }
+procedure InstallSteamAudioDriver;
+var
+  Script: String;
+  ResultCode: Integer;
+  Started: Boolean;
+begin
+  Script := ExpandConstant('{app}\resources\steam-audio\install.ps1');
+  if not FileExists(Script) then
+  begin
+    Log('Steam audio install script missing; skipping virtual microphone');
+    exit;
+  end;
+
+  Started := ShellExec('runas', PowerShellPath,
+    '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '"',
+    ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  if not Started then
+    Log('Steam audio driver install was cancelled or could not start')
+  else if ResultCode = 3010 then
+    Log('Steam audio driver staged; a reboot is required to finish setup')
+  else if ResultCode <> 0 then
+    Log('Steam audio driver install failed with code ' + IntToStr(ResultCode))
+  else
+    Log('Steam audio driver installed and configured');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
+  begin
     CleanupLegacyInstall;
+    InstallSteamAudioDriver;
+  end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

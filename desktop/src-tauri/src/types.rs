@@ -34,6 +34,8 @@ pub struct Device {
     pub supported_frame_ms: Vec<u16>,
     pub updated_at_ms: i64,
     pub settings_device_id: String,
+    /// "speaker" | "microphone": the phone's selected wireless-audio mode.
+    pub mode: String,
 }
 
 /// Per-receiver streaming state pushed on `stream:status`.
@@ -44,6 +46,8 @@ pub struct DeviceStatus {
     pub name: String,
     pub connected: bool,
     pub message: String,
+    /// "speaker" | "microphone"
+    pub mode: String,
     pub bitrate: u32,
     pub frame_ms: u16,
     /// Receiver calibration phase (0-3) used to restore the UI after a reload.
@@ -55,6 +59,8 @@ pub struct DeviceStatus {
     /// Monitor volume for this phone's microphone, 0-1000.
     pub mic_volume: u16,
     pub mic_muted: bool,
+    /// Smoothed microphone level, 0-1000, for the desktop meter.
+    pub mic_level: u16,
 }
 
 impl DeviceStatus {
@@ -68,6 +74,7 @@ impl DeviceStatus {
             name: name.into(),
             connected: false,
             message,
+            mode: "speaker".into(),
             bitrate: 0,
             frame_ms: 0,
             phase: 0,
@@ -75,6 +82,7 @@ impl DeviceStatus {
             mic_active: false,
             mic_volume: 800,
             mic_muted: false,
+            mic_level: 0,
         }
     }
 }
@@ -85,6 +93,26 @@ impl DeviceStatus {
 pub struct MicOutputSelection {
     pub id: Option<String>,
     pub name: String,
+    /// True when the id is auto-detected rather than explicitly persisted.
+    pub auto: bool,
+    /// True when the endpoint is a virtual cable suitable for use as a mic.
+    pub virtual_mic: bool,
+}
+
+/// Whether the Windows virtual-microphone path is usable.
+#[derive(Clone, Debug, Default, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VirtualMicStatus {
+    /// A render endpoint that exposes a matching recording endpoint is present.
+    pub available: bool,
+    /// Friendly name of the detected virtual device, if any.
+    pub device_name: String,
+    /// Valve's Steam Streaming audio driver service exists.
+    pub driver_present: bool,
+    /// The Steam Streaming Microphone render endpoint is present and configured.
+    pub driver_installed: bool,
+    /// The selected mic output is currently a virtual endpoint.
+    pub selected_virtual: bool,
 }
 
 /// One receiver's multi-device sync progress, pushed on `calibration:progress`.

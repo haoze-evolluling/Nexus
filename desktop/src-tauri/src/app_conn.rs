@@ -5,9 +5,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::app::{
-    log, AppState, Calib, Pending, Session, AUTH_TIMEOUT, REQUEST_TIMEOUT, STALE_AFTER,
-    VALID_BITRATES,
+    log, AppState, AUTH_TIMEOUT, REQUEST_TIMEOUT, STALE_AFTER, VALID_BITRATES,
 };
+use crate::session::{Calib, Pending, Session};
 use crate::capture;
 use crate::discovery::Discovery;
 use crate::opus::Encoder;
@@ -42,6 +42,7 @@ impl AppState {
         inbound: bool,
         nonce: u64,
     ) -> Result<(), String> {
+        let mode = protocol::mode_from_name(&device.mode);
         let bitrate = if device.bitrate == 0 {
             128_000
         } else {
@@ -64,7 +65,9 @@ impl AppState {
         if !device.codec.eq_ignore_ascii_case("opus") {
             return Err(msgf("err_codec", &device.codec));
         }
-        {
+        // The global frame length belongs to the loopback capture; microphone
+        // sessions never touch it.
+        if mode == protocol::MODE_SPEAKER {
             let inner = self.inner.lock().map_err(|_| msg("err_control"))?;
             if inner.frame_ms != 0 && inner.frame_ms != frame_ms {
                 return Err(msgf("err_frame_in_use", inner.frame_ms));
@@ -93,6 +96,7 @@ impl AppState {
         } else if !sender.request_connection(
             &self.config.device_id(),
             &self.pc_name(),
+            mode,
             AUTH_TIMEOUT,
         ) {
             sender.close();
@@ -112,6 +116,7 @@ impl AppState {
             name: device.name.clone(),
             connected: true,
             message: msg("streaming"),
+            mode: protocol::mode_name(mode).to_string(),
             bitrate,
             frame_ms,
             phase: 0,
@@ -119,10 +124,12 @@ impl AppState {
             mic_active: false,
             mic_volume: mic.volume(),
             mic_muted: mic.muted(),
+            mic_level: 0,
         };
         let status_fallback = status.clone();
         let session = Arc::new(Session {
             device: device.clone(),
+            mode,
             sender: sender.clone(),
             encoder: Mutex::new(encoder),
             status: Mutex::new(status),
@@ -142,9 +149,13 @@ impl AppState {
             });
         }
 
-        if let Err(err) = self.ensure_capture(frame_ms) {
-            sender.close();
-            return Err(err);
+        // Only speaker sessions need the WASAPI loopback capture. A microphone
+        // session uses the same UDP session for the opposite direction.
+        if mode == protocol::MODE_SPEAKER {
+            if let Err(err) = self.ensure_capture(frame_ms) {
+                sender.close();
+                return Err(err);
+            }
         }
 
         let previous = {
@@ -156,7 +167,9 @@ impl AppState {
         }
         // A disconnect/monitor sweep may have stopped capture in the tiny
         // window before this session was installed; restore it if so.
-        if self.capture.lock().map(|c| c.is_none()).unwrap_or(false) {
+        if mode == protocol::MODE_SPEAKER
+            && self.capture.lock().map(|c| c.is_none()).unwrap_or(false)
+        {
             let _ = self.ensure_capture(frame_ms);
         }
         let snapshot = session
@@ -320,7 +333,8 @@ impl AppState {
         if let Some(session) = session {
             let needs_rebuild = session.device.host != peer.addr.ip().to_string()
                 || session.sender.conn_nonce() != peer.nonce
-                || session.sender.feedback_idle() > STALE_AFTER;
+                || session.sender.feedback_idle() > STALE_AFTER
+                || session.mode != peer.mode;
             if !needs_rebuild {
                 let _ = self.respond(&peer, true);
                 return;
@@ -495,6 +509,7 @@ impl AppState {
             supported_frame_ms: vec![10, 20],
             updated_at_ms: 0,
             settings_device_id: String::new(),
+            mode: protocol::mode_name(peer.mode).to_string(),
         }
     }
 

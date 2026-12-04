@@ -19,6 +19,26 @@ pub const FLAG_UPLINK: u8 = 1 << 2;
 
 pub const MIC_CHANNELS: u8 = 1;
 
+/// Wireless-audio roles carried in NXCR connection requests.
+pub const MODE_SPEAKER: u8 = 0;
+pub const MODE_MICROPHONE: u8 = 1;
+
+pub fn mode_name(mode: u8) -> &'static str {
+    if mode == MODE_MICROPHONE {
+        "microphone"
+    } else {
+        "speaker"
+    }
+}
+
+pub fn mode_from_name(name: &str) -> u8 {
+    if name.eq_ignore_ascii_case("microphone") || name.eq_ignore_ascii_case("mic") {
+        MODE_MICROPHONE
+    } else {
+        MODE_SPEAKER
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Header {
     pub codec: u8,
@@ -124,6 +144,8 @@ pub struct ConnControl {
     pub name: String,
     pub allow: bool,
     pub nonce: u64,
+    /// Requested wireless-audio mode: 0 = speaker, 1 = microphone.
+    pub mode: u8,
 }
 
 pub fn encode_conn(c: &ConnControl) -> Option<Vec<u8>> {
@@ -143,8 +165,16 @@ pub fn encode_conn(c: &ConnControl) -> Option<Vec<u8>> {
     body.extend_from_slice(c.device_id.as_bytes());
     match c.kind {
         CONN_REQUEST => {
+            // Name is NUL-terminated, then one mode byte. Older peers stop at
+            // the first NUL and keep working; updated peers can read the mode.
             body.push(0);
             body.extend_from_slice(name.as_bytes());
+            body.push(0);
+            body.push(if c.mode == MODE_MICROPHONE {
+                MODE_MICROPHONE
+            } else {
+                MODE_SPEAKER
+            });
         }
         CONN_RESPONSE => {
             body.push(0);
@@ -180,7 +210,21 @@ pub fn decode_conn(b: &[u8]) -> Option<ConnControl> {
                 return None;
             }
             c.device_id = String::from_utf8(body[..nul].to_vec()).ok()?;
-            c.name = String::from_utf8(body[nul + 1..].to_vec()).ok()?;
+            let rest = &body[nul + 1..];
+            match rest.iter().position(|v| *v == 0) {
+                Some(name_end) => {
+                    c.name = String::from_utf8(rest[..name_end].to_vec()).ok()?;
+                    c.mode = rest
+                        .get(name_end + 1)
+                        .copied()
+                        .filter(|v| *v <= MODE_MICROPHONE)
+                        .unwrap_or(MODE_SPEAKER);
+                }
+                None => {
+                    // Pre-mode request: the whole remainder is the name.
+                    c.name = String::from_utf8(rest.to_vec()).ok()?;
+                }
+            }
         }
         CONN_RESPONSE => {
             let nul = body.iter().position(|v| *v == 0)?;
@@ -228,6 +272,8 @@ pub struct Peer {
     pub name: String,
     pub addr: SocketAddr,
     pub nonce: u64,
+    /// Mode requested by the phone in its NXCR request.
+    pub mode: u8,
 }
 
 #[cfg(test)]
@@ -270,5 +316,39 @@ mod tests {
         header.channels = 2;
         let packet = encode_audio(header, &[1]).unwrap();
         assert!(decode_mic_audio(&packet).is_none());
+    }
+
+    #[test]
+    fn round_trips_request_mode() {
+        let bytes = encode_conn(&ConnControl {
+            kind: CONN_REQUEST,
+            device_id: "phone-1".into(),
+            name: "Pixel".into(),
+            nonce: 7,
+            mode: MODE_MICROPHONE,
+            ..Default::default()
+        })
+        .expect("request");
+        let decoded = decode_conn(&bytes).expect("decode");
+        assert_eq!(decoded.device_id, "phone-1");
+        assert_eq!(decoded.name, "Pixel");
+        assert_eq!(decoded.mode, MODE_MICROPHONE);
+    }
+
+    #[test]
+    fn accepts_pre_mode_request_as_speaker() {
+        let mut body = Vec::new();
+        body.extend_from_slice(&7u64.to_be_bytes());
+        body.extend_from_slice(b"phone-1");
+        body.push(0);
+        body.extend_from_slice(b"Pixel");
+        let mut bytes = vec![0u8; CONN_HEADER + body.len()];
+        bytes[0..4].copy_from_slice(CONN_MAGIC);
+        bytes[4] = VERSION;
+        bytes[5] = CONN_REQUEST;
+        bytes[CONN_HEADER..].copy_from_slice(&body);
+        let decoded = decode_conn(&bytes).expect("decode");
+        assert_eq!(decoded.name, "Pixel");
+        assert_eq!(decoded.mode, MODE_SPEAKER);
     }
 }

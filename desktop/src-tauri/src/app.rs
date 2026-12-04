@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
@@ -12,13 +12,11 @@ use tauri::{AppHandle, Emitter};
 
 use crate::capture::Capture;
 use crate::config::ConfigStore;
-use crate::discovery::{Advertisement, Discovery};
+use crate::discovery::Advertisement;
 use crate::gateway::Gateway;
-use crate::mic::MicUplink;
 use crate::mic_output::MicOutput;
-use crate::opus::Encoder;
-use crate::protocol::Peer;
-use crate::sender::Sender;
+use crate::protocol::{self, Peer};
+use crate::session::{Inner, Session};
 use crate::types::*;
 
 pub const STALE_AFTER: Duration = Duration::from_secs(3);
@@ -27,55 +25,6 @@ pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(36);
 pub const KEEPALIVE_IDLE: Duration = Duration::from_millis(40);
 pub const AUTH_TIMEOUT: Duration = Duration::from_secs(36);
 pub const VALID_BITRATES: [u32; 4] = [64_000, 96_000, 128_000, 192_000];
-
-pub struct Calib {
-    pub phase: i32,
-    pub offset: i32,
-    pub rtt: i32,
-    pub emitted: Option<Instant>,
-}
-
-impl Default for Calib {
-    fn default() -> Self {
-        Self {
-            phase: 0,
-            offset: 0,
-            rtt: 0,
-            emitted: None,
-        }
-    }
-}
-
-pub struct Session {
-    pub device: Device,
-    pub sender: Arc<Sender>,
-    pub encoder: Mutex<Encoder>,
-    pub status: Mutex<DeviceStatus>,
-    pub channel_route: Mutex<String>,
-    pub stale: AtomicBool,
-    pub calib: Mutex<Calib>,
-    pub mic: Arc<MicUplink>,
-}
-
-pub struct Pending {
-    pub info: ConnRequestInfo,
-    pub peer: Peer,
-}
-
-pub struct Inner {
-    pub sessions: HashMap<String, Arc<Session>>,
-    pub pending: HashMap<String, Pending>,
-    pub pending_by_device: HashMap<String, String>,
-    pub connecting: HashSet<String>,
-    pub frame_ms: u16,
-    pub clock_anchor: Option<Instant>,
-    pub last_pcm: Instant,
-    pub local_bitrate: u32,
-    pub local_frame_ms: u16,
-    pub discovery: Option<Discovery>,
-    pub advertisement: Option<Advertisement>,
-    pub gateway: Option<Gateway>,
-}
 
 pub struct AppState {
     app: Mutex<Option<AppHandle>>,
@@ -89,7 +38,13 @@ pub struct AppState {
 impl AppState {
     pub fn new(handle: AppHandle) -> Arc<Self> {
         let config = ConfigStore::load_default();
-        let mic_output = MicOutput::new(config.mic_output_id());
+        // An unset selection means "auto": prefer a virtual cable so a phone in
+        // microphone mode works without an extra trip through Settings.
+        let mic_output = MicOutput::new(
+            config
+                .mic_output_id()
+                .or_else(crate::mic_output::best_virtual_id),
+        );
         Arc::new(Self {
             app: Mutex::new(Some(handle)),
             config,
@@ -309,14 +264,17 @@ impl AppState {
                 let mic_active = session.mic.is_active();
                 let mic_volume = session.mic.volume();
                 let mic_muted = session.mic.muted();
+                let mic_level = if mic_active { session.mic.level() } else { 0 };
                 if let Ok(mut status) = session.status.lock() {
                     if status.mic_active != mic_active
                         || status.mic_volume != mic_volume
                         || status.mic_muted != mic_muted
+                        || status.mic_level != mic_level
                     {
                         status.mic_active = mic_active;
                         status.mic_volume = mic_volume;
                         status.mic_muted = mic_muted;
+                        status.mic_level = mic_level;
                         updated.push(status.clone());
                     }
                 }
@@ -324,7 +282,13 @@ impl AppState {
             for id in drop_ids {
                 inner.sessions.remove(&id);
             }
-            if inner.sessions.is_empty() && !dropped.is_empty() {
+            // Capture is shared by speaker sessions only; a microphone-only
+            // setup must not keep the WASAPI loopback running.
+            let no_speaker = inner
+                .sessions
+                .values()
+                .all(|s| s.mode != protocol::MODE_SPEAKER);
+            if no_speaker && !dropped.is_empty() {
                 stop_capture = true;
             }
         }
@@ -412,6 +376,9 @@ impl AppState {
         let Some(session) = session else {
             return Err(msgf("err_not_connected", device_id));
         };
+        if session.mode != protocol::MODE_SPEAKER {
+            return Ok(());
+        }
         if let Ok(mut slot) = session.channel_route.lock() {
             *slot = route.to_string();
         }
@@ -432,6 +399,9 @@ impl AppState {
             .ok()
             .and_then(|inner| inner.sessions.get(device_id).cloned())
             .ok_or_else(|| msgf("err_not_connected", device_id))?;
+        if session.mode != protocol::MODE_MICROPHONE {
+            return Ok(());
+        }
         session.mic.set_volume(volume);
         self.emit_mic_status(&session);
         Ok(())
@@ -444,31 +414,65 @@ impl AppState {
             .ok()
             .and_then(|inner| inner.sessions.get(device_id).cloned())
             .ok_or_else(|| msgf("err_not_connected", device_id))?;
+        if session.mode != protocol::MODE_MICROPHONE {
+            return Ok(());
+        }
         session.mic.set_muted(muted);
         self.emit_mic_status(&session);
         Ok(())
     }
 
     pub fn set_mic_output(&self, device_id: Option<String>) -> Result<(), String> {
-        let name = match device_id.as_deref() {
-            None => String::new(),
-            Some(id) => crate::mic_output::list_outputs()
-                .unwrap_or_default()
-                .into_iter()
-                .find(|device| device.id == id)
-                .map(|device| device.name)
-                .unwrap_or_default(),
-        };
-        self.mic_output.set(device_id.clone());
+        // `None` means auto: prefer a virtual cable so microphone mode works
+        // out of the box, falling back to the system default output.
+        let effective = device_id
+            .clone()
+            .or_else(crate::mic_output::best_virtual_id);
+        let name = effective
+            .as_deref()
+            .and_then(|id| {
+                crate::mic_output::list_outputs()
+                    .unwrap_or_default()
+                    .into_iter()
+                    .find(|device| device.id == id)
+                    .map(|device| device.name)
+            })
+            .unwrap_or_default();
+        self.mic_output.set(effective);
         self.config.set_mic_output(device_id, &name);
         Ok(())
     }
 
     pub fn mic_output_selection(&self) -> MicOutputSelection {
+        let stored = self.config.mic_output_id();
+        let effective = stored.clone().or_else(|| self.mic_output.get());
+        let name = if stored.is_some() {
+            self.config.mic_output_name()
+        } else {
+            effective
+                .as_deref()
+                .and_then(|id| {
+                    crate::mic_output::list_outputs()
+                        .unwrap_or_default()
+                        .into_iter()
+                        .find(|device| device.id == id)
+                        .map(|device| device.name)
+                })
+                .unwrap_or_default()
+        };
         MicOutputSelection {
-            id: self.config.mic_output_id(),
-            name: self.config.mic_output_name(),
+            virtual_mic: effective
+                .as_deref()
+                .map(crate::mic_output::is_virtual_id)
+                .unwrap_or(false),
+            auto: stored.is_none(),
+            id: effective,
+            name,
         }
+    }
+
+    pub fn virtual_mic_status(&self) -> VirtualMicStatus {
+        crate::mic_output::virtual_mic_status(self.mic_output.get().as_deref())
     }
 
     pub fn emit_mic_status(&self, session: &Arc<Session>) {
@@ -476,6 +480,7 @@ impl AppState {
             status.mic_active = session.mic.is_active();
             status.mic_volume = session.mic.volume();
             status.mic_muted = session.mic.muted();
+            status.mic_level = session.mic.level();
             status.clone()
         });
         if let Some(snapshot) = snapshot {
@@ -507,7 +512,10 @@ impl AppState {
             let Ok(inner) = self.inner.lock() else {
                 return Ok(());
             };
-            inner.sessions.is_empty()
+            inner
+                .sessions
+                .values()
+                .all(|s| s.mode != protocol::MODE_SPEAKER)
         };
         if stop_capture {
             if let Ok(mut slot) = self.capture.lock() {

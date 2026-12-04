@@ -10,6 +10,7 @@ const CREDITS = [
   { key: 'about.credit.miuix', icon: 'blur_on' },
   { key: 'about.credit.material', icon: 'palette' },
   { key: 'about.credit.opus', icon: 'graphic_eq' },
+  { key: 'about.credit.micyou', icon: 'mic' },
   { key: 'about.credit.lanaudio', icon: 'wifi' },
   { key: 'about.credit.tauri', icon: 'dns' },
 ];

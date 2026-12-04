@@ -7,9 +7,11 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
 import android.os.PowerManager
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.haoze.nexus.R
@@ -93,6 +95,7 @@ class AudioMicUplink(
     private var worker: Thread? = null
     private var aec: AcousticEchoCanceler? = null
     private var noise: NoiseSuppressor? = null
+    private var gain: AutomaticGainControl? = null
 
     private val sessionId = SecureRandom().nextLong().and(0xffffffffL).let { if (it == 0L) 1L else it }
 
@@ -103,6 +106,7 @@ class AudioMicUplink(
             SAMPLE_RATE,
             MicUplinkPacket.CHANNELS,
             MicUplinkPacket.BITRATE,
+            OpusNative.APPLICATION_VOIP,
         )
         if (handle == 0L) {
             fail(R.string.mic_uplink_start_failed)
@@ -188,6 +192,13 @@ class AudioMicUplink(
                 enabled = NoiseSuppressor.isAvailable()
             }
         }.getOrNull()
+        // 没有电脑端 AGC 处理链时，手机侧自动增益能让小声说话也保持可用；
+        // 部分机型没有该效果，失败不影响采集。
+        gain = runCatching {
+            AutomaticGainControl.create(recorder.audioSessionId)?.apply {
+                enabled = AutomaticGainControl.isAvailable()
+            }
+        }.getOrNull()
     }
 
     private fun loop(recorder: AudioRecord) {
@@ -195,18 +206,30 @@ class AudioMicUplink(
         var sequence = 0L
         var sentGeneration = -1
         var filled = 0
+        var lastDataMs = SystemClock.elapsedRealtime()
         try {
             while (running) {
+                // 非阻塞读取让停止操作不被 AudioRecord 的原生阻塞拖住；没有
+                // 数据时短暂休眠，并用 5 秒无数据判定采集卡死。
                 val read = recorder.read(
                     samples,
                     filled,
                     FRAME_SAMPLES - filled,
-                    AudioRecord.READ_BLOCKING,
+                    AudioRecord.READ_NON_BLOCKING,
                 )
                 if (read < 0) {
                     if (running) MicUplinkBus.errorRes.value = R.string.mic_uplink_failed
                     break
                 }
+                if (read == 0) {
+                    if (SystemClock.elapsedRealtime() - lastDataMs > 5_000) {
+                        if (running) MicUplinkBus.errorRes.value = R.string.mic_uplink_failed
+                        break
+                    }
+                    Thread.sleep(2)
+                    continue
+                }
+                lastDataMs = SystemClock.elapsedRealtime()
                 filled += read
                 if (filled < FRAME_SAMPLES) continue
                 filled = 0
@@ -261,6 +284,8 @@ class AudioMicUplink(
         aec = null
         noise?.release()
         noise = null
+        gain?.release()
+        gain = null
         runCatching { record?.stop() }
         runCatching { record?.release() }
         record = null

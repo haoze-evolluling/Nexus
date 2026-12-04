@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.haoze.nexus.R
 import com.haoze.nexus.audio.AudioMicUplinkManager
+import com.haoze.nexus.audio.AudioMode
 import com.haoze.nexus.audio.AudioPermissions
 import com.haoze.nexus.audio.AudioReceiverService
 import com.haoze.nexus.audio.CalibrationPhase
@@ -54,7 +55,9 @@ import com.haoze.nexus.audio.PcConnector
 import com.haoze.nexus.audio.PcDevice
 import com.haoze.nexus.audio.PcDiscovery
 import com.haoze.nexus.audio.PeerCalibrationState
+import com.haoze.nexus.audio.SettingsRepository
 import com.haoze.nexus.ui.design.component.NexusPageScaffold
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
@@ -79,28 +82,40 @@ fun AudioReceiverScreen(
     val calibration by ConnectionBus.calibration.collectAsState()
     val reconnectProgress by ConnectionBus.reconnectProgress.collectAsState()
     val peerCalibration by ConnectionBus.peerCalibration.collectAsState()
+    val mode by ConnectionBus.mode.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     val context = LocalContext.current
 
-    // 麦克风开关的权限申请与前台服务动作放在页面内部，避免不同宿主
+    LaunchedEffect(Unit) {
+        ConnectionBus.mode.value = SettingsRepository(context.applicationContext).mode.first()
+    }
+
+    // 麦克风权限申请与前台服务动作放在页面内部，避免不同宿主
     // （主壳层 / 独立 Activity）漏接回调导致开关点了没有反应。
     val micPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            sendMicAction(context, true)
+            MicUplinkBus.errorRes.value = null
+            if (ConnectionBus.activePc.value != null) sendMicAction(context, true)
         } else {
             MicUplinkBus.errorRes.value = R.string.mic_uplink_permission_denied
         }
     }
-    val onMicToggle: (Boolean) -> Unit = { enabled ->
-        MicUplinkBus.errorRes.value = null
-        when {
-            !enabled -> sendMicAction(context, false)
-            AudioPermissions.hasRecordAudioPermission(context) -> sendMicAction(context, true)
-            else -> micPermissionLauncher.launch(AudioPermissions.PERMISSION_RECORD_AUDIO)
+    val onModeSelect: (AudioMode) -> Unit = { next ->
+        if (activePc == null) {
+            MicUplinkBus.errorRes.value = null
+            ConnectionBus.mode.value = next
+            scope.launch { SettingsRepository(context.applicationContext).setMode(next) }
+            if (next.isMicrophone) {
+                if (!AudioPermissions.hasRecordAudioPermission(context)) {
+                    micPermissionLauncher.launch(AudioPermissions.PERMISSION_RECORD_AUDIO)
+                }
+            } else {
+                sendMicAction(context, false)
+            }
         }
     }
 
@@ -117,6 +132,11 @@ fun AudioReceiverScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             Column(Modifier.fillMaxSize()) {
+                AudioModeCard(
+                    mode = mode,
+                    enabled = activePc == null,
+                    onSelect = onModeSelect,
+                )
                 val calib = calibration
                 AnimatedVisibility(
                     visible = calib != null,
@@ -168,14 +188,19 @@ fun AudioReceiverScreen(
                                 onDisconnect = { onDisconnect(pc) },
                             )
                         }
-                        if (activePc != null) {
+                        if (activePc != null && mode.isMicrophone) {
                             item {
                                 val micActive by MicUplinkBus.active.collectAsState()
                                 val micError by MicUplinkBus.errorRes.collectAsState()
-                                MicUplinkCard(
+                                MicModeCard(
                                     active = micActive,
+                                    connected = true,
                                     errorRes = micError,
-                                    onToggle = onMicToggle,
+                                    needsPermission = !AudioPermissions.hasRecordAudioPermission(context),
+                                    onGrantPermission = {
+                                        micPermissionLauncher.launch(AudioPermissions.PERMISSION_RECORD_AUDIO)
+                                    },
+                                    onRetry = { sendMicAction(context, true) },
                                 )
                             }
                         }

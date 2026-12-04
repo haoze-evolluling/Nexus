@@ -23,6 +23,7 @@ class PcConnector {
         pc: PcDevice,
         selfId: String,
         selfName: String,
+        mode: AudioMode = ConnectionBus.mode.value,
         timeoutMs: Long = TransportTiming.HANDSHAKE_TIMEOUT_MS,
         manageState: Boolean = true,
     ): ConnectResult {
@@ -31,7 +32,13 @@ class PcConnector {
         }
         val nonce = SecureRandom().nextLong().let { if (it == 0L) 1L else it }
         val payload = try {
-            ConnControl(ConnControl.KIND_REQUEST, selfId, selfName, nonce = nonce).encode()
+            ConnControl(
+                ConnControl.KIND_REQUEST,
+                selfId,
+                selfName,
+                nonce = nonce,
+                mode = mode.wire,
+            ).encode()
         } catch (e: IllegalArgumentException) {
             Log.e(TAG, "invalid identity for connect request", e)
             if (manageState) {

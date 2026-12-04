@@ -19,7 +19,8 @@ The target host needs no driver, companion app, or proprietary receiver: input e
 - **Realistic keyboard acoustics** — 12 synthesized mechanical switch profiles, mute control, and import of Mechvibes V2 sound packs; six character layouts including QWERTY, AZERTY, QWERTZ, Dvorak, Colemak, and ЙЦУКЕН.
 - **A gamepad that adapts to the target** — Native, Android, and Web output modes; Xbox Series and PlayStation 5 skins; a draggable layout editor with persisted per-element positions; haptic feedback.
 - **Low-latency LAN audio** — 48 kHz stereo Opus at 10/20 ms frames and 64–192 kbps, WASAPI loopback capture, NTP-style clock sync, adaptive jitter buffering, per-device Left/Right/Stereo routing, and multi-receiver calibration.
-- **Phone microphone back to the PC** — the same authorised UDP session carries 48 kHz mono Opus from the phone at 48 kbps, with a short jitter buffer, selectable monitor output (including virtual cables), and per-phone volume/mute. Capture stays off until the phone toggles it on; echo cancellation is best-effort and the UI recommends headphones.
+- **Two independent wireless-audio modes** — choose **Speaker** (PC audio plays on the phone) or **Microphone** (the phone becomes a PC microphone) on the Android device. Each mode runs only its own pipeline, so the phone never holds the microphone in speaker mode and never decodes downlink audio in microphone mode.
+- **Phone as a real PC microphone** — the microphone uplink carries 48 kHz mono Opus at 48 kbps with VOIP tuning, in-band FEC, DTX and AGC. On Windows the decoded stream is written into a virtual audio endpoint (auto-detected, with Valve's Steam Streaming Microphone installed and configured by the Nexus installer), so calls, games and streaming apps can select it as a normal microphone. Per-phone volume/mute and a live input meter are available on the desktop; echo cancellation remains best-effort and headphones are recommended.
 - **A real desktop app again** — frameless Material 3 Expressive window with live receiver discovery, multi-device session management, trusted-device controls, and an Inno Setup installer.
 - **Private by design** — local-network only, nonce-based handshakes, explicit approval prompts, remember-device whitelists, and instant session teardown.
 
@@ -112,6 +113,8 @@ A controller for terminal workflows and coding agents:
 
 ### Audio receiver
 
+- Two mutually exclusive modes: **Speaker** (receive PC audio) and **Microphone** (send the phone microphone). The mode is advertised over mDNS and carried in the connection request; the desktop only starts WASAPI loopback capture when a speaker session exists.
+- Microphone mode starts capture automatically after the connection is authorised and uses the `microphone` foreground-service type; speaker mode uses `mediaPlayback`.
 - Foreground service with MediaSession integration, lock-screen controls, and sticky lifecycle.
 - mDNS discovery of nearby desktop senders and Android peer speakers.
 - Adaptive jitter buffer, NTP-style clock synchronization, and synchronized playback scheduling.
@@ -170,7 +173,7 @@ All audio and control traffic uses UDP.
 ### Datagram types
 
 - **`NX01` (Audio frame)** — 40-byte header containing version, codec, 48 kHz sample rate, channel count, bitrate, session ID, sequence counter, payload length, frame duration (10/20 ms), FEC/DTX flags, and a nanosecond sender timestamp, followed by Opus payload bytes.
-- **`NXCR` (Connection control)** — request, response, and immediate disconnect (`ConnBye`) datagrams carrying a random nonce and up to 64 bytes of UTF-8 device identity.
+- **`NXCR` (Connection control)** — request, response, and immediate disconnect (`ConnBye`) datagrams carrying a random nonce and up to 64 bytes of UTF-8 device identity. Requests append a `0`-terminated name and one mode byte (`0` speaker, `1` microphone); older peers ignore the trailing byte.
 - **`NXCT` (Receiver feedback)** — 35-byte periodic report: session, highest sequence, received/lost counts, jitter-buffer depth, current bitrate, sync state, clock offset, and round-trip time.
 - **`NXCS` (Stream settings)** — 40-byte propagation of bitrate and frame size across peers.
 - **`NXTS` (Time sync)** — 40-byte NTP-style probe carrying `T1`, `T2`, and `T3` timestamps to estimate clock offset and drift.
@@ -309,10 +312,11 @@ Artifacts are collected in `desktop/release/`.
 ### LAN audio streaming
 
 1. Connect the Windows PC and Android device to the same LAN.
-2. Open **Wireless Audio** on Android and grant local-network permission; start the receiver.
-3. Launch `Nexus.exe`. The desktop discovers the receiver over mDNS.
+2. Open **Wireless Audio** on Android, grant local-network permission, and choose **Speaker** or **Microphone** before connecting (the mode cannot change while connected).
+3. Launch `Nexus.exe`. The desktop discovers the receiver over mDNS and shows its mode.
 4. On the **Receivers** page, select the device and connect. Approve the request on the Android side; choose **Remember** for future sessions.
-5. Adjust bitrate, frame length, channel route, NTP, and trusted devices in **Settings**. Audio keeps streaming while other desktop pages are open.
+5. In microphone mode, the installer has already installed and configured Valve's Steam Streaming Microphone. Open **Settings → Phone microphone** and confirm a device marked **Virtual microphone** is selected, then pick its recording endpoint in your call/game app.
+6. Adjust bitrate, frame length, channel route, NTP, and trusted devices in **Settings**. Audio keeps streaming while other desktop pages are open.
 
 ---
 
@@ -327,3 +331,9 @@ Artifacts are collected in `desktop/release/`.
 ## Recognition & Acknowledgments
 
 Thanks to all community supporters and co-builders who contribute to the project. See [`recognition_members.json`](./recognition_members.json) for the full list of recognized contributors and sponsors.
+
+Audio and virtual-microphone work also builds on these open-source projects:
+
+- **[MicYou](https://github.com/MicYou-Dev/MicYou)** (GPL-3.0) — Windows virtual-microphone setup, Steam Streaming driver configuration, virtual-device detection, and Android capture/transport patterns. See [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) and [`Docs/audio-codec-evaluation.md`](./Docs/audio-codec-evaluation.md).
+- **Valve Steam Streaming audio driver** — proprietary WHQL-signed driver staged by the installer; see [`desktop/src-tauri/resources/LICENSE-SteamAudio.txt`](./desktop/src-tauri/resources/LICENSE-SteamAudio.txt).
+- **Opus** (BSD-3-Clause) and **lan-audio** (MIT) — codec and WASAPI/mDNS references.

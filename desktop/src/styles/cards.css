@@ -317,6 +317,21 @@
   opacity: 0.68;
 }
 
+.receiver__mode {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font: 500 10px/16px var(--font-sans);
+  letter-spacing: 0.2px;
+}
+
+.receiver__level {
+  width: 56px;
+  height: 6px;
+  accent-color: currentColor;
+}
+
 .receiver__meta--warn {
   color: var(--md-error);
 }

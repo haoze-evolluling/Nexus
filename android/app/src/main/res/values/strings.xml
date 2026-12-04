@@ -315,10 +315,21 @@
   <string name="auth_notification_text">%1$s 想要把电脑音频推送到本机播放</string>
 
   <!-- 麦克风回传 -->
+  <string name="audio_mode_title">音频模式</string>
+  <string name="audio_mode_speaker">扬声器</string>
+  <string name="audio_mode_microphone">麦克风</string>
+  <string name="audio_mode_speaker_desc">接收电脑声音并在手机上播放</string>
+  <string name="audio_mode_microphone_desc">把手机麦克风回传到电脑，作为电脑麦克风使用</string>
+  <string name="audio_mode_connected_locked">已连接时无法切换模式，请先断开</string>
+  <string name="audio_mode_mic_hint">在电脑端把 Steam Streaming Microphone 或虚拟声卡选为麦克风</string>
   <string name="mic_uplink_title">麦克风回传</string>
   <string name="mic_uplink_desc">把手机麦克风发送到这台电脑</string>
   <string name="mic_uplink_active">正在发送手机麦克风</string>
   <string name="mic_uplink_hint">建议佩戴耳机，减少回声与啸叫</string>
+  <string name="mic_mode_waiting">连接电脑后自动启用</string>
+  <string name="mic_mode_paused">麦克风尚未启用</string>
+  <string name="mic_mode_grant">授予权限</string>
+  <string name="mic_mode_retry">重试</string>
   <string name="mic_uplink_permission_required">需要麦克风权限才能回传</string>
   <string name="mic_uplink_permission_denied">未授予麦克风权限</string>
   <string name="mic_uplink_start_failed">无法启动麦克风</string>
@@ -459,6 +470,8 @@
   <string name="about_acknowledgements_kbsim_desc">机械轴音效素材来源</string>
   <string name="about_acknowledgements_bakasu_title">BakaSU</string>
   <string name="about_acknowledgements_bakasu_desc">设置体系、页面动效与底栏设计参考 · GPL-3.0</string>
+  <string name="about_acknowledgements_micyou_title">MicYou</string>
+  <string name="about_acknowledgements_micyou_desc">手机麦克风采集、虚拟声卡与音频链路参考 · GPL-3.0</string>
   <string name="about_license_title">开源许可证</string>
   <string name="about_license_desc">GNU General Public License v3.0</string>
   <string name="about_github_repo_title">开源项目仓库</string>

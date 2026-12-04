@@ -1,13 +1,9 @@
 package com.haoze.nexus.audio
 
-import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Intent
-import android.content.pm.ServiceInfo
-import android.os.Build
 import android.os.IBinder
 import android.util.Log
-import androidx.core.app.ServiceCompat
 import com.haoze.nexus.R
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -38,6 +34,7 @@ class AudioReceiverService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     @Volatile private var cachedSettings = AudioSettings()
     @Volatile private var cachedTrustedPcs = emptySet<String>()
+    @Volatile private var cachedMode = AudioMode.SPEAKER
 
     private var socket: DatagramSocket? = null
     private var worker: Thread? = null
@@ -53,7 +50,9 @@ class AudioReceiverService : Service() {
     private val peerCalibrationController = AudioPeerCalibrationController()
     private val micTransport = MicUplinkTransport()
     private val micManager by lazy {
-        AudioMicUplinkManager(this, micTransport, ::updateForegroundTypes)
+        AudioMicUplinkManager(this, micTransport) {
+            updateAudioForegroundTypes(cachedMode, notificationManager)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -77,8 +76,24 @@ class AudioReceiverService : Service() {
         }
         Log.i(TAG, "receiver service starting port=${NexusProtocol.port}")
         stopRequested = false
+        val repository = SettingsRepository(applicationContext)
+        val initialMode = runBlocking { repository.mode.first() }
+        cachedMode = initialMode
+        ConnectionBus.mode.value = initialMode
         serviceScope.launch {
-            SettingsRepository(applicationContext).settings.collect { cachedSettings = it }
+            repository.settings.collect { cachedSettings = it }
+        }
+        serviceScope.launch {
+            repository.mode.collect { mode ->
+                if (mode == cachedMode) return@collect
+                cachedMode = mode
+                ConnectionBus.mode.value = mode
+                // 切回扬声器时立即释放麦克风；切到麦克风模式后由接收循环
+                // 在连接建立时按需启动，避免未连接就占用麦克风。
+                if (!mode.isMicrophone) micManager.stop()
+                runCatching { updateAudioForegroundTypes(mode, notificationManager) }
+                runCatching { nsdRegistrar.update(cachedSettings, mode) }
+            }
         }
         serviceScope.launch {
             PcTrustRepository(applicationContext).trusted.collect { cachedTrustedPcs = it.keys }
@@ -87,27 +102,13 @@ class AudioReceiverService : Service() {
         // Publish the media session-backed notification before doing network
         // work so Android treats this as an active lock-screen playback
         // service from the moment it is started.
-        //
-        // 普通启动（无 action）必须沿用当前麦克风状态，不能把 microphone
-        // 类型降级：Android 14+ 会在录音期间收回 while-in-use 权限，导致
-        // 采集被杀、会话随之断开。
-        val keepMic = when (micAction) {
-            true -> AudioPermissions.hasRecordAudioPermission(this)
-            false -> false
-            null -> micManager.isActive()
-        }
-        runCatching { updateForegroundTypes(keepMic) }
-            .onFailure {
-                Log.e(TAG, "failed to update foreground types (mic=$keepMic)", it)
-                // 麦克风类型被系统拒绝时至少保持媒体播放类型，避免服务被回收。
-                runCatching { updateForegroundTypes(false) }
-            }
+        updateAudioForegroundTypes(cachedMode, notificationManager)
         if (micAction != null) {
-            if (micAction) micManager.start() else micManager.stop()
+            if (micAction && cachedMode.isMicrophone) micManager.start() else micManager.stop()
         }
-        val initialSettings = runBlocking { SettingsRepository(this@AudioReceiverService).settings.first() }
+        val initialSettings = runBlocking { repository.settings.first() }
         try {
-            nsdRegistrar.register(initialSettings)
+            nsdRegistrar.register(initialSettings, cachedMode)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to register NSD service: ${e.message}", e)
         }
@@ -118,27 +119,6 @@ class AudioReceiverService : Service() {
         // Keep the receiver discoverable after the process is reclaimed while the
         // screen is locked; trusted peers can then reconnect without reopening UI.
         return START_STICKY
-    }
-
-    /**
-     * 前台服务类型必须覆盖当前实际用途：麦克风采集从 Android 14 起要求
-     * microphone 类型，否则系统会拒绝后台录音。
-     */
-    @SuppressLint("InlinedApi")
-    private fun updateForegroundTypes(micActive: Boolean) {
-        val allowMic = micActive && AudioPermissions.hasRecordAudioPermission(this)
-        val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or
-            if (allowMic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-            } else {
-                0
-            }
-        ServiceCompat.startForeground(
-            this,
-            AudioReceiverNotificationManager.FOREGROUND_NOTIFICATION_ID,
-            notificationManager.createForegroundNotification(ConnectionBus.activePc.value?.name),
-            types
-        )
     }
 
     override fun onDestroy() {
@@ -200,6 +180,7 @@ class AudioReceiverService : Service() {
         var heartbeatPcId = ""
         var expectedNextTsNs = 0L
         var lastFrameMsNs = 10_000_000L
+        var micAutoStartPc = ""
         val player = SynchronizedPlayer(track, trackFactory = { AudioTrackFactory.createTrack() })
         player.setClock { streamNs -> clockSync.mapToLocal(streamNs) }
         player.start()
@@ -274,6 +255,15 @@ class AudioReceiverService : Service() {
                 if (currentPcId != heartbeatPcId) {
                     heartbeatPcId = currentPcId
                     lastHeartbeatNs = System.nanoTime()
+                }
+                // 麦克风模式下连接建立后自动开始上行；扬声器模式绝不采集。
+                if (currentPcId.isEmpty()) {
+                    micAutoStartPc = ""
+                } else if (cachedMode.isMicrophone && currentPcId != micAutoStartPc) {
+                    micAutoStartPc = currentPcId
+                    if (!micManager.isActive() && AudioPermissions.hasRecordAudioPermission(this)) {
+                        micManager.start()
+                    }
                 }
 
                 // 采纳连接器登记的发送方（手机主动连接电脑的场景）。
@@ -420,6 +410,9 @@ class AudioReceiverService : Service() {
                     if (fromPc && (activeSession == 0L || heartbeat.session == activeSession)) {
                         if (activeSession == 0L) activeSession = heartbeat.session
                         lastHeartbeatNs = System.nanoTime()
+                        // 麦克风模式没有下行音频，心跳是手机获知电脑发送端口的
+                        // 唯一来源；拿到后上行链路才能真正开始发送。
+                        micTransport.update(datagram.address, datagram.port)
                     }
                     if (fromPc && heartbeat.kind == HeartbeatControl.KIND_PING) {
                         val pong = HeartbeatControl(HeartbeatControl.KIND_PONG, heartbeat.session, heartbeat.sequence, System.nanoTime()).encode()
@@ -456,9 +449,9 @@ class AudioReceiverService : Service() {
 
                 val timeSync = TimeSyncControl.decode(datagram.data, datagram.length)
                 if (timeSync != null) {
-                    if (!sessionController.fromActivePc(datagram.address, datagram.port) &&
-                        !peerCalibrationController.fromActivePeer(datagram.address)
-                    ) continue
+                    val fromPc = sessionController.fromActivePc(datagram.address, datagram.port)
+                    if (!fromPc && !peerCalibrationController.fromActivePeer(datagram.address)) continue
+                    if (fromPc) micTransport.update(datagram.address, datagram.port)
 
                     if (timeSync.kind == TimeSyncControl.KIND_REQUEST) {
                         val t2 = System.nanoTime()
@@ -497,7 +490,7 @@ class AudioReceiverService : Service() {
                 lastPort = datagram.port
                 micTransport.update(datagram.address, datagram.port)
                 lastHeartbeatNs = System.nanoTime()
-                mediaSessionManager.updatePlaybackState(true)
+                mediaSessionManager.updatePlaybackState(!cachedMode.isMicrophone)
 
                 if (activeSession != 0L && activeSession != packet.session) {
                     Log.i(TAG, "new audio session $activeSession -> ${packet.session}; resetting playback timeline")
@@ -519,31 +512,37 @@ class AudioReceiverService : Service() {
                 }
                 receivedCount++
                 decoded++
-                buffer.offer(packet)
+                if (cachedMode.isMicrophone) {
+                    // 麦克风模式不播放下行音频；清空缓冲，避免旧桌面端仍推流时
+                    // 在后台无谓解码和占用播放器队列。
+                    buffer.clear()
+                } else {
+                    buffer.offer(packet)
 
-                while (true) {
-                    val item = buffer.takeItem() ?: break
-                    when (item) {
-                        is PacketJitterBuffer.Item.Packet -> {
-                            val packetFrame = item.value
-                            if (fecPending) {
-                                val recovered = if ((packetFrame.flags and 1) != 0) {
-                                    OpusNative.decode(decoderHandle, packetFrame.opus, true)
-                                } else {
-                                    OpusNative.decodePlc(decoderHandle, 480 * packetFrame.frameMilliseconds / 10)
+                    while (true) {
+                        val item = buffer.takeItem() ?: break
+                        when (item) {
+                            is PacketJitterBuffer.Item.Packet -> {
+                                val packetFrame = item.value
+                                if (fecPending) {
+                                    val recovered = if ((packetFrame.flags and 1) != 0) {
+                                        OpusNative.decode(decoderHandle, packetFrame.opus, true)
+                                    } else {
+                                        OpusNative.decodePlc(decoderHandle, 480 * packetFrame.frameMilliseconds / 10)
+                                    }
+                                    fecPending = false
+                                    if (recovered != null) offerToPlayer(recovered, expectedNextTsNs)
                                 }
-                                fecPending = false
-                                if (recovered != null) offerToPlayer(recovered, expectedNextTsNs)
+                                val pcm = OpusNative.decode(decoderHandle, packetFrame.opus, false)
+                                if (pcm != null) offerToPlayer(pcm, packetFrame.timestampNs)
+                                expectedNextTsNs = packetFrame.timestampNs + packetFrame.frameMilliseconds * 1_000_000L
+                                lastFrameMsNs = packetFrame.frameMilliseconds * 1_000_000L
                             }
-                            val pcm = OpusNative.decode(decoderHandle, packetFrame.opus, false)
-                            if (pcm != null) offerToPlayer(pcm, packetFrame.timestampNs)
-                            expectedNextTsNs = packetFrame.timestampNs + packetFrame.frameMilliseconds * 1_000_000L
-                            lastFrameMsNs = packetFrame.frameMilliseconds * 1_000_000L
-                        }
-                        PacketJitterBuffer.Item.Gap -> {
-                            lostCount++
-                            fecPending = true
-                            expectedNextTsNs += lastFrameMsNs
+                            PacketJitterBuffer.Item.Gap -> {
+                                lostCount++
+                                fecPending = true
+                                expectedNextTsNs += lastFrameMsNs
+                            }
                         }
                     }
                 }

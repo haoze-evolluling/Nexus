@@ -189,7 +189,10 @@ class PcDiscovery(private val context: Context) {
         val deviceId = attrs["device_id"]?.decodeToString() ?: return
         val host = resolveHost(info) ?: return
         val name = info.serviceName.removePrefix("Nexus-").ifBlank { deviceId.take(8) }
+        val mode = AudioMode.fromPreference(attrs["mode"]?.decodeToString())
         if (role == "speaker") {
+            // 麦克风模式的设备不参与扬声器校准，避免把它当成另一只音箱。
+            if (mode.isMicrophone) return
             val device = AndroidDevice(deviceId, name, host, info.port)
             _androidDevices.value = (_androidDevices.value.filterNot { it.deviceId == deviceId } + device).sortedBy { it.name.lowercase() }
             return

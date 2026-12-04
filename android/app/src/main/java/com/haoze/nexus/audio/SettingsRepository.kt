@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -22,6 +23,7 @@ class SettingsRepository(private val context: Context) {
         val frameMs = intPreferencesKey("audio_frame_ms")
         val updatedAtMs = androidx.datastore.preferences.core.longPreferencesKey("settings_updated_at_ms")
         val deviceId = androidx.datastore.preferences.core.stringPreferencesKey("settings_device_id")
+        val mode = stringPreferencesKey("audio_mode")
     }
 
     val settings: Flow<AudioSettings> = context.settingsDataStore.data.map { prefs: Preferences ->
@@ -31,6 +33,18 @@ class SettingsRepository(private val context: Context) {
         // packet. Older releases persisted that field from the desktop and
         // caused every receiver connected to one PC to advertise the same ID.
         AudioSettings(bitrate, frame, prefs[Keys.updatedAtMs] ?: 0L, defaultDeviceId(context))
+    }
+
+    /**
+     * 无线音频的当前模式。模式只影响本机管线与连接广告，不随电脑下发的
+     * 码率/帧长设置一起同步，避免被对端覆盖。
+     */
+    val mode: Flow<AudioMode> = context.settingsDataStore.data.map { prefs ->
+        AudioMode.fromPreference(prefs[Keys.mode])
+    }
+
+    suspend fun setMode(mode: AudioMode) {
+        context.settingsDataStore.edit { it[Keys.mode] = mode.preference }
     }
 
     suspend fun setInitialBitrate(kbps: Int) = update(kbps, settingsSnapshot().frameMs)

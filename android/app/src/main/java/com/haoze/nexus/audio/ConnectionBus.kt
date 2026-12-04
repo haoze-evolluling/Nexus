@@ -60,6 +60,9 @@ object ConnectionBus {
     val activePc = MutableStateFlow<ActivePc?>(null)
     val authPrompt = MutableStateFlow<PcAuthPrompt?>(null)
 
+    /** 当前无线音频模式；由接收服务从持久化设置同步，UI 只读。 */
+    val mode = MutableStateFlow(AudioMode.SPEAKER)
+
     /** 接收服务发布的校准进度；断开连接时置回 null。 */
     val calibration = MutableStateFlow<CalibrationState?>(null)
     val peerCalibration = MutableStateFlow<Map<String, PeerCalibrationState>>(emptyMap())

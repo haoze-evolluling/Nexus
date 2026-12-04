@@ -1,6 +1,5 @@
 package com.haoze.nexus.ui.audio
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,11 +13,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,14 +27,17 @@ import androidx.compose.ui.unit.dp
 import com.haoze.nexus.R
 
 /**
- * 已连接电脑时的麦克风回传开关。上行由手机主动开启，电脑端只负责
- * 静音与音量；提示佩戴耳机是因为部分机型不会把媒体播放纳入 AEC 参考。
+ * 麦克风模式的状态卡片。上行在连接建立后自动开启，因此这里只展示
+ * 采集状态与权限/失败处理，不再提供容易与模式混淆的手动开关。
  */
 @Composable
-internal fun MicUplinkCard(
+internal fun MicModeCard(
     active: Boolean,
+    connected: Boolean,
     errorRes: Int?,
-    onToggle: (Boolean) -> Unit,
+    needsPermission: Boolean,
+    onGrantPermission: () -> Unit,
+    onRetry: () -> Unit,
 ) {
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -72,18 +75,30 @@ internal fun MicUplinkCard(
                     )
                     Text(
                         stringResource(
-                            if (active) R.string.mic_uplink_active else R.string.mic_uplink_desc
+                            when {
+                                active -> R.string.mic_uplink_active
+                                !connected -> R.string.mic_mode_waiting
+                                else -> R.string.mic_mode_paused
+                            }
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(checked = active, onCheckedChange = onToggle)
+                if (needsPermission) {
+                    Button(onClick = onGrantPermission) {
+                        Text(stringResource(R.string.mic_mode_grant))
+                    }
+                } else if (connected && !active) {
+                    TextButton(onClick = onRetry) {
+                        Text(stringResource(R.string.mic_mode_retry))
+                    }
+                }
             }
             if (active) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    stringResource(R.string.mic_uplink_hint),
+                    stringResource(R.string.audio_mode_mic_hint),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )

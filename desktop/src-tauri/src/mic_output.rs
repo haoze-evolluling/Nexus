@@ -43,6 +43,52 @@ pub struct MicOutputDevice {
     pub id: String,
     pub name: String,
     pub is_default: bool,
+    /// True for endpoints whose capture side can act as a microphone cable.
+    pub is_virtual: bool,
+}
+
+/// Endpoints that expose a matching recording endpoint, so applications can
+/// select them as a microphone. Valve's playback-only sibling is excluded.
+pub fn is_virtual_name(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    if lower.contains("steam streaming speakers") {
+        return false;
+    }
+    lower.contains("steam streaming microphone")
+        || lower.contains("cable input")
+        || lower.contains("vb-audio")
+        || lower.contains("voicemeeter")
+        || lower.contains("virtual audio cable")
+        || lower.contains("virtual cable")
+        || lower.contains("blackhole")
+}
+
+/// Best virtual endpoint for the phone microphone, preferring Valve's driver.
+pub fn best_virtual_id() -> Option<String> {
+    let outputs = list_outputs().ok()?;
+    outputs
+        .iter()
+        .filter(|d| d.is_virtual)
+        .min_by_key(|d| {
+            let lower = d.name.to_lowercase();
+            if lower.contains("steam streaming microphone") {
+                0
+            } else if lower.contains("cable input") {
+                1
+            } else {
+                2
+            }
+        })
+        .map(|d| d.id.clone())
+}
+
+pub fn is_virtual_id(id: &str) -> bool {
+    list_outputs()
+        .unwrap_or_default()
+        .into_iter()
+        .find(|d| d.id == id)
+        .map(|d| d.is_virtual)
+        .unwrap_or(false)
 }
 
 pub fn list_outputs() -> Result<Vec<MicOutputDevice>, String> {
@@ -74,10 +120,12 @@ unsafe fn list_outputs_inner() -> Result<Vec<MicOutputDevice>, String> {
             continue;
         };
         let name = device_name(&device).unwrap_or_else(|| id.clone());
+        let is_virtual = is_virtual_name(&name);
         outputs.push(MicOutputDevice {
             is_default: default_id.as_deref() == Some(id.as_str()),
             id,
             name,
+            is_virtual,
         });
     }
     outputs.sort_by(|a, b| b.is_default.cmp(&a.is_default).then(a.name.cmp(&b.name)));
@@ -101,6 +149,22 @@ unsafe fn device_name(device: &IMMDevice) -> Option<String> {
     let name = name_ptr.to_string().ok();
     CoTaskMemFree(Some(name_ptr.0 as *const std::ffi::c_void));
     name
+}
+
+/// Compact virtual-microphone status for the settings UI.
+pub fn virtual_mic_status(selected: Option<&str>) -> crate::types::VirtualMicStatus {
+    let outputs = list_outputs().unwrap_or_default();
+    let best = outputs.iter().find(|d| d.is_virtual);
+    crate::types::VirtualMicStatus {
+        available: best.is_some(),
+        device_name: best.map(|d| d.name.clone()).unwrap_or_default(),
+        driver_present: crate::steam_audio::driver_present(),
+        driver_installed: crate::steam_audio::is_installed(),
+        selected_virtual: selected
+            .and_then(|id| outputs.iter().find(|d| d.id == id))
+            .map(|d| d.is_virtual)
+            .unwrap_or(false),
+    }
 }
 
 fn friendly_name_key() -> PROPERTYKEY {

@@ -160,6 +160,7 @@ export function useDevices(
                       supportedFrameMs: [10, 20],
                       updatedAtMs: 0,
                       settingsDeviceId: '',
+                      mode: status.mode || 'speaker',
                     },
                   ]
             );

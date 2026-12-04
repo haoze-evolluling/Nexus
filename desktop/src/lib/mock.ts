@@ -25,13 +25,15 @@ export function createMockBridge() {
       name: 'Pixel 9 · 客厅',
       connected: true,
       message: 'nxmsg:streaming',
+      mode: 'speaker',
       bitrate: 128000,
       frameMs: 10,
       phase: 2,
       channelRoute: 'stereo',
-      micActive: true,
+      micActive: false,
       micVolume: 800,
       micMuted: false,
+      micLevel: 0,
     },
   };
 
@@ -49,6 +51,7 @@ export function createMockBridge() {
       supportedFrameMs: [10, 20],
       updatedAtMs: Date.now(),
       settingsDeviceId: 'desktop-a1b2c3',
+      mode: 'speaker',
     },
     {
       name: 'Xiaomi 15 · 书房',
@@ -63,6 +66,7 @@ export function createMockBridge() {
       supportedFrameMs: [10, 20],
       updatedAtMs: Date.now(),
       settingsDeviceId: 'desktop-a1b2c3',
+      mode: 'microphone',
     },
     {
       name: 'OnePlus 13 · 卧室',
@@ -77,6 +81,7 @@ export function createMockBridge() {
       supportedFrameMs: [10],
       updatedAtMs: Date.now(),
       settingsDeviceId: 'desktop-a1b2c3',
+      mode: 'speaker',
     },
   ];
 
@@ -143,13 +148,15 @@ export function createMockBridge() {
         name: device.name,
         connected: true,
         message: 'nxmsg:streaming',
+        mode: device.mode,
         bitrate: device.bitrate,
         frameMs: device.frameMs,
         phase: 1,
         channelRoute: 'stereo',
-        micActive: false,
+        micActive: device.mode === 'microphone',
         micVolume: 800,
         micMuted: false,
+        micLevel: device.mode === 'microphone' ? 420 : 0,
       };
       emit('stream:status', connected[device.id]);
       window.setTimeout(() => {
@@ -193,15 +200,34 @@ export function createMockBridge() {
     async saveLocalSettings(): Promise<void> {},
     async micOutputs(): Promise<MicOutputDevice[]> {
       return [
-        { id: 'default', name: '系统默认输出', isDefault: true },
-        { id: 'headset', name: 'WH-1000XM5', isDefault: false },
-        { id: 'cable', name: 'CABLE Input (VB-Audio Virtual Cable)', isDefault: false },
+        { id: 'default', name: '系统默认输出', isDefault: true, isVirtual: false },
+        { id: 'headset', name: 'WH-1000XM5', isDefault: false, isVirtual: false },
+        {
+          id: 'cable',
+          name: 'Steam Streaming Microphone',
+          isDefault: false,
+          isVirtual: true,
+        },
       ];
     },
     async getMicOutput(): Promise<MicOutputSelection> {
-      return { id: null, name: '' };
+      return {
+        id: 'cable',
+        name: 'Steam Streaming Microphone',
+        auto: true,
+        virtualMic: true,
+      };
     },
     async setMicOutput(): Promise<void> {},
+    async virtualMicStatus() {
+      return {
+        available: true,
+        deviceName: 'Steam Streaming Microphone',
+        driverPresent: true,
+        driverInstalled: true,
+        selectedVirtual: true,
+      };
+    },
     async setMicVolume(deviceId: string, volume: number): Promise<void> {
       const current = statusOf(deviceId);
       if (current) {

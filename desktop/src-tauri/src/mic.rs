@@ -30,7 +30,10 @@ use crate::protocol_control::{MicControl, MIC_START};
 
 const SAMPLE_RATE: u32 = 48_000;
 const TARGET_BUFFER_SAMPLES: usize = 48_000 * 40 / 1000;
-const MAX_BUFFER_SAMPLES: usize = 48_000 * 2;
+/// Hard latency ceiling; above this the oldest audio is dropped so clock
+/// drift between the phone capture and the PC render endpoint cannot grow
+/// into a permanent delay.
+const SOFT_MAX_SAMPLES: usize = TARGET_BUFFER_SAMPLES + 48_000 * 100 / 1000;
 const DEFAULT_VOLUME: u16 = 800;
 const RENDER_BUFFER_MS: i64 = 50;
 
@@ -160,6 +163,8 @@ struct MicInner {
     last_seq: AtomicU32,
     has_seq: AtomicBool,
     last_packet_ms: AtomicU64,
+    /// Smoothed RMS level, 0-1000, for the desktop meter.
+    level: AtomicU32,
     output: Arc<MicOutput>,
     stop: AtomicBool,
 }
@@ -185,6 +190,7 @@ impl MicUplink {
                 last_seq: AtomicU32::new(0),
                 has_seq: AtomicBool::new(false),
                 last_packet_ms: AtomicU64::new(0),
+                level: AtomicU32::new(0),
                 output,
                 stop: AtomicBool::new(false),
             }),
@@ -207,6 +213,7 @@ impl MicUplink {
             MicEvent::Stop => {
                 let changed = self.inner.active.swap(false, Ordering::SeqCst);
                 self.inner.last_packet_ms.store(0, Ordering::SeqCst);
+                self.inner.level.store(0, Ordering::SeqCst);
                 if let Ok(mut buffer) = self.inner.buffer.lock() {
                     buffer.samples.clear();
                     buffer.playing = false;
@@ -257,11 +264,16 @@ impl MicUplink {
         self.inner.muted.store(muted, Ordering::SeqCst);
     }
 
+    pub fn level(&self) -> u16 {
+        self.inner.level.load(Ordering::SeqCst).min(1000) as u16
+    }
+
     fn begin_session(&self, session: u32) {
         self.inner.session.store(session, Ordering::SeqCst);
         self.inner.active.store(true, Ordering::SeqCst);
         self.inner.last_seq.store(0, Ordering::SeqCst);
         self.inner.has_seq.store(false, Ordering::SeqCst);
+        self.inner.level.store(0, Ordering::SeqCst);
         if let Ok(mut decoder) = self.inner.decoder.lock() {
             if let Some(decoder) = decoder.as_mut() {
                 decoder.reset();
@@ -301,11 +313,21 @@ impl MicUplink {
         self.inner.last_seq.store(sequence, Ordering::SeqCst);
         self.inner.has_seq.store(true, Ordering::SeqCst);
         drop(slot);
+        let level = pcm_level(&pcm_frames);
+        let previous = self.inner.level.load(Ordering::SeqCst);
+        // Light smoothing keeps the meter readable without hiding speech.
+        let smoothed = if level > previous {
+            (previous + level * 2) / 3
+        } else {
+            (previous * 3 + level) / 4
+        };
+        self.inner.level.store(smoothed.min(1000), Ordering::SeqCst);
         if let Ok(mut buffer) = self.inner.buffer.lock() {
             for pcm in pcm_frames {
                 buffer.samples.extend(pcm);
             }
-            while buffer.samples.len() > MAX_BUFFER_SAMPLES {
+            // Clock drift correction: keep at most ~140 ms queued.
+            while buffer.samples.len() > SOFT_MAX_SAMPLES {
                 buffer.samples.pop_front();
             }
         }
@@ -510,6 +532,23 @@ fn scale_sample(sample: i16, volume: i32, muted: bool) -> i16 {
         return 0;
     }
     (sample as i32 * volume / 1000) as i16
+}
+
+fn pcm_level(frames: &[Vec<i16>]) -> u32 {
+    let mut sum = 0.0f64;
+    let mut count = 0usize;
+    for pcm in frames {
+        for &sample in pcm {
+            let value = sample as f64 / 32768.0;
+            sum += value * value;
+            count += 1;
+        }
+    }
+    if count == 0 {
+        return 0;
+    }
+    let rms = (sum / count as f64).sqrt();
+    (rms * 4.0 * 1000.0).min(1000.0) as u32
 }
 
 fn now_ms() -> u64 {

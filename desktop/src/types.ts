@@ -2,6 +2,7 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 export type Locale = 'zh' | 'en';
 export type LanguagePref = 'system' | Locale;
 export type ChannelRoute = 'stereo' | 'left' | 'right';
+export type AudioMode = 'speaker' | 'microphone';
 export type Tab = 'devices' | 'settings' | 'about';
 
 export interface Preferences {
@@ -26,6 +27,7 @@ export interface Device {
   supportedFrameMs: number[];
   updatedAtMs: number;
   settingsDeviceId: string;
+  mode: AudioMode;
 }
 
 export interface DeviceStatus {
@@ -33,6 +35,7 @@ export interface DeviceStatus {
   name: string;
   connected: boolean;
   message: string;
+  mode: AudioMode;
   bitrate: number;
   frameMs: number;
   phase: number;
@@ -40,17 +43,29 @@ export interface DeviceStatus {
   micActive: boolean;
   micVolume: number;
   micMuted: boolean;
+  micLevel: number;
 }
 
 export interface MicOutputDevice {
   id: string;
   name: string;
   isDefault: boolean;
+  isVirtual: boolean;
 }
 
 export interface MicOutputSelection {
   id: string | null;
   name: string;
+  auto: boolean;
+  virtualMic: boolean;
+}
+
+export interface VirtualMicStatus {
+  available: boolean;
+  deviceName: string;
+  driverPresent: boolean;
+  driverInstalled: boolean;
+  selectedVirtual: boolean;
 }
 
 export interface Calibration {

@@ -32,9 +32,16 @@ extern "C" {
     fn nx_opus_set_inband_fec(st: *mut OpusEncoder, value: i32) -> c_int;
     fn nx_opus_set_dtx(st: *mut OpusEncoder, value: i32) -> c_int;
     fn nx_opus_set_packet_loss(st: *mut OpusEncoder, value: i32) -> c_int;
+    fn nx_opus_set_signal(st: *mut OpusEncoder, value: i32) -> c_int;
+    fn nx_opus_set_complexity(st: *mut OpusEncoder, value: i32) -> c_int;
+    fn nx_opus_set_vbr(st: *mut OpusEncoder, value: i32) -> c_int;
+    fn nx_opus_set_lsb_depth(st: *mut OpusEncoder, value: i32) -> c_int;
 }
 
 const OPUS_APPLICATION_AUDIO: c_int = 2049;
+const OPUS_SIGNAL_MUSIC: c_int = 3002;
+const OPUS_COMPLEXITY: c_int = 10;
+const OPUS_LSB_DEPTH: c_int = 16;
 const MIN_BITRATE: u32 = 48_000;
 const MAX_BITRATE: u32 = 192_000;
 const BITRATE_STEP: u32 = 16_000;
@@ -72,9 +79,13 @@ impl Encoder {
     fn configure(&self) -> Result<(), String> {
         unsafe {
             let mut rc = nx_opus_set_bitrate(self.ptr, self.bitrate as i32);
+            rc |= nx_opus_set_signal(self.ptr, OPUS_SIGNAL_MUSIC);
+            rc |= nx_opus_set_complexity(self.ptr, OPUS_COMPLEXITY);
+            rc |= nx_opus_set_vbr(self.ptr, 1);
+            rc |= nx_opus_set_lsb_depth(self.ptr, OPUS_LSB_DEPTH);
             rc |= nx_opus_set_inband_fec(self.ptr, 1);
             rc |= nx_opus_set_dtx(self.ptr, 1);
-            rc |= nx_opus_set_packet_loss(self.ptr, 5);
+            rc |= nx_opus_set_packet_loss(self.ptr, 10);
             if rc < 0 {
                 return Err(msgf("err_opus_init", opus_error(rc)));
             }

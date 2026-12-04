@@ -12,6 +12,8 @@ mod opus;
 mod protocol;
 mod protocol_control;
 mod sender;
+mod session;
+mod steam_audio;
 mod types;
 
 use std::sync::Arc;
@@ -61,6 +63,7 @@ pub fn run() {
             commands::list_mic_outputs,
             commands::get_mic_output,
             commands::set_mic_output,
+            commands::get_virtual_mic_status,
             commands::set_mic_volume,
             commands::set_mic_muted,
             commands::get_pending_requests,
