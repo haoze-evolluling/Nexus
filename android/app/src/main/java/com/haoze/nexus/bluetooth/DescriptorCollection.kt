@@ -64,59 +64,73 @@ object DescriptorCollection {
     )
 
     // ---- 鼠标 TLC（Report ID 2）----
+    //
+    // 结构严格对齐微软《Enhanced Wheel Support in Windows》样例：
+    //   - 按键 / X / Y 放在 Usage(Pointer) 的 Physical Collection 内；
+    //   - 垂直滚轮与 Consumer 页的 AC Pan 各自放进独立的 Logical Collection。
+    // Windows 的 HID 解析比 Android 严格得多，把滚轮/平移字段直接混在指针集合里时，
+    // 部分版本会误判字段归属，表现为光标随滑动漂移。报文长度仍为 5 字节
+    // （按键 1 + X 1 + Y 1 + 滚轮 1 + AC Pan 1），与 MouseReport 一一对应。
 
     private val MOUSE_TLC = descriptor(
         0x05, 0x01,                    // Usage Page (Generic Desktop)
         0x09, 0x02,                    // Usage (Mouse)
         0xA1, 0x01,                    // Collection (Application)
-        0x85, 0x02,                    //     Report ID (2)
-        0x09, 0x01,                    //     Usage (Pointer)
-        0xA1, 0x00,                    //     Collection (Physical)
+        0x09, 0x02,                    //     Usage (Mouse)
+        0xA1, 0x02,                    //     Collection (Logical)
+        0x85, 0x02,                    //         Report ID (2)
+        0x09, 0x01,                    //         Usage (Pointer)
+        0xA1, 0x00,                    //         Collection (Physical)
 
         // 左/中/右三键
-        0x05, 0x09,                    //         Usage Page (Button)
-        0x19, 0x01,                    //         Usage Minimum (1)
-        0x29, 0x03,                    //         Usage Maximum (3)
-        0x15, 0x00,                    //         Logical Minimum (0)
-        0x25, 0x01,                    //         Logical Maximum (1)
-        0x75, 0x01,                    //         Report Size (1)
-        0x95, 0x03,                    //         Report Count (3)
-        0x81, 0x02,                    //         Input (Data, Variable, Absolute)
+        0x05, 0x09,                    //             Usage Page (Button)
+        0x19, 0x01,                    //             Usage Minimum (1)
+        0x29, 0x03,                    //             Usage Maximum (3)
+        0x15, 0x00,                    //             Logical Minimum (0)
+        0x25, 0x01,                    //             Logical Maximum (1)
+        0x75, 0x01,                    //             Report Size (1)
+        0x95, 0x03,                    //             Report Count (3)
+        0x81, 0x02,                    //             Input (Data, Variable, Absolute)
 
         // 5 位填充，凑满 1 字节
-        0x75, 0x05,                    //         Report Size (5)
-        0x95, 0x01,                    //         Report Count (1)
-        0x81, 0x01,                    //         Input (Constant)
+        0x75, 0x05,                    //             Report Size (5)
+        0x95, 0x01,                    //             Report Count (1)
+        0x81, 0x01,                    //             Input (Constant)
 
         // X / Y 位移
-        0x05, 0x01,                    //         Usage Page (Generic Desktop)
-        0x09, 0x30,                    //         Usage (X)
-        0x09, 0x31,                    //         Usage (Y)
-        0x15, 0x81,                    //         Logical Minimum (-127)
-        0x25, 0x7F,                    //         Logical Maximum (127)
-        0x75, 0x08,                    //         Report Size (8)
-        0x95, 0x02,                    //         Report Count (2)
-        0x81, 0x06,                    //         Input (Data, Variable, Relative)
+        0x05, 0x01,                    //             Usage Page (Generic Desktop)
+        0x09, 0x30,                    //             Usage (X)
+        0x09, 0x31,                    //             Usage (Y)
+        0x15, 0x81,                    //             Logical Minimum (-127)
+        0x25, 0x7F,                    //             Logical Maximum (127)
+        0x75, 0x08,                    //             Report Size (8)
+        0x95, 0x02,                    //             Report Count (2)
+        0x81, 0x06,                    //             Input (Data, Variable, Relative)
 
-        // 垂直滚轮
-        0x09, 0x38,                    //         Usage (Wheel)
-        0x15, 0x81,                    //         Logical Minimum (-127)
-        0x25, 0x7F,                    //         Logical Maximum (127)
-        0x75, 0x08,                    //         Report Size (8)
-        0x95, 0x01,                    //         Report Count (1)
-        0x81, 0x06,                    //         Input (Data, Variable, Relative)
+        // 垂直滚轮：独立 Logical Collection
+        0xA1, 0x02,                    //             Collection (Logical)
+        0x09, 0x38,                    //                 Usage (Wheel)
+        0x15, 0x81,                    //                 Logical Minimum (-127)
+        0x25, 0x7F,                    //                 Logical Maximum (127)
+        0x75, 0x08,                    //                 Report Size (8)
+        0x95, 0x01,                    //                 Report Count (1)
+        0x81, 0x06,                    //                 Input (Data, Variable, Relative)
+        0xC0,                          //             End Collection (Logical)
 
-        // AC Pan（水平滚动）
-        0x05, 0x0C,                    //         Usage Page (Consumer)
-        0x0A, 0x38, 0x02,              //         Usage (AC Pan)
-        0x15, 0x81,                    //         Logical Minimum (-127)
-        0x25, 0x7F,                    //         Logical Maximum (127)
-        0x75, 0x08,                    //         Report Size (8)
-        0x95, 0x01,                    //         Report Count (1)
-        0x81, 0x06,                    //         Input (Data, Variable, Relative)
+        // AC Pan（水平滚动）：独立 Logical Collection
+        0xA1, 0x02,                    //             Collection (Logical)
+        0x05, 0x0C,                    //                 Usage Page (Consumer)
+        0x0A, 0x38, 0x02,              //                 Usage (AC Pan)
+        0x15, 0x81,                    //                 Logical Minimum (-127)
+        0x25, 0x7F,                    //                 Logical Maximum (127)
+        0x75, 0x08,                    //                 Report Size (8)
+        0x95, 0x01,                    //                 Report Count (1)
+        0x81, 0x06,                    //                 Input (Data, Variable, Relative)
+        0xC0,                          //             End Collection (Logical)
 
-        0xC0,                          //     End Collection (Physical)
-        0xC0                           // End Collection
+        0xC0,                          //         End Collection (Physical)
+        0xC0,                          //     End Collection (Logical)
+        0xC0                           // End Collection (Application)
     )
 
     // ---- 消费者控制 TLC（Report ID 3）----

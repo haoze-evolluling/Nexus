@@ -9,15 +9,33 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import com.haoze.nexus.bluetooth.MouseReport
 import com.haoze.nexus.bluetooth.MouseSender
 import com.haoze.nexus.util.performKeyClick
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
-/** 鼠标报文发送节流间隔，约 120Hz。 */
+/** 滚轮报文发送节流间隔，约 120Hz。 */
 private const val THROTTLE_INTERVAL_MS = 8L
+
+/**
+ * 单个位移报文允许的最大幅度。
+ *
+ * Windows 的指针加速（mouclass.sys）按**单个报文内的位移**查表放大，
+ * 默认阈值只有 6/10：一次塞进几十甚至 127 的位移会被放大 2–4 倍，
+ * 表现就是"手指稍微一动，光标就飞到屏幕角落"。把位移拆成小报文后，
+ * 主机侧加速度接近 1:1；Android 主机则只是把同样总量的位移累加，手感不变。
+ */
+private const val MAX_MOVE_PER_REPORT = 32
+
+/** 一次触摸事件最多补发的位移报文数，避免向蓝牙链路瞬时灌入过多报文。 */
+private const val MAX_REPORTS_PER_EVENT = 3
+
+/** 累积位移的安全上限，防止异常事件造成无限累积。 */
+private const val MAX_PENDING_MOVE = 1024f
 
 /** 单指/三指轻点判定的位移与时长上限。 */
 private const val TAP_MAX_DISTANCE = 20f
@@ -48,8 +66,6 @@ internal fun Modifier.touchpadGestures(
 ): Modifier = pointerInput(enabled, cursorSpeed, naturalScrolling) {
     if (!enabled) return@pointerInput
 
-    var lastX = 0f
-    var lastY = 0f
     var startX = 0f
     var startY = 0f
     var startTime = 0L
@@ -66,6 +82,8 @@ internal fun Modifier.touchpadGestures(
     var threeFingerStartX = 0f
     var threeFingerStartY = 0f
     var lastSendTime = 0L
+    var pendingMoveX = 0f
+    var pendingMoveY = 0f
     var completedNormally = false
     var suppressNextSingleUp = false
 
@@ -97,13 +115,31 @@ internal fun Modifier.touchpadGestures(
         return dragging
     }
 
+    /**
+     * 把累积位移按 [MAX_MOVE_PER_REPORT] 拆成小报文发送，余量留到后续事件继续发送。
+     * 使用逐事件位移 + 亚像素余量，既不会丢移动，也不会产生单包大位移。
+     */
+    fun flushPendingMove() {
+        var reports = 0
+        while (reports < MAX_REPORTS_PER_EVENT) {
+            val moveX = pendingMoveX.roundToInt().coerceIn(-MAX_MOVE_PER_REPORT, MAX_MOVE_PER_REPORT)
+            val moveY = pendingMoveY.roundToInt().coerceIn(-MAX_MOVE_PER_REPORT, MAX_MOVE_PER_REPORT)
+            if (moveX == 0 && moveY == 0) break
+            pendingMoveX -= moveX
+            pendingMoveY -= moveY
+            sendTapDragMove(moveX, moveY)
+            reports++
+        }
+    }
+
     // 对应 MotionEvent.ACTION_DOWN
     fun handleDown(change: PointerInputChange) {
         val now = SystemClock.uptimeMillis()
+        // 新手势开始：丢弃上一次手势尚未发完的余量，避免落点不同造成跳变。
+        pendingMoveX = 0f
+        pendingMoveY = 0f
         // 滚动冷却期内忽略本次触摸：不初始化任何状态。
         if (now - scrollEndTime < SCROLL_COOLDOWN_MS) return
-        lastX = change.position.x
-        lastY = change.position.y
         startX = change.position.x
         startY = change.position.y
         startTime = now
@@ -117,6 +153,9 @@ internal fun Modifier.touchpadGestures(
     fun handlePointerDown(changes: List<PointerInputChange>) {
         // 多指手势优先：取消待触发的单击或已进入的拖拽。
         tapDrag.cancel()
+        // 切换为滚动/三指手势后不再沿用单指移动的余量。
+        pendingMoveX = 0f
+        pendingMoveY = 0f
         when (changes.size) {
             2 -> {
                 isScrollMode = true
@@ -147,9 +186,9 @@ internal fun Modifier.touchpadGestures(
         val pointerCount = changes.size
         val now = SystemClock.uptimeMillis()
 
-        if (now - lastSendTime < THROTTLE_INTERVAL_MS) return
-
         if (isScrollMode && pointerCount >= 2) {
+            // 滚轮报文保持节流，避免主机侧滚动过密。
+            if (now - lastSendTime < THROTTLE_INTERVAL_MS) return
             val currentX = (changes[0].position.x + changes[1].position.x) / 2f
             val currentY = (changes[0].position.y + changes[1].position.y) / 2f
             val dx = currentX - lastTwoFingerX
@@ -165,23 +204,19 @@ internal fun Modifier.touchpadGestures(
                 lastTwoFingerY = currentY
                 lastSendTime = now
             }
-        } else if (!isScrollMode && pointerCount == 1 &&
+        } else if (!isScrollMode && pointerCount == 1 && changes[0].pressed &&
             now - scrollEndTime >= SCROLL_COOLDOWN_MS
         ) {
-            val dx = changes[0].position.x - lastX
-            val dy = changes[0].position.y - lastY
-
-            val sensitivityMultiplier = sensitivity() / 5f
-            val speedMultiplier = cursorSpeed / 5f
-            val moveX = (dx * sensitivityMultiplier * speedMultiplier).toInt().coerceIn(-127, 127)
-            val moveY = (dy * sensitivityMultiplier * speedMultiplier).toInt().coerceIn(-127, 127)
-
-            if (moveX != 0 || moveY != 0) {
-                sendTapDragMove(moveX, moveY)
-                lastX = changes[0].position.x
-                lastY = changes[0].position.y
-                lastSendTime = now
-            }
+            // 只取本次事件自身的位移，不再用"上次发送位置"做差：
+            // 节流/跳帧时做差会把多帧位移合并成一个大报文，正是 Windows
+            // 指针加速把小滑动放大成"光标飞向角落"的根源。
+            val delta = changes[0].positionChange()
+            val factor = (sensitivity() / 5f) * (cursorSpeed / 5f)
+            pendingMoveX = (pendingMoveX + delta.x * factor)
+                .coerceIn(-MAX_PENDING_MOVE, MAX_PENDING_MOVE)
+            pendingMoveY = (pendingMoveY + delta.y * factor)
+                .coerceIn(-MAX_PENDING_MOVE, MAX_PENDING_MOVE)
+            flushPendingMove()
         }
     }
 
@@ -260,6 +295,8 @@ internal fun Modifier.touchpadGestures(
     // 对应 MotionEvent.ACTION_CANCEL
     fun handleCancel() {
         tapDrag.cancel()
+        pendingMoveX = 0f
+        pendingMoveY = 0f
         isScrollMode = false
         isThreeFingerGesture = false
         isTwoFingerGesture = false
