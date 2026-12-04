@@ -41,26 +41,20 @@ class ClockSyncEstimator(
     /** 将发送端流时钟时间映射为本机单调时钟时间；无有效样本时返回 null。 */
     fun mapToLocal(streamNs: Long): Long? {
         synchronized(samples) {
-            pruneLocked()
-            if (samples.isEmpty()) return null
-            val offsets = samples.map { it.offset }.sorted()
-            return streamNs - offsets[offsets.size / 2]
+            return streamNs - (medianOffsetNsLocked() ?: return null)
         }
     }
 
     /** 中位数时钟偏差（毫秒）；无样本时返回 null。 */
     fun medianOffsetMs(): Long? = synchronized(samples) {
-        pruneLocked()
-        if (samples.isEmpty()) return null
-        samples.map { it.offset }.sorted().let { it[it.size / 2] } / 1_000_000
+        medianOffsetNsLocked()?.div(1_000_000)
     }
 
     /** Raw offset includes each device's monotonic-clock origin; expose only convergence residual. */
     fun relativeOffsetMs(): Long? = synchronized(samples) {
-        pruneLocked()
         val reference = referenceOffset ?: return null
-        if (samples.isEmpty()) return null
-        (samples.map { it.offset }.sorted().let { it[it.size / 2] } - reference) / 1_000_000
+        val median = medianOffsetNsLocked() ?: return null
+        (median - reference) / 1_000_000
     }
 
     /** 最近一次往返耗时（毫秒）；无样本时返回 null。 */
@@ -72,6 +66,13 @@ class ClockSyncEstimator(
     fun reset() = synchronized(samples) {
         samples.clear()
         referenceOffset = null
+    }
+
+    /** 调用方必须持有 samples 锁；读取前清理过期样本。 */
+    private fun medianOffsetNsLocked(): Long? {
+        pruneLocked()
+        if (samples.isEmpty()) return null
+        return samples.map { it.offset }.sorted().let { it[it.size / 2] }
     }
 
     private fun pruneLocked() {

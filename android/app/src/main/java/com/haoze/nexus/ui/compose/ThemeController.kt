@@ -5,34 +5,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.haoze.nexus.ui.design.theme.NexusThemeHolder
+import com.haoze.nexus.ui.design.theme.ThemeRepository
 
 object ThemeController {
     private const val PREFS_NAME = "settings_prefs"
-    private const val KEY_THEME_MODE_INDEX = "theme_mode_index"
 
-    var nightModeIndex by mutableIntStateOf(0)
+    var nightModeIndex by mutableIntStateOf(ThemeRepository.MODE_SYSTEM)
         private set
 
     fun init(context: Context) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        nightModeIndex = prefs.getInt(KEY_THEME_MODE_INDEX, 0)
-        NexusThemeHolder.config.forceDarkMode = when (nightModeIndex) {
-            1 -> false
-            2 -> true
-            else -> null
-        }
+        nightModeIndex = prefs.getInt(
+            ThemeRepository.KEY_THEME_MODE_INDEX,
+            ThemeRepository.MODE_SYSTEM
+        )
+        NexusThemeHolder.config.forceDarkMode =
+            ThemeRepository.forceDarkModeForModeIndex(nightModeIndex)
     }
 
     fun setNightModeIndex(context: Context, index: Int) {
         nightModeIndex = index
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putInt(KEY_THEME_MODE_INDEX, index)
+            .putInt(ThemeRepository.KEY_THEME_MODE_INDEX, index)
             .apply()
-        NexusThemeHolder.config.forceDarkMode = when (index) {
-            1 -> false
-            2 -> true
-            else -> null
-        }
+        NexusThemeHolder.config.forceDarkMode = ThemeRepository.forceDarkModeForModeIndex(index)
     }
 }

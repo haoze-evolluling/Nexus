@@ -18,12 +18,9 @@ import com.materialkolor.dynamiccolor.ColorSpec
 class ThemeRepository(private val prefs: ThemePrefs) {
 
     fun loadInto(config: ThemeConfig, cardConfig: CardConfig) {
-        val modeIndex = prefs.getInt(KEY_THEME_MODE_INDEX, MODE_SYSTEM)
-        config.forceDarkMode = when (modeIndex) {
-            MODE_LIGHT -> false
-            MODE_DARK -> true
-            else -> null
-        }
+        config.forceDarkMode = forceDarkModeForModeIndex(
+            prefs.getInt(KEY_THEME_MODE_INDEX, MODE_SYSTEM)
+        )
 
         val style = ThemeColorStyle.fromStorageValue(
             prefs.getString(KEY_THEME_COLOR_STYLE, null)
@@ -70,11 +67,7 @@ class ThemeRepository(private val prefs: ThemePrefs) {
 
     fun applyThemeMode(config: ThemeConfig, index: Int) {
         prefs.putInt(KEY_THEME_MODE_INDEX, index)
-        config.forceDarkMode = when (index) {
-            MODE_LIGHT -> false
-            MODE_DARK -> true
-            else -> null
-        }
+        config.forceDarkMode = forceDarkModeForModeIndex(index)
     }
 
     fun applyColorStyle(config: ThemeConfig, style: ThemeColorStyle) {
@@ -180,5 +173,11 @@ class ThemeRepository(private val prefs: ThemePrefs) {
         const val MODE_SYSTEM = 0
         const val MODE_LIGHT = 1
         const val MODE_DARK = 2
+
+        internal fun forceDarkModeForModeIndex(index: Int): Boolean? = when (index) {
+            MODE_LIGHT -> false
+            MODE_DARK -> true
+            else -> null
+        }
     }
 }
