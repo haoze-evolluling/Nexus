@@ -1,5 +1,9 @@
 package com.haoze.nexus.ui.audio
 
+import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -37,7 +41,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.haoze.nexus.R
+import com.haoze.nexus.audio.AudioMicUplinkManager
+import com.haoze.nexus.audio.AudioPermissions
+import com.haoze.nexus.audio.AudioReceiverService
 import com.haoze.nexus.audio.CalibrationPhase
 import com.haoze.nexus.audio.ConnectionBus
 import com.haoze.nexus.audio.ConnectionState
@@ -60,7 +68,6 @@ fun AudioReceiverScreen(
     onRequestLocalNetwork: () -> Unit = {},
     onConnect: (PcDevice) -> Unit,
     onDisconnect: (PcDevice) -> Unit,
-    onMicToggle: (Boolean) -> Unit = {},
     onBack: () -> Unit,
     showBackIcon: Boolean = true,
     contentBottomPadding: androidx.compose.ui.unit.Dp = 0.dp
@@ -75,6 +82,27 @@ fun AudioReceiverScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
+    val context = LocalContext.current
+
+    // 麦克风开关的权限申请与前台服务动作放在页面内部，避免不同宿主
+    // （主壳层 / 独立 Activity）漏接回调导致开关点了没有反应。
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            sendMicAction(context, true)
+        } else {
+            MicUplinkBus.errorRes.value = R.string.mic_uplink_permission_denied
+        }
+    }
+    val onMicToggle: (Boolean) -> Unit = { enabled ->
+        MicUplinkBus.errorRes.value = null
+        when {
+            !enabled -> sendMicAction(context, false)
+            AudioPermissions.hasRecordAudioPermission(context) -> sendMicAction(context, true)
+            else -> micPermissionLauncher.launch(AudioPermissions.PERMISSION_RECORD_AUDIO)
+        }
+    }
 
     LaunchedEffect(Unit) {
         ConnectionBus.messages.collect { msg ->
@@ -179,4 +207,16 @@ fun AudioReceiverScreen(
             },
         )
     }
+}
+
+private fun sendMicAction(context: Context, enabled: Boolean) {
+    val action = if (enabled) {
+        AudioMicUplinkManager.ACTION_MIC_ON
+    } else {
+        AudioMicUplinkManager.ACTION_MIC_OFF
+    }
+    ContextCompat.startForegroundService(
+        context,
+        Intent(context, AudioReceiverService::class.java).setAction(action)
+    )
 }

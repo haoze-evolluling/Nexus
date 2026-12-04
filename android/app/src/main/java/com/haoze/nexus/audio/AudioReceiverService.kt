@@ -87,7 +87,21 @@ class AudioReceiverService : Service() {
         // Publish the media session-backed notification before doing network
         // work so Android treats this as an active lock-screen playback
         // service from the moment it is started.
-        updateForegroundTypes(micAction == true)
+        //
+        // 普通启动（无 action）必须沿用当前麦克风状态，不能把 microphone
+        // 类型降级：Android 14+ 会在录音期间收回 while-in-use 权限，导致
+        // 采集被杀、会话随之断开。
+        val keepMic = when (micAction) {
+            true -> AudioPermissions.hasRecordAudioPermission(this)
+            false -> false
+            null -> micManager.isActive()
+        }
+        runCatching { updateForegroundTypes(keepMic) }
+            .onFailure {
+                Log.e(TAG, "failed to update foreground types (mic=$keepMic)", it)
+                // 麦克风类型被系统拒绝时至少保持媒体播放类型，避免服务被回收。
+                runCatching { updateForegroundTypes(false) }
+            }
         if (micAction != null) {
             if (micAction) micManager.start() else micManager.stop()
         }
@@ -112,8 +126,9 @@ class AudioReceiverService : Service() {
      */
     @SuppressLint("InlinedApi")
     private fun updateForegroundTypes(micActive: Boolean) {
+        val allowMic = micActive && AudioPermissions.hasRecordAudioPermission(this)
         val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or
-            if (micActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (allowMic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
             } else {
                 0

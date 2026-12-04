@@ -14,14 +14,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.haoze.nexus.R
 import com.haoze.nexus.audio.ActivePc
-import com.haoze.nexus.audio.AudioMicUplinkManager
 import com.haoze.nexus.audio.AudioPermissions
 import com.haoze.nexus.audio.AudioReceiverService
 import com.haoze.nexus.audio.ConnectionBus
 import com.haoze.nexus.audio.ConnectionEvent
 import com.haoze.nexus.audio.DeviceIdentity
 import com.haoze.nexus.audio.LocaleManager
-import com.haoze.nexus.audio.MicUplinkBus
 import com.haoze.nexus.audio.PcConnector
 import com.haoze.nexus.audio.PcDevice
 import com.haoze.nexus.audio.PcDiscovery
@@ -42,16 +40,6 @@ class AudioReceiverActivity : com.haoze.nexus.AppLocalizedActivity() {
             discovery.start()
         } else {
             Toast.makeText(this, R.string.toast_local_network_denied, Toast.LENGTH_SHORT).show()
-        }
-    }
-    private val recordAudioLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            sendMicAction(true)
-        } else {
-            MicUplinkBus.errorRes.value = R.string.mic_uplink_permission_denied
-            Toast.makeText(this, R.string.mic_uplink_permission_denied, Toast.LENGTH_SHORT).show()
         }
     }
     private val discovery by lazy { PcDiscovery(this) }
@@ -80,7 +68,6 @@ class AudioReceiverActivity : com.haoze.nexus.AppLocalizedActivity() {
                     onRequestLocalNetwork = ::requestLocalNetwork,
                     onConnect = ::connectToPc,
                     onDisconnect = ::disconnectFromPc,
-                    onMicToggle = ::toggleMic,
                     onBack = { finish() }
                 )
             }
@@ -142,28 +129,5 @@ class AudioReceiverActivity : com.haoze.nexus.AppLocalizedActivity() {
         if (selfId.isEmpty()) return
         ConnectionBus.transition(pc.deviceId, ConnectionEvent.LOCAL_DISCONNECT)
         ConnectionBus.localDisconnects.add(pc.deviceId)
-    }
-
-    private fun toggleMic(enabled: Boolean) {
-        MicUplinkBus.errorRes.value = null
-        if (!enabled) {
-            sendMicAction(false)
-        } else if (AudioPermissions.hasRecordAudioPermission(this)) {
-            sendMicAction(true)
-        } else {
-            recordAudioLauncher.launch(AudioPermissions.PERMISSION_RECORD_AUDIO)
-        }
-    }
-
-    private fun sendMicAction(enabled: Boolean) {
-        val action = if (enabled) {
-            AudioMicUplinkManager.ACTION_MIC_ON
-        } else {
-            AudioMicUplinkManager.ACTION_MIC_OFF
-        }
-        ContextCompat.startForegroundService(
-            this,
-            Intent(this, AudioReceiverService::class.java).setAction(action)
-        )
     }
 }
