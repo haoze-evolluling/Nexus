@@ -16,11 +16,7 @@ class MouseSender(
      * Send a mouse report using a local report instance (thread-safe).
      */
     private fun sendReportLocal(report: MouseReport) {
-        sink.send(
-            reportId = MouseReport.ID,
-            payload = report.bytes.copyOfRange(1, report.bytes.size),
-            label = HidReportLabels.MOUSE,
-        )
+        sink.sendReport(MouseReport.ID, HidReportLabels.MOUSE, report.bytes)
     }
 
     /**

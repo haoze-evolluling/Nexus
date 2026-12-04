@@ -32,32 +32,40 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haoze.nexus.R
 
+/**
+ * 共享的圆形 3D 键帽：凹槽、按下位移/缩放与立体描边。
+ * 中心键与 Logo 键仅尺寸和键面内容不同。
+ */
 @Composable
-internal fun GamepadCenterButton(
+private fun GamepadCircularButton(
+    wellSize: Dp,
+    capSize: Dp,
+    unpressedEdgeOffset: Dp,
     button: ButtonDef,
     onPress: (Int) -> Unit,
-    onRelease: (Int) -> Unit
+    onRelease: (Int) -> Unit,
+    animationLabel: String,
+    content: @Composable () -> Unit,
 ) {
     var isPressed by remember { mutableStateOf(false) }
     val skin = LocalGamepadSkin.current
     val pressOffsetY by animateDpAsState(
         targetValue = if (isPressed) 0.6.dp else 0.dp,
         animationSpec = tween(durationMillis = 65, easing = LinearEasing),
-        label = "centerBtnPress"
+        label = "${animationLabel}Press"
     )
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 0.985f else 1.0f,
         animationSpec = tween(durationMillis = 65, easing = LinearEasing),
-        label = "centerBtnScale"
+        label = "${animationLabel}Scale"
     )
 
-    // Well size 32.dp, cap size 29.dp (1.5.dp gap)
     Box(
-        modifier = Modifier
-            .size(32.dp),
+        modifier = Modifier.size(wellSize),
         contentAlignment = Alignment.Center
     ) {
         // Button well
@@ -69,10 +77,10 @@ internal fun GamepadCenterButton(
                 .border(0.8.dp, skin.shadow.copy(alpha = 0.25f), CircleShape)
         )
 
-        // Button Cap (Flat Disk)
+        // Button cap (flat disk)
         Box(
             modifier = Modifier
-                .size(29.dp)
+                .size(capSize)
                 .offset(y = pressOffsetY)
                 .graphicsLayer {
                     scaleX = pressScale
@@ -91,7 +99,7 @@ internal fun GamepadCenterButton(
                 val r = size.width / 2f
 
                 val maxOffset = 0.6.dp.toPx()
-                val edgeOffset = if (isPressed) 0.3f.dp.toPx() else 1.5f.dp.toPx()
+                val edgeOffset = if (isPressed) 0.3f.dp.toPx() else unpressedEdgeOffset.toPx()
                 val faceOffset = if (isPressed) 0f else maxOffset
 
                 // Calculate radii to fit perfectly within the clip boundaries
@@ -130,49 +138,69 @@ internal fun GamepadCenterButton(
                 )
             }
 
-            // Offset the icon content to match the 3D displacement
+            // Offset the content to match the 3D displacement
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .offset(y = if (isPressed) 0.dp else (-0.6).dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (button.label == "VIEW" || button.label == "CREATE") {
-                    Canvas(modifier = Modifier.size(11.dp)) {
-                        val w = size.width
-                        val h = size.height
-                        val strokeW = 1.5.dp.toPx()
+                content()
+            }
+        }
+    }
+}
 
-                        // Back window
-                        drawRect(
-                            color = skin.highlight.copy(alpha = 0.75f),
-                            topLeft = Offset(w * 0.25f, 0f),
-                            size = Size(w * 0.75f, h * 0.75f),
-                            style = Stroke(strokeW)
-                        )
-                        // Front window
-                        drawRect(
-                            color = skin.highlight.copy(alpha = 0.75f),
-                            topLeft = Offset(0f, h * 0.25f),
-                            size = Size(w * 0.75f, h * 0.75f),
-                            style = Stroke(strokeW)
-                        )
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier.size(10.dp),
-                        verticalArrangement = Arrangement.SpaceBetween,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        repeat(3) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(1.6.dp)
-                                    .background(skin.highlight.copy(alpha = 0.75f))
-                            )
-                        }
-                    }
+@Composable
+internal fun GamepadCenterButton(
+    button: ButtonDef,
+    onPress: (Int) -> Unit,
+    onRelease: (Int) -> Unit
+) {
+    GamepadCircularButton(
+        wellSize = 32.dp,
+        capSize = 29.dp,
+        unpressedEdgeOffset = 1.5.dp,
+        button = button,
+        onPress = onPress,
+        onRelease = onRelease,
+        animationLabel = "centerBtn"
+    ) {
+        val skin = LocalGamepadSkin.current
+        if (button.label == "VIEW" || button.label == "CREATE") {
+            Canvas(modifier = Modifier.size(11.dp)) {
+                val w = size.width
+                val h = size.height
+                val strokeW = 1.5.dp.toPx()
+
+                // Back window
+                drawRect(
+                    color = skin.highlight.copy(alpha = 0.75f),
+                    topLeft = Offset(w * 0.25f, 0f),
+                    size = Size(w * 0.75f, h * 0.75f),
+                    style = Stroke(strokeW)
+                )
+                // Front window
+                drawRect(
+                    color = skin.highlight.copy(alpha = 0.75f),
+                    topLeft = Offset(0f, h * 0.25f),
+                    size = Size(w * 0.75f, h * 0.75f),
+                    style = Stroke(strokeW)
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.size(10.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                repeat(3) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.6.dp)
+                            .background(skin.highlight.copy(alpha = 0.75f))
+                    )
                 }
             }
         }
@@ -180,227 +208,25 @@ internal fun GamepadCenterButton(
 }
 
 @Composable
-internal fun XboxLogoGuideButton(
+internal fun GamepadLogoButton(
     button: ButtonDef,
     onPress: (Int) -> Unit,
     onRelease: (Int) -> Unit
 ) {
-    var isPressed by remember { mutableStateOf(false) }
-    val skin = LocalGamepadSkin.current
-    val pressOffsetY by animateDpAsState(
-        targetValue = if (isPressed) 0.6.dp else 0.dp,
-        animationSpec = tween(durationMillis = 65, easing = LinearEasing),
-        label = "xboxLogoPress"
-    )
-    val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.985f else 1.0f,
-        animationSpec = tween(durationMillis = 65, easing = LinearEasing),
-        label = "xboxLogoScale"
-    )
-
-    // Well size 50.dp, cap size 47.dp (1.5.dp gap)
-    Box(
-        modifier = Modifier
-            .size(50.dp),
-        contentAlignment = Alignment.Center
+    GamepadCircularButton(
+        wellSize = 50.dp,
+        capSize = 47.dp,
+        unpressedEdgeOffset = 1.8.dp,
+        button = button,
+        onPress = onPress,
+        onRelease = onRelease,
+        animationLabel = "logoBtn"
     ) {
-        // 1. Button well
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(skin.well)
-                .border(0.8.dp, skin.shadow.copy(alpha = 0.25f), CircleShape)
+        Icon(
+            painter = painterResource(id = R.drawable.ic_launcher_foreground),
+            contentDescription = "Logo",
+            tint = LocalGamepadSkin.current.highlight.copy(alpha = 0.85f),
+            modifier = Modifier.size(32.dp)
         )
-
-        // 2. Button Cap (Flat Disk)
-        Box(
-            modifier = Modifier
-                .size(47.dp)
-                .offset(y = pressOffsetY)
-                .graphicsLayer {
-                    scaleX = pressScale
-                    scaleY = pressScale
-                }
-                .clip(CircleShape)
-                .gamepadButtonTouch(
-                    onPress = { onPress(button.mappingId) },
-                    onRelease = { onRelease(button.mappingId) },
-                    onPressedStateChange = { isPressed = it }
-                )
-        ) {
-            val baseColor = skin.face
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val r = size.width / 2f
-
-                val maxOffset = 0.6.dp.toPx()
-                val edgeOffset = if (isPressed) 0.3f.dp.toPx() else 1.8f.dp.toPx()
-                val faceOffset = if (isPressed) 0f else maxOffset
-
-                // Calculate radii to fit perfectly within the clip boundaries
-                val edgeR = r - edgeOffset / 2f - 0.5.dp.toPx()
-                val faceR = r - maxOffset - 0.5.dp.toPx()
-
-                // 3D side edge
-                drawCircle(
-                    color = skin.edge,
-                    radius = edgeR,
-                    center = Offset(r, r + edgeOffset / 2f)
-                )
-
-                // Top face
-                val faceColor = if (isPressed) skin.facePressed else baseColor
-                drawCircle(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(faceColor.gpLighter(0.08f), faceColor.gpDarker(0.12f))
-                    ),
-                    radius = faceR,
-                    center = Offset(r, r - faceOffset)
-                )
-
-                // Bevel highlight border (vertical gradient brush for better shading)
-                drawCircle(
-                    brush = Brush.verticalGradient(
-                        colors = if (isPressed) {
-                            listOf(skin.highlight.copy(alpha = 0.05f), Color.Transparent)
-                        } else {
-                            listOf(skin.highlight.copy(alpha = 0.15f), Color.Transparent)
-                        }
-                    ),
-                    radius = faceR - 0.5.dp.toPx(),
-                    center = Offset(r, r - faceOffset),
-                    style = Stroke(width = 0.8.dp.toPx())
-                )
-            }
-            
-            // Developer logo overlay centered on top face
-            val faceOffset = if (isPressed) 0.dp else 0.6.dp
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .offset(y = -faceOffset),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                    contentDescription = "Logo",
-                    tint = skin.highlight.copy(alpha = 0.85f),
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun PlayStationLogoButton(
-    button: ButtonDef,
-    onPress: (Int) -> Unit,
-    onRelease: (Int) -> Unit
-) {
-    var isPressed by remember { mutableStateOf(false) }
-    val skin = LocalGamepadSkin.current
-    val pressOffsetY by animateDpAsState(
-        targetValue = if (isPressed) 0.6.dp else 0.dp,
-        animationSpec = tween(durationMillis = 65, easing = LinearEasing),
-        label = "psLogoPress"
-    )
-    val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.985f else 1.0f,
-        animationSpec = tween(durationMillis = 65, easing = LinearEasing),
-        label = "psLogoScale"
-    )
-
-    // Well size 50.dp, cap size 47.dp (1.5.dp gap)
-    Box(
-        modifier = Modifier
-            .size(50.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        // Button well
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(skin.well)
-                .border(0.8.dp, skin.shadow.copy(alpha = 0.25f), CircleShape)
-        )
-
-        // Button Cap (Flat Disk)
-        Box(
-            modifier = Modifier
-                .size(47.dp)
-                .offset(y = pressOffsetY)
-                .graphicsLayer {
-                    scaleX = pressScale
-                    scaleY = pressScale
-                }
-                .clip(CircleShape)
-                .gamepadButtonTouch(
-                    onPress = { onPress(button.mappingId) },
-                    onRelease = { onRelease(button.mappingId) },
-                    onPressedStateChange = { isPressed = it }
-                )
-        ) {
-            val baseColor = skin.face
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val r = size.width / 2f
-
-                val maxOffset = 0.6.dp.toPx()
-                val edgeOffset = if (isPressed) 0.3f.dp.toPx() else 1.8f.dp.toPx()
-                val faceOffset = if (isPressed) 0f else maxOffset
-
-                // Calculate radii to fit perfectly within the clip boundaries
-                val edgeR = r - edgeOffset / 2f - 0.5.dp.toPx()
-                val faceR = r - maxOffset - 0.5.dp.toPx()
-
-                // 3D side edge
-                drawCircle(
-                    color = skin.edge,
-                    radius = edgeR,
-                    center = Offset(r, r + edgeOffset / 2f)
-                )
-
-                // Top face
-                val faceColor = if (isPressed) skin.facePressed else baseColor
-                drawCircle(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(faceColor.gpLighter(0.08f), faceColor.gpDarker(0.12f))
-                    ),
-                    radius = faceR,
-                    center = Offset(r, r - faceOffset)
-                )
-                
-                // Bevel highlight (vertical gradient brush for better shading)
-                drawCircle(
-                    brush = Brush.verticalGradient(
-                        colors = if (isPressed) {
-                            listOf(skin.highlight.copy(alpha = 0.05f), Color.Transparent)
-                        } else {
-                            listOf(skin.highlight.copy(alpha = 0.15f), Color.Transparent)
-                        }
-                    ),
-                    radius = faceR - 0.5.dp.toPx(),
-                    center = Offset(r, r - faceOffset),
-                    style = Stroke(width = 0.8.dp.toPx())
-                )
-            }
-            
-            // Developer logo overlay centered on top face
-            val faceOffset = if (isPressed) 0.dp else 0.6.dp
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .offset(y = -faceOffset),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                    contentDescription = "Logo",
-                    tint = skin.highlight.copy(alpha = 0.85f),
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
     }
 }

@@ -2,9 +2,6 @@
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.haoze.nexus.ui.design.theme.NexusTheme
 import com.haoze.nexus.ui.touchpad.TouchpadScreen
 
@@ -14,14 +11,8 @@ import com.haoze.nexus.ui.touchpad.TouchpadScreen
  */
 class TouchpadActivity : InputActivity() {
 
-    private var isConnectedState by mutableStateOf(false)
-    private var connectedDeviceNameState by mutableStateOf<String?>(null)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        bluetoothViewModel.connectionState.observe(this) { isConnectedState = it }
-        bluetoothViewModel.connectedDeviceName.observe(this) { connectedDeviceNameState = it }
 
         setContent {
             NexusTheme {

@@ -210,7 +210,7 @@ internal fun GamepadXboxLayout(
 
             Spacer(Modifier.height(12.dp))
 
-            // Large Xbox Guide button
+            // Large Guide button
             EditableComponentWrapper(
                 isEditMode = isEditMode,
                 offsetX = layout.guideOffsetX,
@@ -227,7 +227,7 @@ internal fun GamepadXboxLayout(
                     layout.saveLayoutPref("${config.id}_guide_scale", s)
                 }
             ) {
-                XboxLogoGuideButton(config.guideButton, pressButton, releaseButton)
+                GamepadLogoButton(config.guideButton, pressButton, releaseButton)
             }
 
             Spacer(Modifier.height(12.dp))

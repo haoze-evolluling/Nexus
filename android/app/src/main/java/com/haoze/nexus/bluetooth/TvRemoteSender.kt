@@ -83,11 +83,7 @@ class TvRemoteSender(
     }
 
     private fun sendConsumerReport(report: ConsumerReport) {
-        sink.send(
-            reportId = ConsumerReport.ID,
-            payload = report.bytes.copyOfRange(1, report.bytes.size),
-            label = HidReportLabels.CONSUMER,
-        )
+        sink.sendReport(ConsumerReport.ID, HidReportLabels.CONSUMER, report.bytes)
     }
 
     companion object {

@@ -15,6 +15,14 @@ interface HidReportSink {
     fun send(reportId: Int, payload: ByteArray, label: String)
 }
 
+/**
+ * 发送含 Report ID 首字节的完整 HID 报文。
+ * Android 的 sendReport 会自行前置 Report ID，这里统一剥掉第 0 字节。
+ */
+internal fun HidReportSink.sendReport(reportId: Int, label: String, report: ByteArray) {
+    send(reportId, report.copyOfRange(1, report.size), label)
+}
+
 internal fun interface HidReportEmitter {
     fun emit(hid: BluetoothHidDevice, host: BluetoothDevice, reportId: Int, payload: ByteArray): Boolean
 }

@@ -67,85 +67,75 @@ fun SponsorSettingsPage(
     bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-
-    NexusPageScaffold(
+    SettingsSubScaffold(
         title = stringResource(R.string.home_sponsor_title),
         onBack = onBack,
         bottomPadding = bottomPadding,
-        scrollBehavior = scrollBehavior
-    ) { padding ->
-        LazyColumn(
-            modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + 16.dp
-            )
-        ) {
-            item {
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                    Text(
-                        text = stringResource(R.string.sponsor_card_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.sponsor_card_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        PaymentQrCode(
-                            drawableRes = R.drawable.alipay_code,
-                            label = stringResource(R.string.sponsor_alipay),
-                            modifier = Modifier.weight(1f)
-                        )
-                        PaymentQrCode(
-                            drawableRes = R.drawable.wechatpay_code,
-                            label = stringResource(R.string.sponsor_wechat),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.sponsor_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            item {
-                SegmentedColumn(title = stringResource(R.string.sponsor_group_help)) {
-                    item { SupportNoteRow(stringResource(R.string.sponsor_help_item1)) }
-                    item { SupportNoteRow(stringResource(R.string.sponsor_help_item2)) }
-                    item { SupportNoteRow(stringResource(R.string.sponsor_help_item3)) }
-                }
-            }
-
-            item {
-                SegmentedColumn(title = stringResource(R.string.sponsor_group_other_help)) {
-                    item { SupportNoteRow(stringResource(R.string.sponsor_other_item1)) }
-                    item { SupportNoteRow(stringResource(R.string.sponsor_other_item2)) }
-                    item { SupportNoteRow(stringResource(R.string.sponsor_other_item3)) }
-                    item { SupportNoteRow(stringResource(R.string.sponsor_other_item4)) }
-                }
-            }
-
-            item {
+        modifier = modifier
+    ) {
+        item {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
                 Text(
-                    text = stringResource(R.string.sponsor_footer_thanks),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp)
+                    text = stringResource(R.string.sponsor_card_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.sponsor_card_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    PaymentQrCode(
+                        drawableRes = R.drawable.alipay_code,
+                        label = stringResource(R.string.sponsor_alipay),
+                        modifier = Modifier.weight(1f)
+                    )
+                    PaymentQrCode(
+                        drawableRes = R.drawable.wechatpay_code,
+                        label = stringResource(R.string.sponsor_wechat),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.sponsor_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+
+        item {
+            SegmentedColumn(title = stringResource(R.string.sponsor_group_help)) {
+                item { SupportNoteRow(stringResource(R.string.sponsor_help_item1)) }
+                item { SupportNoteRow(stringResource(R.string.sponsor_help_item2)) }
+                item { SupportNoteRow(stringResource(R.string.sponsor_help_item3)) }
+            }
+        }
+
+        item {
+            SegmentedColumn(title = stringResource(R.string.sponsor_group_other_help)) {
+                item { SupportNoteRow(stringResource(R.string.sponsor_other_item1)) }
+                item { SupportNoteRow(stringResource(R.string.sponsor_other_item2)) }
+                item { SupportNoteRow(stringResource(R.string.sponsor_other_item3)) }
+                item { SupportNoteRow(stringResource(R.string.sponsor_other_item4)) }
+            }
+        }
+
+        item {
+            Text(
+                text = stringResource(R.string.sponsor_footer_thanks),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp)
+            )
         }
     }
 }

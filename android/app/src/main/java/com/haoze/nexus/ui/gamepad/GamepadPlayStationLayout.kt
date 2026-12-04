@@ -210,7 +210,7 @@ internal fun GamepadPlayStationLayout(
 
             Spacer(Modifier.height(14.dp))
 
-            // PlayStation Guide button
+            // Guide button
             EditableComponentWrapper(
                 isEditMode = isEditMode,
                 offsetX = layout.guideOffsetX,
@@ -227,7 +227,7 @@ internal fun GamepadPlayStationLayout(
                     layout.saveLayoutPref("${config.id}_guide_scale", s)
                 }
             ) {
-                PlayStationLogoButton(config.guideButton, pressButton, releaseButton)
+                GamepadLogoButton(config.guideButton, pressButton, releaseButton)
             }
 
             Spacer(Modifier.height(12.dp))

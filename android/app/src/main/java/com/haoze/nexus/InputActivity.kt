@@ -7,9 +7,11 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.haoze.nexus.bluetooth.BluetoothViewModel
 
 /**
@@ -19,6 +21,12 @@ import com.haoze.nexus.bluetooth.BluetoothViewModel
 abstract class InputActivity : AppLocalizedActivity() {
 
     protected val bluetoothViewModel: BluetoothViewModel by viewModels()
+
+    /** 连接状态供各输入页的 Compose 界面共享。 */
+    protected var isConnectedState by mutableStateOf(false)
+        private set
+    protected var connectedDeviceNameState by mutableStateOf<String?>(null)
+        private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +39,8 @@ abstract class InputActivity : AppLocalizedActivity() {
         }
 
         bluetoothViewModel.startAndBindService()
+        bluetoothViewModel.connectionState.observe(this) { isConnectedState = it }
+        bluetoothViewModel.connectedDeviceName.observe(this) { connectedDeviceNameState = it }
         bluetoothViewModel.connectionFailure.observe(this) { message ->
             if (message != null) {
                 Toast.makeText(
@@ -57,6 +67,17 @@ abstract class InputActivity : AppLocalizedActivity() {
         if (javaClass == target) return
         startActivity(Intent(this, target))
         finish()
+    }
+
+    // 未连接时同样保持键音与按键反馈，发送端会自行忽略。
+    protected fun sendKeyToHost(keyCode: Int, isPress: Boolean) {
+        bluetoothViewModel.getKeyboardSenderDirect()?.sendKey(keyCode, isPress)
+    }
+
+    protected fun reconnectLastDevice() {
+        bluetoothViewModel.getLastConnectedDeviceAddress()?.let { address ->
+            Thread { bluetoothViewModel.connectToDevice(address) }.start()
+        }
     }
 
     protected fun hideSystemBars() {

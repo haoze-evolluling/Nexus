@@ -52,14 +52,15 @@ class HidSenderHolder(
 
     fun clear() {
         dispatcher.detach()
-        keyboardSender = null
-        mouseSender = null
-        tvRemoteSender = null
-        gamepadSender = null
+        clearSenders()
     }
 
     fun shutdown() {
         dispatcher.shutdown()
+        clearSenders()
+    }
+
+    private fun clearSenders() {
         keyboardSender = null
         mouseSender = null
         tvRemoteSender = null

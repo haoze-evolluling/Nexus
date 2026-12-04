@@ -38,23 +38,14 @@ class GamepadSender(
             mode = mode,
         )
 
-        // Android 的 sendReport 会自行前置 Report ID，这里必须把第 0 字节剥掉
-        sink.send(
-            reportId = GamepadReport.ID,
-            payload = report.bytes.copyOfRange(1, report.bytes.size),
-            label = HidReportLabels.GAMEPAD,
-        )
+        sink.sendReport(GamepadReport.ID, HidReportLabels.GAMEPAD, report.bytes)
     }
 
     /** 页面离开时回中并松开所有按键，避免主机侧摇杆保持最后一个方向。 */
     fun releaseAll() {
         val report = GamepadReport()
         report.reset()
-        sink.send(
-            reportId = GamepadReport.ID,
-            payload = report.bytes.copyOfRange(1, report.bytes.size),
-            label = HidReportLabels.GAMEPAD,
-        )
+        sink.sendReport(GamepadReport.ID, HidReportLabels.GAMEPAD, report.bytes)
     }
 
 }

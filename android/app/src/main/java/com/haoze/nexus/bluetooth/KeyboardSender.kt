@@ -11,22 +11,14 @@ class KeyboardSender(
         val report = KeyboardReport()
         report.bytes[1] = modifier
         report.key1 = keyCode
-        sink.send(
-            reportId = KeyboardReport.ID,
-            payload = report.bytes.copyOfRange(1, report.bytes.size),
-            label = HidReportLabels.KEYBOARD,
-        )
+        sink.sendReport(KeyboardReport.ID, HidReportLabels.KEYBOARD, report.bytes)
     }
 
     private fun sendHeldKeysReport() {
         val report = KeyboardReport()
         report.bytes[1] = activeModifiers.toByte()
         activeKeys.copyInto(report.bytes, 3)
-        sink.send(
-            reportId = KeyboardReport.ID,
-            payload = report.bytes.copyOfRange(1, report.bytes.size),
-            label = HidReportLabels.KEYBOARD,
-        )
+        sink.sendReport(KeyboardReport.ID, HidReportLabels.KEYBOARD, report.bytes)
     }
 
     /**
