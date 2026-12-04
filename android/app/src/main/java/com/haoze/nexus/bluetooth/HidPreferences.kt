@@ -3,6 +3,7 @@ package com.haoze.nexus.bluetooth
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
+import androidx.core.content.edit
 
 /**
  * Encapsulates SharedPreferences access for Bluetooth HID state and settings.
@@ -33,10 +34,10 @@ class HidPreferences(context: Context) {
     fun getLastDeviceName(): String? = prefs.getString(KEY_LAST_DEVICE_NAME, null)
 
     fun saveLastConnectedDevice(address: String, name: String?) {
-        prefs.edit()
-            .putString(KEY_LAST_DEVICE_ADDRESS, address)
-            .putString(KEY_LAST_DEVICE_NAME, name)
-            .apply()
+        prefs.edit {
+            putString(KEY_LAST_DEVICE_ADDRESS, address)
+            putString(KEY_LAST_DEVICE_NAME, name)
+        }
     }
 
     fun isAutoConnectOnLaunchEnabled(): Boolean =
@@ -52,9 +53,9 @@ class HidPreferences(context: Context) {
         HidProfile.fromStorageKey(settingsPrefs.getString(KEY_HID_PROFILE, null))
 
     fun saveHidProfile(profile: HidProfile) {
-        settingsPrefs.edit()
-            .putString(KEY_HID_PROFILE, profile.storageKey)
-            .apply()
+        settingsPrefs.edit {
+            putString(KEY_HID_PROFILE, profile.storageKey)
+        }
     }
 
     /**
@@ -66,8 +67,8 @@ class HidPreferences(context: Context) {
         prefs.getString(KEY_REGISTERED_FIRMWARE, null) == Build.FINGERPRINT
 
     fun markRegisteredOnCurrentFirmware() {
-        prefs.edit()
-            .putString(KEY_REGISTERED_FIRMWARE, Build.FINGERPRINT)
-            .apply()
+        prefs.edit {
+            putString(KEY_REGISTERED_FIRMWARE, Build.FINGERPRINT)
+        }
     }
 }

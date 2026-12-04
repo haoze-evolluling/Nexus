@@ -2,6 +2,7 @@
 
 import android.content.Context
 import android.util.AtomicFile
+import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -71,7 +72,7 @@ object RecognitionMembersRepository {
                     val json = bytes.toString(Charsets.UTF_8)
                     val configuration = parseConfiguration(json)
                     writeCache(cacheFile(context), json)
-                    preferences.edit().putString(ETAG_KEY, connection.getHeaderField("ETag")).apply()
+                    preferences.edit { putString(ETAG_KEY, connection.getHeaderField("ETag")) }
                     configuration
                 } finally {
                     connection.disconnect()

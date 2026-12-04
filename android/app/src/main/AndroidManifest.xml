@@ -38,15 +38,16 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
-        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Nexus">
+        android:theme="@style/Theme.Nexus"
+        tools:targetApi="33">
 
         <!-- Main activity: launcher entry, keyboard UI -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi"
             android:configChanges="orientation|screenSize|uiMode"
             android:windowLayoutInDisplayCutoutMode="shortEdges"
             android:theme="@style/Theme.Nexus.Splash">
@@ -59,30 +60,35 @@
         <activity
             android:name=".KeyboardActivity"
             android:screenOrientation="landscape"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi"
             android:configChanges="orientation|screenSize|uiMode"
             android:windowLayoutInDisplayCutoutMode="shortEdges" />
 
         <activity
             android:name=".TouchpadActivity"
             android:screenOrientation="landscape"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi"
             android:configChanges="orientation|screenSize|uiMode"
             android:windowLayoutInDisplayCutoutMode="shortEdges" />
 
         <activity
             android:name=".ComboActivity"
             android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi"
             android:configChanges="orientation|screenSize|uiMode"
             android:windowLayoutInDisplayCutoutMode="shortEdges" />
 
         <activity
             android:name=".GamepadActivity"
             android:screenOrientation="landscape"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi"
             android:configChanges="orientation|screenSize|uiMode"
             android:windowLayoutInDisplayCutoutMode="shortEdges" />
 
         <activity
             android:name=".ui.audio.AudioReceiverActivity"
             android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi"
             android:configChanges="orientation|screenSize|uiMode"
             android:windowLayoutInDisplayCutoutMode="shortEdges" />
 

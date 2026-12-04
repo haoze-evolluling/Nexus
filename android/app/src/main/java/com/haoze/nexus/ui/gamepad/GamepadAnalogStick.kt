@@ -84,7 +84,7 @@ internal fun GamepadStickHoldButton(
         Box(
             modifier = Modifier
                 .size(26.dp)
-                .offset(y = pressOffsetY)
+                .offset { IntOffset(0, pressOffsetY.roundToPx()) }
                 .graphicsLayer {
                     scaleX = pressScale
                     scaleY = pressScale

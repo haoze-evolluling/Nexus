@@ -122,6 +122,12 @@ android {
             )
         }
     }
+    // 运行时通过 createConfigurationContext 切换语言，需保证所有语言资源都打进基础包
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 val apkVersionName = android.defaultConfig.versionName ?: "unknown"

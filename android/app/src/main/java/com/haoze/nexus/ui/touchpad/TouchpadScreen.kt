@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
 import com.haoze.nexus.R
 import com.haoze.nexus.bluetooth.MouseSender
 import com.haoze.nexus.ui.component.animation.rememberScreenEntranceTransition
@@ -181,7 +182,7 @@ fun TouchpadScreen(
                     state = sensitivityState,
                     onValueChange = { value ->
                         sensitivity = value.roundToInt().coerceIn(1, 10)
-                        prefs.edit().putInt(KEY_SENSITIVITY, sensitivity).apply()
+                        prefs.edit { putInt(KEY_SENSITIVITY, sensitivity) }
                     },
                     modifier = Modifier.width(160.dp)
                 )

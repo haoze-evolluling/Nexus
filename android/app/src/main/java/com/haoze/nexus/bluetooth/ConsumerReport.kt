@@ -7,7 +7,7 @@
  */
 @JvmInline
 value class ConsumerReport(
-    val bytes: ByteArray = ByteArray(3) { 0 }
+    val bytes: ByteArray = ByteArray(3)
 ) {
 
     init {

@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.haoze.nexus.MainActivity
 import com.haoze.nexus.R
@@ -32,26 +31,24 @@ class HidNotificationManager(private val context: Context) {
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     fun createNotificationChannels() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val serviceChannel = NotificationChannel(
-                NOTIFICATION_CHANNEL_ID,
-                localizedContext.getString(R.string.notification_channel_name),
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = localizedContext.getString(R.string.notification_channel_description)
-            }
-            notificationManager.createNotificationChannel(serviceChannel)
-
-            val connectionChannel = NotificationChannel(
-                CONNECTION_NOTIFICATION_CHANNEL_ID,
-                localizedContext.getString(R.string.notification_connection_channel_name),
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = localizedContext.getString(R.string.notification_connection_channel_desc)
-                setShowBadge(false)
-            }
-            notificationManager.createNotificationChannel(connectionChannel)
+        val serviceChannel = NotificationChannel(
+            NOTIFICATION_CHANNEL_ID,
+            localizedContext.getString(R.string.notification_channel_name),
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = localizedContext.getString(R.string.notification_channel_description)
         }
+        notificationManager.createNotificationChannel(serviceChannel)
+
+        val connectionChannel = NotificationChannel(
+            CONNECTION_NOTIFICATION_CHANNEL_ID,
+            localizedContext.getString(R.string.notification_connection_channel_name),
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = localizedContext.getString(R.string.notification_connection_channel_desc)
+            setShowBadge(false)
+        }
+        notificationManager.createNotificationChannel(connectionChannel)
     }
 
     fun createForegroundNotification(contentText: String): Notification {

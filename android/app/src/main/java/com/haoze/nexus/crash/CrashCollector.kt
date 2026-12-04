@@ -33,6 +33,8 @@ object CrashCollector {
 
     var appStartElapsedRealtime: Long = SystemClock.elapsedRealtime()
 
+    // 崩溃诊断需要真实剩余空间，而非系统可回收后的可分配空间
+    @SuppressLint("UsableSpace")
     fun collectReport(
         context: Context,
         thread: Thread,

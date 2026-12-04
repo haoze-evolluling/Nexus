@@ -1,6 +1,7 @@
 package com.haoze.nexus.ui.design.theme
 
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /** 主题持久化的最小抽象，便于单元测试注入内存实现。 */
 interface ThemePrefs {
@@ -37,22 +38,22 @@ class SharedPrefsThemePrefs(
     override fun contains(key: String): Boolean = prefs.contains(key)
 
     override fun putBoolean(key: String, value: Boolean) {
-        prefs.edit().putBoolean(key, value).apply()
+        prefs.edit { putBoolean(key, value) }
     }
 
     override fun putInt(key: String, value: Int) {
-        prefs.edit().putInt(key, value).apply()
+        prefs.edit { putInt(key, value) }
     }
 
     override fun putFloat(key: String, value: Float) {
-        prefs.edit().putFloat(key, value).apply()
+        prefs.edit { putFloat(key, value) }
     }
 
     override fun putString(key: String, value: String?) {
-        prefs.edit().putString(key, value).apply()
+        prefs.edit { putString(key, value) }
     }
 
     override fun remove(key: String) {
-        prefs.edit().remove(key).apply()
+        prefs.edit { remove(key) }
     }
 }

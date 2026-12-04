@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.haoze.nexus.R
 
@@ -81,7 +82,7 @@ private fun GamepadCircularButton(
         Box(
             modifier = Modifier
                 .size(capSize)
-                .offset(y = pressOffsetY)
+                .offset { IntOffset(0, pressOffsetY.roundToPx()) }
                 .graphicsLayer {
                     scaleX = pressScale
                     scaleY = pressScale
@@ -142,7 +143,7 @@ private fun GamepadCircularButton(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .offset(y = if (isPressed) 0.dp else (-0.6).dp),
+                    .offset { IntOffset(0, if (isPressed) 0 else (-0.6).dp.roundToPx()) },
                 contentAlignment = Alignment.Center
             ) {
                 content()

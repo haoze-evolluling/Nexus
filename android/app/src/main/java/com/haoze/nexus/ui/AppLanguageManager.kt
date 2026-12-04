@@ -2,9 +2,9 @@ package com.haoze.nexus.ui
 
 import android.content.Context
 import android.content.res.Configuration
-import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.StringRes
+import androidx.core.content.edit
 import com.haoze.nexus.R
 import java.util.Locale
 
@@ -34,19 +34,12 @@ object AppLanguageManager {
 
     fun setMode(context: Context, mode: AppLanguageMode) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_LANGUAGE_MODE, mode.storageValue)
-            .apply()
+            .edit { putString(KEY_LANGUAGE_MODE, mode.storageValue) }
     }
 
     fun wrap(context: Context): Context {
         val locale = getMode(context).locale ?: run {
-            val systemLocale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                context.resources.configuration.locales[0]
-            } else {
-                @Suppress("DEPRECATION")
-                context.resources.configuration.locale
-            }
+            val systemLocale = context.resources.configuration.locales[0]
             if (systemLocale != null && systemLocale.language.equals(Locale.CHINESE.language, ignoreCase = true)) {
                 Locale.SIMPLIFIED_CHINESE
             } else {
@@ -54,10 +47,7 @@ object AppLanguageManager {
             }
         }
         val configuration = Configuration(context.resources.configuration)
-        configuration.setLocale(locale)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            configuration.setLocales(LocaleList(locale))
-        }
+        configuration.setLocales(LocaleList(locale))
         return context.createConfigurationContext(configuration)
     }
 }

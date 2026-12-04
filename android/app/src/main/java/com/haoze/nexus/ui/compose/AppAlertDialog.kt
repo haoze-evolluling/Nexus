@@ -10,7 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -32,7 +33,8 @@ fun AppAlertDialog(
     tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
     properties: DialogProperties = DialogProperties()
 ) {
-    val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.8f
+    val density = LocalDensity.current
+    val maxHeight = with(density) { (LocalWindowInfo.current.containerSize.height * 0.8f).toDp() }
     val scrollableText: (@Composable () -> Unit)? = text?.let { content ->
         {
             Box(modifier = Modifier.verticalScroll(rememberScrollState())) {

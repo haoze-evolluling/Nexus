@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
+import androidx.core.content.edit
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -87,11 +88,11 @@ object CrashLogManager {
                 currentCount + 1
             }
 
-            // Use commit() during a crash so the count is persisted synchronously
-            prefs.edit()
-                .putInt(KEY_CONSECUTIVE_CRASH_COUNT, newCount)
-                .putLong(KEY_LAST_CRASH_TIME, now)
-                .commit()
+            // 崩溃路径需要同步落盘，因此仍使用 commit 模式
+            prefs.edit(commit = true) {
+                putInt(KEY_CONSECUTIVE_CRASH_COUNT, newCount)
+                putLong(KEY_LAST_CRASH_TIME, now)
+            }
 
             Log.i(TAG, "Crash occurrence recorded: count=$newCount, hasManuallyExported=$hasExported")
 
@@ -108,9 +109,9 @@ object CrashLogManager {
                     }
                     if (uri != null) {
                         Log.i(TAG, "Auto-saved crash logs to system Download: $fileName")
-                        prefs.edit()
-                            .putBoolean(KEY_PENDING_AUTO_EXPORT_NOTICE, true)
-                            .commit()
+                        prefs.edit(commit = true) {
+                            putBoolean(KEY_PENDING_AUTO_EXPORT_NOTICE, true)
+                        }
                     }
                 }
             }
@@ -125,10 +126,10 @@ object CrashLogManager {
      */
     fun markManuallyExported(context: Context) {
         runCatching {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                .putBoolean(KEY_HAS_MANUALLY_EXPORTED, true)
-                .putInt(KEY_CONSECUTIVE_CRASH_COUNT, 0)
-                .apply()
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
+                putBoolean(KEY_HAS_MANUALLY_EXPORTED, true)
+                putInt(KEY_CONSECUTIVE_CRASH_COUNT, 0)
+            }
         }
     }
 
@@ -139,7 +140,7 @@ object CrashLogManager {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val pending = prefs.getBoolean(KEY_PENDING_AUTO_EXPORT_NOTICE, false)
         if (pending) {
-            prefs.edit().putBoolean(KEY_PENDING_AUTO_EXPORT_NOTICE, false).apply()
+            prefs.edit { putBoolean(KEY_PENDING_AUTO_EXPORT_NOTICE, false) }
         }
         return pending
     }
@@ -307,7 +308,7 @@ object CrashLogManager {
             }
 
             if (maxTimestamp > lastRecordedTime) {
-                prefs.edit().putLong(KEY_LAST_RECORDED_NATIVE_EXIT_TIME, maxTimestamp).apply()
+                prefs.edit { putLong(KEY_LAST_RECORDED_NATIVE_EXIT_TIME, maxTimestamp) }
             }
         }.onFailure { e ->
             Log.w(TAG, "Failed to check historical process exit reasons for native crash", e)
@@ -319,12 +320,12 @@ object CrashLogManager {
      */
     fun clearCrashLogs(context: Context): Boolean {
         runCatching {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                .putInt(KEY_CONSECUTIVE_CRASH_COUNT, 0)
-                .putBoolean(KEY_HAS_MANUALLY_EXPORTED, false)
-                .putBoolean(KEY_PENDING_AUTO_EXPORT_NOTICE, false)
-                .putLong(KEY_LAST_RECORDED_NATIVE_EXIT_TIME, System.currentTimeMillis())
-                .apply()
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
+                putInt(KEY_CONSECUTIVE_CRASH_COUNT, 0)
+                putBoolean(KEY_HAS_MANUALLY_EXPORTED, false)
+                putBoolean(KEY_PENDING_AUTO_EXPORT_NOTICE, false)
+                putLong(KEY_LAST_RECORDED_NATIVE_EXIT_TIME, System.currentTimeMillis())
+            }
         }
         return runCatching {
             val dir = File(context.filesDir, DIR_NAME)

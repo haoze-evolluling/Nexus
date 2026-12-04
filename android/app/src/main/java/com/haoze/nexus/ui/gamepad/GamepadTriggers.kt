@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -76,7 +77,7 @@ internal fun GamepadBumperButton(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(2.dp) // Well padding
-                .offset(y = pressOffsetY)
+                .offset { IntOffset(0, pressOffsetY.roundToPx()) }
                 .graphicsLayer {
                     scaleY = pressScale
                 }
@@ -161,7 +162,7 @@ internal fun GamepadTriggerButton(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(2.dp) // Well padding
-                .offset(y = pressOffsetY)
+                .offset { IntOffset(0, pressOffsetY.roundToPx()) }
                 .graphicsLayer {
                     scaleY = pressScale
                 }

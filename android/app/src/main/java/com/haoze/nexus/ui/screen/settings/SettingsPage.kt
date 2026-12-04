@@ -33,8 +33,8 @@ import com.haoze.nexus.ui.navigation.NexusRoute
 fun SettingsPage(
     onNavigate: (NexusRoute) -> Unit,
     bottomPadding: Dp,
-    onBack: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 

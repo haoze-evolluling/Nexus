@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.edit
 import com.haoze.nexus.ui.design.theme.NexusThemeHolder
 import com.haoze.nexus.ui.design.theme.ThemeColorStyle as DesignThemeColorStyle
 
@@ -42,7 +43,7 @@ internal fun saveBoolean(
     value: Boolean,
     onBooleanSettingChanged: (String, Boolean) -> Unit
 ) {
-    prefs.edit().putBoolean(key, value).apply()
+    prefs.edit { putBoolean(key, value) }
     onBooleanSettingChanged(key, value)
 }
 
@@ -59,7 +60,7 @@ fun getThemeColorStyle(context: Context): ThemeColorStyle =
 
 fun setThemeColorStyle(context: Context, style: ThemeColorStyle) {
     context.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
-        .edit().putString("theme_color_style", style.storageValue).apply()
+        .edit { putString("theme_color_style", style.storageValue) }
 
     // 同步新版主题状态，旧设置页修改后立即生效
     val designStyle = DesignThemeColorStyle.fromStorageValue(style.storageValue)

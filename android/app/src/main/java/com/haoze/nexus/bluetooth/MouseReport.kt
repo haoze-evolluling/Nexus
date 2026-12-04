@@ -10,7 +10,7 @@ import kotlin.experimental.or
  */
 @JvmInline
 value class MouseReport(
-    val bytes: ByteArray = ByteArray(6) { 0 }
+    val bytes: ByteArray = ByteArray(6)
 ) {
 
     init {

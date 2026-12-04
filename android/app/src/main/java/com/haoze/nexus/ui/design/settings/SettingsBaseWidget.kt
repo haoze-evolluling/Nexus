@@ -164,7 +164,7 @@ fun SettingsBaseWidget(
         val hovered = remember { mutableStateOf(false) }
         val dragged = remember { mutableStateOf(false) }
 
-        interactionSource.collectInteractionsAsState(
+        interactionSource.CollectInteractionsAsState(
             pressedState = pressed,
             focusedState = focused,
             hoveredState = hovered,
@@ -343,7 +343,7 @@ private val ListItemShapes.hasCornerBasedShapes: Boolean
         draggedShape is CornerBasedShape
 
 @Composable
-private fun InteractionSource.collectInteractionsAsState(
+private fun InteractionSource.CollectInteractionsAsState(
     pressedState: MutableState<Boolean>? = null,
     focusedState: MutableState<Boolean>? = null,
     hoveredState: MutableState<Boolean>? = null,

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import com.haoze.nexus.ui.design.theme.NexusThemeHolder
 import com.haoze.nexus.ui.design.theme.ThemeRepository
 
@@ -26,9 +27,7 @@ object ThemeController {
     fun setNightModeIndex(context: Context, index: Int) {
         nightModeIndex = index
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putInt(ThemeRepository.KEY_THEME_MODE_INDEX, index)
-            .apply()
+            .edit { putInt(ThemeRepository.KEY_THEME_MODE_INDEX, index) }
         NexusThemeHolder.config.forceDarkMode = ThemeRepository.forceDarkModeForModeIndex(index)
     }
 }

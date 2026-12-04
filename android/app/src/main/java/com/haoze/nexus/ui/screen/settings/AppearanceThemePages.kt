@@ -17,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,7 +58,7 @@ fun ThemeSettingsPage(
     val config = NexusThemeHolder.config
     val repository = NexusThemeHolder.repository
 
-    var modeIndex by remember { mutableStateOf(getThemeModeIndex(context)) }
+    var modeIndex by remember { mutableIntStateOf(getThemeModeIndex(context)) }
     var colorStyle by remember {
         mutableStateOf(
             ThemeColorStyle.fromStorageValue(getThemeColorStyle(context).storageValue)

@@ -2,7 +2,7 @@
 
 @JvmInline
 value class KeyboardReport(
-    val bytes: ByteArray = ByteArray(9) { 0 }
+    val bytes: ByteArray = ByteArray(9)
 ) {
 
     init {

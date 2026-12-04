@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,7 +105,7 @@ fun KeyboardScreen(
     var currentSwitch by rememberSaveable { mutableStateOf(soundSynthesizer.getCurrentSwitch()) }
     var isMuted by rememberSaveable { mutableStateOf(!sharedPrefs.getBoolean("key_sound_enabled", true)) }
     var isHapticsEnabled by remember { mutableStateOf(sharedPrefs.getBoolean("haptic_feedback", true)) }
-    var keySensitivity by remember { mutableStateOf(sharedPrefs.getFloat("key_sensitivity", 6f)) }
+    var keySensitivity by remember { mutableFloatStateOf(sharedPrefs.getFloat("key_sensitivity", 6f)) }
     val soundLabel = soundSynthesizer.getCurrentCustomPack()?.name ?: currentSwitch.displayName
 
     var isCapsLockActive by rememberSaveable { mutableStateOf(false) }

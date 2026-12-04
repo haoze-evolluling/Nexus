@@ -19,7 +19,7 @@ package com.haoze.nexus.bluetooth
  * Report ID = 4（1 = 键盘，2 = 鼠标，3 = 消费者控制）。
  */
 class GamepadReport(
-    val bytes: ByteArray = ByteArray(SIZE) { 0 }
+    val bytes: ByteArray = ByteArray(SIZE)
 ) {
 
     init {

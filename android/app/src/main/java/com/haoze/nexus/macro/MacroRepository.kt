@@ -2,6 +2,7 @@
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -122,9 +123,9 @@ class MacroRepository(private val context: Context) {
             jsonArray.put(obj)
         }
 
-        prefs.edit()
-            .putString(KEY_MACROS, jsonArray.toString())
-            .apply()
+        prefs.edit {
+            putString(KEY_MACROS, jsonArray.toString())
+        }
     }
 
     /**

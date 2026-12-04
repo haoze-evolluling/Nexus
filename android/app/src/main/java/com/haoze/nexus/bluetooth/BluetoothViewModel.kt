@@ -1,5 +1,6 @@
 package com.haoze.nexus.bluetooth
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.bluetooth.BluetoothManager
 import android.content.ComponentName
@@ -64,6 +65,8 @@ class BluetoothViewModel(application: Application) : AndroidViewModel(applicatio
 
     // ---- Service binding ----
 
+    // 仅在绑定期间持有，解除绑定后于 onCleared 中置空
+    @SuppressLint("StaticFieldLeak")
     private var hidService: BluetoothHidService? = null
     private var isBound = false
     private val connectionStateListener: (Boolean, String?) -> Unit = ::updateConnectionState
@@ -198,7 +201,6 @@ class BluetoothViewModel(application: Application) : AndroidViewModel(applicatio
     // ---- Lifecycle ----
 
     override fun onCleared() {
-        super.onCleared()
         hidService?.removeOnConnectionStateChangedListener(connectionStateListener)
         hidService?.removeOnRegistrationStateChangedListener(registrationStateListener)
         hidService?.removeOnHidSupportedListener(hidSupportedListener)
@@ -211,5 +213,6 @@ class BluetoothViewModel(application: Application) : AndroidViewModel(applicatio
             getApplication<Application>().unbindService(serviceConnection)
             isBound = false
         }
+        hidService = null
     }
 }

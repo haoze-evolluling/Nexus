@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.core.content.edit
 import com.haoze.nexus.R
 import com.haoze.nexus.audio.PcTrustRepository
 import com.haoze.nexus.audio.SettingsRepository
@@ -74,9 +75,9 @@ fun DataManagementSettingsPage(
     fun restoreDefaultSettings() {
         scope.launch {
             runCatching { SettingsRepository(context).resetToDefaults() }
-            SettingsPrefs.get(context).edit().clear().apply()
+            SettingsPrefs.get(context).edit { clear() }
             context.getSharedPreferences(AppLanguageManager.PREFS_NAME, Context.MODE_PRIVATE)
-                .edit().clear().apply()
+                .edit { clear() }
             ThemeController.init(context)
             NexusThemeHolder.repository?.loadInto(NexusThemeHolder.config, NexusThemeHolder.cardConfig)
             toast(R.string.toast_settings_reset)

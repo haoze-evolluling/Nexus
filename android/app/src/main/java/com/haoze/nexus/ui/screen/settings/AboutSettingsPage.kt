@@ -1,7 +1,6 @@
 package com.haoze.nexus.ui.screen.settings
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.twotone.Bluetooth
 import androidx.compose.material.icons.twotone.BugReport
@@ -14,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.core.net.toUri
 import com.haoze.nexus.BuildConfig
 import com.haoze.nexus.R
 import com.haoze.nexus.ui.design.settings.SegmentedColumn
@@ -69,7 +69,7 @@ fun AboutSupportSettingsPage(
 
     fun openUrl(url: String) {
         runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
         }
     }
 

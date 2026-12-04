@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.sqrt
@@ -91,7 +92,7 @@ internal fun GamepadFaceButton(
         Box(
             modifier = Modifier
                 .size(45.dp)
-                .offset(y = pressOffsetY)
+                .offset { IntOffset(0, pressOffsetY.roundToPx()) }
                 .graphicsLayer {
                     scaleX = pressScale
                     scaleY = pressScale
@@ -153,7 +154,7 @@ internal fun GamepadFaceButton(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .offset(y = if (isPressed) 0.dp else (-0.6).dp),
+                    .offset { IntOffset(0, if (isPressed) 0 else (-0.6).dp.roundToPx()) },
                 contentAlignment = Alignment.Center
             ) {
                 if (isXboxStyle) {

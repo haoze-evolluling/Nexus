@@ -240,13 +240,15 @@ fun SponsorListSettingsPage(
                                 result.refreshedCount == 0 && result.failedCount == 0 ->
                                     resources.getString(R.string.sponsor_list_avatar_cached)
                                 result.failedCount == 0 ->
-                                    resources.getString(
-                                        R.string.sponsor_list_avatar_refreshed_all,
+                                    resources.getQuantityString(
+                                        R.plurals.sponsor_list_avatar_refreshed_all,
+                                        result.refreshedCount,
                                         result.refreshedCount
                                     )
                                 else ->
-                                    resources.getString(
-                                        R.string.sponsor_list_avatar_refreshed_partial,
+                                    resources.getQuantityString(
+                                        R.plurals.sponsor_list_avatar_refreshed_partial,
+                                        result.refreshedCount,
                                         result.refreshedCount,
                                         result.failedCount
                                     )

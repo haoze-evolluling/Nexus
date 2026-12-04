@@ -1,5 +1,6 @@
 ﻿package com.haoze.nexus.audio
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -53,6 +54,8 @@ class SettingsRepository(private val context: Context) {
     }
 }
 
+// 设备标识仅用于区分同一局域网内不同接收端的设置版本，不用于广告或追踪
+@SuppressLint("HardwareIds")
 private fun defaultDeviceId(context: Context): String = android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "android"
 private fun compareVersion(a: AudioSettings, b: AudioSettings): Int = compareValuesBy(a, b, { it.updatedAtMs }, { it.deviceId })
 

@@ -1,6 +1,5 @@
 package com.haoze.nexus.ui.design.settings
 
-import android.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -368,11 +367,11 @@ private fun SettingsChooseDialogFrame(
                     Spacer(modifier = Modifier.weight(1f))
                 }
                 TextButton(onClick = onDismiss) {
-                    Text(text = stringResource(id = R.string.cancel))
+                    Text(text = stringResource(id = android.R.string.cancel))
                 }
                 if (showConfirmButton) {
                     TextButton(onClick = onConfirm) {
-                        Text(text = stringResource(id = R.string.ok))
+                        Text(text = stringResource(id = android.R.string.ok))
                     }
                 }
             }
