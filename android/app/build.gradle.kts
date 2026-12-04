@@ -127,7 +127,7 @@ android {
 val apkVersionName = android.defaultConfig.versionName ?: "unknown"
 
 // 项目规则：单个代码文件不得超过 600 行
-val verifyKotlinLineCount by tasks.registering {
+val verifyKotlinLineCount = tasks.register("verifyKotlinLineCount") {
     doLast {
         val offenders = fileTree("src/main/java") { include("**/*.kt") }
             .files

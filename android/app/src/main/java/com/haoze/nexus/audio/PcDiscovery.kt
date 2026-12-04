@@ -6,6 +6,7 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.util.Log
+import androidx.annotation.RequiresApi
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.NetworkInterface
@@ -123,24 +124,63 @@ class PcDiscovery(private val context: Context) {
                 }
                 resolveQueue.removeFirst()
             }
-            val latch = java.util.concurrent.CountDownLatch(1)
-            try {
-                nsd.resolveService(next, object : NsdManager.ResolveListener {
-                    override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-                        Log.w(TAG, "resolve failed for ${info.serviceName}: $errorCode")
-                        latch.countDown()
-                    }
-                    override fun onServiceResolved(info: NsdServiceInfo) {
-                        onPcResolved(info)
-                        latch.countDown()
-                    }
-                })
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to resolve service ${next.serviceName}: ${e.message}", e)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                resolveServiceInfo(next)
+            } else {
+                resolveServiceLegacy(next)
+            }
+        }
+    }
+
+    /** API 34+：用回调式解析替换已弃用的 resolveService，并在拿到结果后注销回调。 */
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun resolveServiceInfo(info: NsdServiceInfo) {
+        val latch = java.util.concurrent.CountDownLatch(1)
+        val callback = object : NsdManager.ServiceInfoCallback {
+            override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
+                Log.w(TAG, "resolve failed for ${info.serviceName}: $errorCode")
                 latch.countDown()
             }
-            latch.await()
+            override fun onServiceInfoCallbackUnregistered() {}
+            override fun onServiceLost() {
+                runCatching { nsd.unregisterServiceInfoCallback(this) }
+                latch.countDown()
+            }
+            override fun onServiceUpdated(serviceInfo: NsdServiceInfo) {
+                onPcResolved(serviceInfo)
+                runCatching { nsd.unregisterServiceInfoCallback(this) }
+                latch.countDown()
+            }
         }
+        try {
+            nsd.registerServiceInfoCallback(info, callbackExecutor, callback)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to resolve service ${info.serviceName}: ${e.message}", e)
+            latch.countDown()
+        }
+        latch.await()
+    }
+
+    /** API 28–33 回退路径，旧版系统没有回调式解析接口。 */
+    @Suppress("DEPRECATION")
+    private fun resolveServiceLegacy(info: NsdServiceInfo) {
+        val latch = java.util.concurrent.CountDownLatch(1)
+        try {
+            nsd.resolveService(info, object : NsdManager.ResolveListener {
+                override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                    Log.w(TAG, "resolve failed for ${serviceInfo.serviceName}: $errorCode")
+                    latch.countDown()
+                }
+                override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
+                    onPcResolved(serviceInfo)
+                    latch.countDown()
+                }
+            })
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to resolve service ${info.serviceName}: ${e.message}", e)
+            latch.countDown()
+        }
+        latch.await()
     }
 
     private fun onPcResolved(info: NsdServiceInfo) {

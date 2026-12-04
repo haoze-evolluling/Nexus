@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -171,14 +172,17 @@ fun TouchpadScreen(
                     color = colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.width(8.dp))
-                Slider(
+                val sensitivityState = rememberSliderState(
                     value = sensitivity.toFloat(),
+                    steps = 8,
+                    trackRange = 1f..10f
+                )
+                Slider(
+                    state = sensitivityState,
                     onValueChange = { value ->
                         sensitivity = value.roundToInt().coerceIn(1, 10)
                         prefs.edit().putInt(KEY_SENSITIVITY, sensitivity).apply()
                     },
-                    valueRange = 1f..10f,
-                    steps = 8,
                     modifier = Modifier.width(160.dp)
                 )
             }
