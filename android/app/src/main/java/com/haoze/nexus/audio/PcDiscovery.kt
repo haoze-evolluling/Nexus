@@ -70,11 +70,9 @@ class PcDiscovery(private val context: Context) {
             }
             override fun onDiscoveryStopped(serviceType: String) { listener = null }
             override fun onServiceLost(serviceInfo: NsdServiceInfo) {
-                val id = serviceInfo.attributes?.get("device_id")?.decodeToString()
-            if (id != null) {
+                val id = serviceInfo.attributes?.get("device_id")?.decodeToString() ?: return
                 upsert { list -> list.filterNot { it.deviceId == id } }
                 _androidDevices.value = _androidDevices.value.filterNot { it.deviceId == id }
-            }
             }
             override fun onServiceFound(serviceInfo: NsdServiceInfo) {
                 if (!serviceInfo.serviceType.contains("nexus")) return
@@ -200,19 +198,15 @@ class PcDiscovery(private val context: Context) {
 
         if (localIps.isEmpty()) return null
 
-        for (local in localIps) {
-            val match24 = candidates.firstOrNull { c ->
-                val b = c.address
-                b.size == 4 && local.size == 4 && b[0] == local[0] && b[1] == local[1] && b[2] == local[2]
+        for (prefixBytes in 3 downTo 2) {
+            for (local in localIps) {
+                val match = candidates.firstOrNull { candidate ->
+                    val address = candidate.address
+                    address.size == 4 && local.size == 4 &&
+                        (0 until prefixBytes).all { address[it] == local[it] }
+                }
+                if (match != null) return match
             }
-            if (match24 != null) return match24
-        }
-        for (local in localIps) {
-            val match16 = candidates.firstOrNull { c ->
-                val b = c.address
-                b.size == 4 && local.size == 4 && b[0] == local[0] && b[1] == local[1]
-            }
-            if (match16 != null) return match16
         }
         return null
     }
@@ -221,5 +215,3 @@ class PcDiscovery(private val context: Context) {
         _devices.value = transform(_devices.value)
     }
 }
-
-

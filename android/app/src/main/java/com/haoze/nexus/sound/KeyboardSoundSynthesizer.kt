@@ -5,7 +5,6 @@ import android.media.AudioAttributes
 import android.media.SoundPool
 import android.util.Log
 import java.io.File
-import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.sin
@@ -129,65 +128,21 @@ class KeyboardSoundSynthesizer(private val context: Context) {
 
     private fun loadAssetsForSwitch(switchType: SwitchType) {
         val folder = switchType.toFolderName()
-        
-        // Load press files
-        val pressKeys = listOf("SPACE", "ENTER", "BACKSPACE")
-        pressKeys.forEach { key ->
-            try {
-                val path = "audio/$folder/press/$key.mp3"
-                context.assets.openFd(path).use { fd ->
-                    soundPool?.let { pool ->
-                        val id = pool.load(fd, 1)
-                        loadedPressIds[key] = id
-                    }
-                }
-            } catch (e: Exception) {
-                Log.w("KeyboardSoundSynth", "Missing press asset for key $key in folder $folder: ${e.message}")
-            }
+        val namedKeys = listOf("SPACE", "ENTER", "BACKSPACE")
+        val pressKeys = namedKeys + (0 until 5).map { "GENERIC_R$it" }
+        pressKeys.forEach { key -> loadAsset("audio/$folder/press/$key.mp3", loadedPressIds, key) }
+        (namedKeys + "GENERIC").forEach { key ->
+            loadAsset("audio/$folder/release/$key.mp3", loadedReleaseIds, key)
         }
-        
-        // Load press generics
-        for (i in 0 until 5) {
-            try {
-                val path = "audio/$folder/press/GENERIC_R$i.mp3"
-                context.assets.openFd(path).use { fd ->
-                    soundPool?.let { pool ->
-                        val id = pool.load(fd, 1)
-                        loadedPressIds["GENERIC_R$i"] = id
-                    }
-                }
-            } catch (e: Exception) {
-                Log.w("KeyboardSoundSynth", "Missing generic press variation $i in folder $folder: ${e.message}")
-            }
-        }
-        
-        // Load release files
-        val releaseKeys = listOf("SPACE", "ENTER", "BACKSPACE")
-        releaseKeys.forEach { key ->
-            try {
-                val path = "audio/$folder/release/$key.mp3"
-                context.assets.openFd(path).use { fd ->
-                    soundPool?.let { pool ->
-                        val id = pool.load(fd, 1)
-                        loadedReleaseIds[key] = id
-                    }
-                }
-            } catch (e: Exception) {
-                Log.w("KeyboardSoundSynth", "Missing release asset for key $key in folder $folder: ${e.message}")
-            }
-        }
-        
-        // Load release generic
+    }
+
+    private fun loadAsset(path: String, destination: MutableMap<String, Int>, key: String) {
         try {
-            val path = "audio/$folder/release/GENERIC.mp3"
             context.assets.openFd(path).use { fd ->
-                soundPool?.let { pool ->
-                    val id = pool.load(fd, 1)
-                    loadedReleaseIds["GENERIC"] = id
-                }
+                soundPool?.let { destination[key] = it.load(fd, 1) }
             }
         } catch (e: Exception) {
-            Log.w("KeyboardSoundSynth", "Missing generic release in folder $folder: ${e.message}")
+            Log.w("KeyboardSoundSynth", "Missing sound asset $path: ${e.message}")
         }
     }
 
@@ -264,25 +219,12 @@ class KeyboardSoundSynthesizer(private val context: Context) {
         }
         
         val volume = if (key == "SPACE") 1.0f else 0.8f // Slightly boost space bar volume as it's bigger
-        val pitch = 1.0f
-        
-        soundId?.let { id ->
-            if (id > 0) {
-                val streamId = soundPool?.play(id, volume, volume, 1, 0, pitch) ?: 0
-                if (streamId == 0) {
-                    val fallbackId = loadedPressIds["GENERIC_R0"] ?: pressSoundIds[0]
-                    fallbackId?.let { fid -> soundPool?.play(fid, volume, volume, 1, 0, pitch) }
-                }
-            } else {
-                val fallbackId = pressSoundIds[0]
-                fallbackId?.let { fid -> soundPool?.play(fid, volume, volume, 1, 0, pitch) }
-            }
-        } ?: run {
-            // Fallback to compiled synthesizer sound
-            val randomVarIdx = Random.nextInt(variationsCount)
-            val fallbackId = pressSoundIds[randomVarIdx] ?: pressSoundIds[0]
-            fallbackId?.let { id -> soundPool?.play(id, volume, volume, 1, 0, pitch) }
+        val fallbackId = when {
+            soundId == null -> pressSoundIds[Random.nextInt(variationsCount)] ?: pressSoundIds[0]
+            soundId > 0 -> loadedPressIds["GENERIC_R0"] ?: pressSoundIds[0]
+            else -> pressSoundIds[0]
         }
+        playWithFallback(soundId, fallbackId, volume)
     }
 
     fun playRelease(keyCode: Int = 0) {
@@ -291,26 +233,20 @@ class KeyboardSoundSynthesizer(private val context: Context) {
 
         val key = getSoundKey(keyCode)
         val soundId = loadedReleaseIds[key] ?: loadedReleaseIds["GENERIC"]
-        
         val volume = if (key == "SPACE") 0.9f else 0.8f
-        val pitch = 1.0f
-        
-        soundId?.let { id ->
-            if (id > 0) {
-                val streamId = soundPool?.play(id, volume, volume, 1, 0, pitch) ?: 0
-                if (streamId == 0) {
-                    val fallbackId = loadedReleaseIds["GENERIC"] ?: releaseSoundIds[0]
-                    fallbackId?.let { fid -> soundPool?.play(fid, volume, volume, 1, 0, pitch) }
-                }
-            } else {
-                val fallbackId = releaseSoundIds[0]
-                fallbackId?.let { fid -> soundPool?.play(fid, volume, volume, 1, 0, pitch) }
-            }
-        } ?: run {
-            // Fallback to compiled synthesizer sound
-            val fallbackId = releaseSoundIds[0]
-            fallbackId?.let { id -> soundPool?.play(id, volume, volume, 1, 0, pitch) }
+        val fallbackId = if (soundId != null && soundId > 0) {
+            loadedReleaseIds["GENERIC"] ?: releaseSoundIds[0]
+        } else {
+            releaseSoundIds[0]
         }
+        playWithFallback(soundId, fallbackId, volume)
+    }
+
+    /** 播放内置音效；资源尚未就绪或播放失败时，回退到通用或合成音效。 */
+    private fun playWithFallback(soundId: Int?, fallbackId: Int?, volume: Float) {
+        val played = soundId != null && soundId > 0 &&
+            (soundPool?.play(soundId, volume, volume, 1, 0, 1.0f) ?: 0) != 0
+        if (!played) fallbackId?.let { soundPool?.play(it, volume, volume, 1, 0, 1.0f) }
     }
 
     fun release() {
@@ -467,65 +403,10 @@ class KeyboardSoundSynthesizer(private val context: Context) {
      * Standard RIFF WAV format exporter
      */
     private fun writeWavFile(file: File, shortSamples: ShortArray) {
-        val totalAudioLen = shortSamples.size * 2
-        val totalDataLen = totalAudioLen + 36
-        val channels = 1
-        val byteRate = sampleRate * channels * 2
-
-        val header = ByteArray(44)
-        header[0] = 'R'.code.toByte() // RIFF/WAVE header
-        header[1] = 'I'.code.toByte()
-        header[2] = 'F'.code.toByte()
-        header[3] = 'F'.code.toByte()
-        header[4] = (totalDataLen and 0xff).toByte()
-        header[5] = ((totalDataLen shr 8) and 0xff).toByte()
-        header[6] = ((totalDataLen shr 16) and 0xff).toByte()
-        header[7] = ((totalDataLen shr 24) and 0xff).toByte()
-        header[8] = 'W'.code.toByte()
-        header[9] = 'A'.code.toByte()
-        header[10] = 'V'.code.toByte()
-        header[11] = 'E'.code.toByte()
-        header[12] = 'f'.code.toByte() // 'fmt ' chunk
-        header[13] = 'm'.code.toByte()
-        header[14] = 't'.code.toByte()
-        header[15] = ' '.code.toByte()
-        header[16] = 16 // 4 bytes: size of 'fmt ' chunk
-        header[17] = 0
-        header[18] = 0
-        header[19] = 0
-        header[20] = 1 // format = 1 (PCM)
-        header[21] = 0
-        header[22] = channels.toByte()
-        header[23] = 0
-        header[24] = (sampleRate and 0xff).toByte()
-        header[25] = ((sampleRate shr 8) and 0xff).toByte()
-        header[26] = ((sampleRate shr 16) and 0xff).toByte()
-        header[27] = ((sampleRate shr 24) and 0xff).toByte()
-        header[28] = (byteRate and 0xff).toByte()
-        header[29] = ((byteRate shr 8) and 0xff).toByte()
-        header[30] = ((byteRate shr 16) and 0xff).toByte()
-        header[31] = ((byteRate shr 24) and 0xff).toByte()
-        header[32] = 2 // block align
-        header[33] = 0
-        header[34] = 16 // bits per sample
-        header[35] = 0
-        header[36] = 'd'.code.toByte()
-        header[37] = 'a'.code.toByte()
-        header[38] = 't'.code.toByte()
-        header[39] = 'a'.code.toByte()
-        header[40] = (totalAudioLen and 0xff).toByte()
-        header[41] = ((totalAudioLen shr 8) and 0xff).toByte()
-        header[42] = ((totalAudioLen shr 16) and 0xff).toByte()
-        header[43] = ((totalAudioLen shr 24) and 0xff).toByte()
-
-        FileOutputStream(file).use { out ->
-            out.write(header)
-            val byteBuffer = ByteBuffer.allocate(shortSamples.size * 2)
-            byteBuffer.order(ByteOrder.LITTLE_ENDIAN)
-            for (sample in shortSamples) {
-                byteBuffer.putShort(sample)
-            }
-            out.write(byteBuffer.array())
-        }
+        val pcm = ByteBuffer.allocate(shortSamples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+        shortSamples.forEach(pcm::putShort)
+        file.writeBytes(
+            pcm16WavBytes(pcm.array(), 0, pcm.capacity(), sampleRate, channelCount = 1)
+        )
     }
 }
