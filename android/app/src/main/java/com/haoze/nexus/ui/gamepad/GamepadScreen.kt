@@ -197,59 +197,36 @@ fun GamepadScreen(
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                if (config.leftStickAboveDpad) {
-                    GamepadXboxLayout(
-                        isEditMode = isEditMode,
-                        config = config,
-                        layout = layoutState,
-                        buttonMask = buttonMask,
-                        entranceState = entranceState,
-                        scope = scope,
-                        pressButton = pressButton,
-                        releaseButton = releaseButton,
-                        onMoveLeftStick = { x, y ->
-                            leftStickX = x
-                            leftStickY = y
-                            transmitGamepadState(false)
-                        },
-                        onMoveRightStick = { x, y ->
-                            rightStickX = x
-                            rightStickY = y
-                            transmitGamepadState(false)
-                        },
-                        onDpadChange = { mask ->
-                            dpadMaskValue = mask
-                            transmitGamepadState(true)
-                            if (mask != 0) triggerVibration(15)
-                        }
-                    )
-                } else {
-                    GamepadPlayStationLayout(
-                        isEditMode = isEditMode,
-                        config = config,
-                        layout = layoutState,
-                        buttonMask = buttonMask,
-                        entranceState = entranceState,
-                        scope = scope,
-                        pressButton = pressButton,
-                        releaseButton = releaseButton,
-                        onMoveLeftStick = { x, y ->
-                            leftStickX = x
-                            leftStickY = y
-                            transmitGamepadState(false)
-                        },
-                        onMoveRightStick = { x, y ->
-                            rightStickX = x
-                            rightStickY = y
-                            transmitGamepadState(false)
-                        },
-                        onDpadChange = { mask ->
-                            dpadMaskValue = mask
-                            transmitGamepadState(true)
-                            if (mask != 0) triggerVibration(15)
-                        }
-                    )
-                }
+                GamepadConsoleLayout(
+                    style = if (config.leftStickAboveDpad) {
+                        GamepadLayoutStyle.XBOX
+                    } else {
+                        GamepadLayoutStyle.PLAYSTATION
+                    },
+                    isEditMode = isEditMode,
+                    config = config,
+                    layout = layoutState,
+                    buttonMask = buttonMask,
+                    entranceState = entranceState,
+                    scope = scope,
+                    pressButton = pressButton,
+                    releaseButton = releaseButton,
+                    onMoveLeftStick = { x, y ->
+                        leftStickX = x
+                        leftStickY = y
+                        transmitGamepadState(false)
+                    },
+                    onMoveRightStick = { x, y ->
+                        rightStickX = x
+                        rightStickY = y
+                        transmitGamepadState(false)
+                    },
+                    onDpadChange = { mask ->
+                        dpadMaskValue = mask
+                        transmitGamepadState(true)
+                        if (mask != 0) triggerVibration(15)
+                    }
+                )
             }
         }
     }
