@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ConnRequestDialog } from './components/devices/ConnRequestDialog';
-import { NavRail } from './components/shell/NavRail';
 import { ResizeHandles } from './components/shell/ResizeHandles';
+import { Sidebar } from './components/shell/Sidebar';
 import { TitleBar } from './components/shell/TitleBar';
 import { Snackbar } from './components/ui/Snackbar';
 import { useConnRequests } from './hooks/useConnRequests';
@@ -12,11 +12,12 @@ import { useTheme } from './hooks/useTheme';
 import { useWindowFrame } from './hooks/useWindowFrame';
 import { I18nProvider, useI18n } from './lib/i18n';
 import { AboutPage } from './pages/AboutPage';
+import { AudioPage } from './pages/AudioPage';
 import { DevicesPage } from './pages/DevicesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import type { Tab } from './types';
 
-const TABS: Tab[] = ['devices', 'settings', 'about'];
+const TABS: Tab[] = ['devices', 'audio', 'settings', 'about'];
 
 function tabFromHash(): Tab {
   const raw = window.location.hash.replace(/^#\/?/, '');
@@ -44,6 +45,7 @@ function AppFrame() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  // 这三页之外的数据在启动时已加载；只有设置页会用到授权列表的最新状态。
   useEffect(() => {
     if (tab !== 'settings') return;
     void preferences.refreshIdentity();
@@ -80,23 +82,26 @@ function AppFrame() {
 
   return (
     <div className="app" data-maximized={frame.maximized ? 'true' : 'false'}>
-      <TitleBar frame={frame} connectedCount={devices.connectedCount} />
-      <div className="app-body">
-        <div className="rail-slot">
-          <NavRail
-            tab={tab}
-            onTab={selectTab}
-            connectedCount={devices.connectedCount}
-          />
-        </div>
+      <Sidebar
+        tab={tab}
+        onTab={selectTab}
+        connectedCount={devices.connectedCount}
+      />
+
+      <div className="workspace">
+        <TitleBar frame={frame} />
         <main className="main">
           <div className={`page page--${tab}`} key={tab}>
             {tab === 'devices' ? (
-              <DevicesPage devices={devices} preferences={preferences.preferences} />
+              <DevicesPage
+                devices={devices}
+                preferences={preferences.preferences}
+              />
+            ) : tab === 'audio' ? (
+              <AudioPage preferences={preferences} devices={devices} />
             ) : tab === 'settings' ? (
               <SettingsPage
                 preferences={preferences}
-                devices={devices}
                 notify={notify}
               />
             ) : (

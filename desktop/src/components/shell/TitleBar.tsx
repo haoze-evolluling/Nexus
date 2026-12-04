@@ -1,4 +1,3 @@
-import { BrandMark } from '../BrandMark';
 import { useI18n } from '../../lib/i18n';
 import type { useWindowFrame } from '../../hooks/useWindowFrame';
 
@@ -6,7 +5,6 @@ type WindowFrame = ReturnType<typeof useWindowFrame>;
 
 interface TitleBarProps {
   frame: WindowFrame;
-  connectedCount: number;
 }
 
 function MinimizeGlyph() {
@@ -41,27 +39,15 @@ function CloseGlyph() {
   );
 }
 
-export function TitleBar({ frame, connectedCount }: TitleBarProps) {
+/**
+ * 窗口拖拽条：整条可拖动，右侧是窗口控制按钮。
+ * 品牌与连接状态都在侧边栏里，页面标题由各页自己的页头承担。
+ */
+export function TitleBar({ frame }: TitleBarProps) {
   const { t } = useI18n();
-  const live = connectedCount > 0;
 
   return (
     <header className="titlebar" data-tauri-drag-region>
-      <div className="brand">
-        <BrandMark size={22} />
-        <span className="brand__name">{t('app.name')}</span>
-      </div>
-      <span className="titlebar__divider" aria-hidden="true" />
-      <span className="titlebar__tagline">{t('app.tagline')}</span>
-      <span className="titlebar__spacer" />
-
-      <span className={`status-chip${live ? ' status-chip--live' : ''}`}>
-        <span className="status-chip__dot" aria-hidden="true" />
-        {live
-          ? t('titlebar.connected', { n: connectedCount })
-          : t('titlebar.idle')}
-      </span>
-
       <div className="win-controls">
         <button
           type="button"

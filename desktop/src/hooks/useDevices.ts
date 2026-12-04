@@ -35,7 +35,6 @@ export function useDevices(
   const [notice, setNotice] = useState<StatusInfo>(null);
   const [scanning, setScanning] = useState(false);
   const [nowTick, setNowTick] = useState(Date.now());
-  const [syncFlash, setSyncFlash] = useState(false);
 
   const preferencesRef = useRef(preferences);
   preferencesRef.current = preferences;
@@ -239,25 +238,6 @@ export function useDevices(
     [calibration, nowTick]
   );
 
-  const calibratingCount = connectedDevices.filter(
-    (device) => connected[device.id] && devicePhase(device) < 3
-  ).length;
-
-  const allCalibrated =
-    connectedCount > 0 && connectedDevices.every((device) => devicePhase(device) >= 3);
-
-  useEffect(() => {
-    if (!allCalibrated) {
-      setSyncFlash(false);
-      return;
-    }
-    setSyncFlash(true);
-    const timer = window.setTimeout(() => setSyncFlash(false), 4500);
-    return () => window.clearTimeout(timer);
-  }, [allCalibrated]);
-
-  const showSyncPanel = calibratingCount > 0 || (syncFlash && connectedCount > 0);
-
   const clearNotice = useCallback(() => setNotice(null), []);
 
   const supportedFrames = (() => {
@@ -404,9 +384,6 @@ export function useDevices(
     connectedDevices,
     supportedFrames,
     frameAvailable,
-    calibratingCount,
-    allCalibrated,
-    showSyncPanel,
     devicePhase,
     discover,
     connect,

@@ -3,27 +3,28 @@ import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SeedPicker } from '../components/ui/SeedPicker';
 import { SegmentedChoice } from '../components/ui/SegmentedChoice';
-import { MicOutputSettings } from '../components/settings/MicOutputSettings';
 import { SettingsGroup } from '../components/ui/SettingsGroup';
 import { SettingsRow } from '../components/ui/SettingsRow';
 import { useI18n } from '../lib/i18n';
-import type { useDevices } from '../hooks/useDevices';
 import type { usePreferences } from '../hooks/usePreferences';
 import type { AuthorizedDevice, LanguagePref, ThemeMode } from '../types';
 
 type PreferencesApi = ReturnType<typeof usePreferences>;
-type DevicesApi = ReturnType<typeof useDevices>;
 
 interface SettingsPageProps {
   preferences: PreferencesApi;
-  devices: DevicesApi;
   notify: (message: string, tone?: 'error' | 'info') => void;
 }
 
-const BITRATES = [64000, 96000, 128000, 192000];
-const FRAMES = [10, 20];
+const SECTIONS = [
+  { id: 'appearance', key: 'settings.appearance.title' },
+  { id: 'language', key: 'settings.language.title' },
+  { id: 'time', key: 'settings.time.title' },
+  { id: 'trusted', key: 'settings.trusted.title' },
+  { id: 'local', key: 'settings.local.title' },
+] as const;
 
-export function SettingsPage({ preferences, devices, notify }: SettingsPageProps) {
+export function SettingsPage({ preferences, notify }: SettingsPageProps) {
   const { t, pref: language, setPref } = useI18n();
   const prefs = preferences.preferences;
 
@@ -32,54 +33,90 @@ export function SettingsPage({ preferences, devices, notify }: SettingsPageProps
     if (!ok) notify(t('status.removeFailed'), 'error');
   };
 
+  const jump = (id: string) => {
+    document
+      .getElementById(`settings-${id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <>
       <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
 
+      <nav className="section-nav" aria-label={t('settings.title')}>
+        {SECTIONS.map((section) => (
+          <button
+            key={section.id}
+            type="button"
+            className="chip"
+            onClick={() => jump(section.id)}
+          >
+            {t(section.key)}
+          </button>
+        ))}
+      </nav>
+
       <div className="settings-column">
-        <SettingsGroup title={t('settings.audio.title')} hint={t('settings.audio.hint')}>
+        <SettingsGroup
+          title={t('settings.appearance.title')}
+          hint={t('settings.appearance.hint')}
+          id={`settings-appearance`}
+        >
           <SettingsRow
-            icon="graphic_eq"
-            title={t('settings.bitrate.title')}
-            description={t('settings.bitrate.desc')}
+            icon="contrast"
+            title={t('settings.theme.title')}
+            description={t('settings.theme.desc')}
             trailing={
-              <SegmentedChoice
-                label={t('settings.bitrate.title')}
-                showCheck
-                value={prefs.bitrate}
-                onChange={(bitrate) => preferences.touch({ bitrate })}
-                options={BITRATES.map((bitrate) => ({
-                  value: bitrate,
-                  label: `${bitrate / 1000} kbps`,
-                }))}
+              <SegmentedChoice<ThemeMode>
+                label={t('settings.theme.title')}
+                value={prefs.themeMode}
+                onChange={preferences.setThemeMode}
+                options={[
+                  { value: 'light', label: t('theme.light') },
+                  { value: 'dark', label: t('theme.dark') },
+                  { value: 'system', label: t('theme.system') },
+                ]}
               />
             }
           />
           <SettingsRow
-            icon="timer"
-            title={t('settings.frame.title')}
-            description={t('settings.frame.desc')}
-            note={!devices.frameAvailable ? t('settings.frame.disabled') : undefined}
-            noteTone="error"
+            icon="palette"
+            title={t('settings.seed.title')}
+            description={t('settings.seed.desc')}
+            className="settings-row--seed"
+          >
+            <SeedPicker value={prefs.seed} onChange={preferences.setSeed} />
+          </SettingsRow>
+        </SettingsGroup>
+
+        <SettingsGroup
+          title={t('settings.language.title')}
+          hint={t('settings.language.desc')}
+          id={`settings-language`}
+        >
+          <SettingsRow
+            icon="language"
+            title={t('settings.language.title')}
             trailing={
-              <SegmentedChoice
-                label={t('settings.frame.title')}
-                showCheck
-                value={prefs.frameMs}
-                onChange={(frameMs) => preferences.touch({ frameMs })}
-                options={FRAMES.map((frame) => ({
-                  value: frame,
-                  label: `${frame} ms`,
-                  disabled: !devices.supportedFrames.includes(frame),
-                }))}
+              <SegmentedChoice<LanguagePref>
+                label={t('settings.language.title')}
+                value={language}
+                onChange={setPref}
+                options={[
+                  { value: 'system', label: t('language.system') },
+                  { value: 'zh', label: t('language.zh') },
+                  { value: 'en', label: t('language.en') },
+                ]}
               />
             }
           />
         </SettingsGroup>
 
-        <MicOutputSettings />
-
-        <SettingsGroup title={t('settings.time.title')} hint={t('settings.time.hint')}>
+        <SettingsGroup
+          title={t('settings.time.title')}
+          hint={t('settings.time.hint')}
+          id={`settings-time`}
+        >
           <div className="settings-row settings-row--field">
             <span className="settings-row__icon">
               <Icon name="schedule" size={24} />
@@ -148,6 +185,7 @@ export function SettingsPage({ preferences, devices, notify }: SettingsPageProps
               ? String(preferences.authorized.length)
               : undefined
           }
+          id={`settings-trusted`}
         >
           {preferences.authorized.length ? (
             preferences.authorized.map((device) => (
@@ -174,58 +212,9 @@ export function SettingsPage({ preferences, devices, notify }: SettingsPageProps
         </SettingsGroup>
 
         <SettingsGroup
-          title={t('settings.appearance.title')}
-          hint={t('settings.appearance.hint')}
-        >
-          <SettingsRow
-            icon="contrast"
-            title={t('settings.theme.title')}
-            description={t('settings.theme.desc')}
-            trailing={
-              <SegmentedChoice<ThemeMode>
-                label={t('settings.theme.title')}
-                value={prefs.themeMode}
-                onChange={preferences.setThemeMode}
-                options={[
-                  { value: 'light', label: t('theme.light') },
-                  { value: 'dark', label: t('theme.dark') },
-                  { value: 'system', label: t('theme.system') },
-                ]}
-              />
-            }
-          />
-          <SettingsRow
-            icon="palette"
-            title={t('settings.seed.title')}
-            description={t('settings.seed.desc')}
-            className="settings-row--seed"
-          >
-            <SeedPicker value={prefs.seed} onChange={preferences.setSeed} />
-          </SettingsRow>
-        </SettingsGroup>
-
-        <SettingsGroup title={t('settings.language.title')} hint={t('settings.language.desc')}>
-          <SettingsRow
-            icon="language"
-            title={t('settings.language.title')}
-            trailing={
-              <SegmentedChoice<LanguagePref>
-                label={t('settings.language.title')}
-                value={language}
-                onChange={setPref}
-                options={[
-                  { value: 'system', label: t('language.system') },
-                  { value: 'zh', label: t('language.zh') },
-                  { value: 'en', label: t('language.en') },
-                ]}
-              />
-            }
-          />
-        </SettingsGroup>
-
-        <SettingsGroup
           title={t('settings.local.title')}
           hint={t('settings.local.hint')}
+          id={`settings-local`}
         >
           <SettingsRow
             icon="computer"

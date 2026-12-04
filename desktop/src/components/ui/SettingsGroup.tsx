@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 interface SettingsGroupProps {
+  id?: string;
   title: string;
   hint?: string;
   count?: string;
@@ -9,6 +10,7 @@ interface SettingsGroupProps {
 }
 
 export function SettingsGroup({
+  id,
   title,
   hint,
   count,
@@ -16,7 +18,10 @@ export function SettingsGroup({
   className = '',
 }: SettingsGroupProps) {
   return (
-    <section className={`settings-group${className ? ` ${className}` : ''}`}>
+    <section
+      id={id}
+      className={`settings-group${className ? ` ${className}` : ''}`}
+    >
       <div className="settings-group__head">
         <div>
           <h2 className="settings-group__title">{title}</h2>

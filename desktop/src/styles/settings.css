@@ -2,8 +2,16 @@
   max-width: var(--page-narrow);
 }
 
+.section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 22px;
+}
+
 .settings-group {
-  margin-bottom: 30px;
+  margin-bottom: 26px;
+  scroll-margin-top: 16px;
 }
 
 .settings-group__head {
@@ -18,6 +26,10 @@
   font: var(--type-title-small);
   letter-spacing: 0.1px;
   color: var(--md-primary);
+}
+
+.settings-group__head {
+  scroll-margin-top: 16px;
 }
 
 .settings-group__hint {

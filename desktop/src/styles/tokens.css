@@ -84,12 +84,11 @@
     0 1px 2px rgba(0, 0, 0, 0.06);
   --shadow-dialog: 0 32px 80px -28px rgba(0, 0, 0, 0.5);
 
-  --titlebar-h: 48px;
-  --rail-w: 84px;
-  --rail-gutter: 118px;
+  --titlebar-h: 40px;
+  --sidebar-w: 228px;
   --page-max: 1120px;
   --page-narrow: 820px;
-  --page-pad-x: 40px;
+  --page-pad-x: 36px;
 }
 
 :root[data-theme='dark'] {
@@ -103,6 +102,6 @@
 @media (max-width: 1040px) {
   :root {
     --page-pad-x: 28px;
-    --rail-gutter: 104px;
+    --sidebar-w: 204px;
   }
 }

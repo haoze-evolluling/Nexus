@@ -54,11 +54,13 @@ export function ReceiverCard({
       ? 'state-dot state-dot--busy'
       : 'state-dot';
 
+  const volume = Math.round((status?.micVolume ?? 800) / 10);
+
   return (
     <article className={`receiver${connected ? ' receiver--connected' : ''}`}>
       <div className="receiver__head">
         <span className="receiver__icon">
-          <Icon name="graphic_eq" size={23} filled />
+          <Icon name={microphone ? 'mic' : 'headphones'} size={22} filled />
         </span>
         <div className="receiver__copy">
           <div className="receiver__name">{device.name}</div>
@@ -101,11 +103,9 @@ export function ReceiverCard({
           <span className={dotClass} />
           {statusLabel}
         </span>
-        {connected ? (
+        {connected && status ? (
           <span className="receiver__meta">
-            {microphone
-              ? `${Math.round(status.bitrate / 1000)} kbps · ${modeLabel}`
-              : `${Math.round(status.bitrate / 1000)} kbps · ${status.frameMs} ms`}
+            {`${Math.round(status.bitrate / 1000)} kbps · ${status.frameMs} ms`}
           </span>
         ) : (
           <span
@@ -118,28 +118,30 @@ export function ReceiverCard({
         )}
       </div>
 
-      {connected && !microphone ? (
-        <div className="receiver__channel">
-          <span className="receiver__channel-label">{t('devices.channel')}</span>
-          <SegmentedChoice
-            compact
-            label={t('devices.channel')}
-            value={status.channelRoute}
-            onChange={(route) => onRoute(device.id, route)}
-            options={[
-              { value: 'stereo', label: t('channel.stereo') },
-              { value: 'left', label: t('channel.left') },
-              { value: 'right', label: t('channel.right') },
-            ]}
-          />
+      {connected && status && !microphone ? (
+        <div className="receiver__controls">
+          <div className="receiver__control-row">
+            <span className="receiver__control-label">{t('devices.channel')}</span>
+            <SegmentedChoice
+              compact
+              label={t('devices.channel')}
+              value={status.channelRoute}
+              onChange={(route) => onRoute(device.id, route)}
+              options={[
+                { value: 'stereo', label: t('channel.stereo') },
+                { value: 'left', label: t('channel.left') },
+                { value: 'right', label: t('channel.right') },
+              ]}
+            />
+          </div>
         </div>
       ) : null}
 
-      {connected && microphone ? (
-        <div className="receiver__mic">
-          <span className="receiver__channel-label">{t('devices.mic')}</span>
-          {status.micActive ? (
-            <span className="receiver__mic-controls">
+      {connected && status && microphone ? (
+        <div className="receiver__controls">
+          <div className="receiver__control-row">
+            <span className="receiver__control-label">{t('devices.mic')}</span>
+            {status.micActive ? (
               <Button
                 variant="text"
                 small
@@ -147,36 +149,43 @@ export function ReceiverCard({
               >
                 {status.micMuted ? t('devices.micUnmute') : t('devices.micMute')}
               </Button>
-              <input
-                className="slider"
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={Math.round((status.micVolume ?? 800) / 10)}
-                aria-label={t('devices.micVolume')}
-                onChange={(event) =>
-                  onMicVolume(device.id, Number(event.target.value) * 10)
-                }
-              />
-              <span className="receiver__meta">
-                {Math.round((status.micVolume ?? 800) / 10)}%
-              </span>
-              <progress
-                className="receiver__level"
-                max={1000}
-                value={status.micLevel ?? 0}
-                aria-label={t('devices.micLevel')}
-              />
-            </span>
-          ) : (
-            <span className="receiver__meta">{t('devices.micOff')}</span>
-          )}
+            ) : (
+              <span className="receiver__meta">{t('devices.micOff')}</span>
+            )}
+          </div>
+          {status.micActive ? (
+            <>
+              <div className="receiver__mic-row">
+                <Icon name="mic" size={16} />
+                <input
+                  className="slider"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={volume}
+                  aria-label={t('devices.micVolume')}
+                  onChange={(event) =>
+                    onMicVolume(device.id, Number(event.target.value) * 10)
+                  }
+                />
+                <span className="receiver__meta">{volume}%</span>
+              </div>
+              <div className="receiver__mic-level">
+                <span className="receiver__control-label">
+                  {t('devices.micLevel')}
+                </span>
+                <progress
+                  className="receiver__level"
+                  max={1000}
+                  value={status.micLevel ?? 0}
+                  aria-label={t('devices.micLevel')}
+                />
+              </div>
+            </>
+          ) : null}
+          <span className="receiver__hint">{t('devices.micHint')}</span>
         </div>
-      ) : null}
-
-      {connected && microphone ? (
-        <span className="receiver__mic-hint">{t('devices.micHint')}</span>
       ) : null}
     </article>
   );

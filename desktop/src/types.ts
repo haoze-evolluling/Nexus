@@ -3,7 +3,7 @@ export type Locale = 'zh' | 'en';
 export type LanguagePref = 'system' | Locale;
 export type ChannelRoute = 'stereo' | 'left' | 'right';
 export type AudioMode = 'speaker' | 'microphone';
-export type Tab = 'devices' | 'settings' | 'about';
+export type Tab = 'devices' | 'audio' | 'settings' | 'about';
 
 export interface Preferences {
   bitrate: number;
