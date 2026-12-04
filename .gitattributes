@@ -1,0 +1,5 @@
+# Valve's signed driver catalogs hash the INF bytes, so these driver files must
+# be stored and checked out verbatim. The signed INFs use CRLF line endings;
+# normalizing them to LF makes pnputil reject the package with
+# SPAPI_E_FILE_HASH_NOT_IN_CATALOG (0xE000024B).
+desktop/src-tauri/resources/steam-audio/x64/* -text

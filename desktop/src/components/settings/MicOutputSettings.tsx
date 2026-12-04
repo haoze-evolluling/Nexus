@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { SettingsGroup } from '../ui/SettingsGroup';
 import { SettingsRow } from '../ui/SettingsRow';
 import { api } from '../../lib/bridge';
@@ -25,27 +25,30 @@ export function MicOutputSettings() {
   });
   const [status, setStatus] = useState<VirtualMicStatus | null>(null);
   const [error, setError] = useState('');
+  const [installing, setInstalling] = useState(false);
+  const [installNote, setInstallNote] = useState('');
+  const [installFailed, setInstallFailed] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([
+  const load = useCallback(async () => {
+    const [list, current, virtual] = await Promise.all([
       api.micOutputs(),
       api.getMicOutput(),
       api.virtualMicStatus(),
-    ])
-      .then(([list, current, virtual]) => {
-        if (cancelled) return;
-        setDevices(list);
-        setSelection(current);
-        setStatus(virtual);
-      })
-      .catch(() => {
-        if (!cancelled) setError(t('settings.mic.unavailable'));
-      });
+    ]);
+    setDevices(list);
+    setSelection(current);
+    setStatus(virtual);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    load().catch(() => {
+      if (!cancelled) setError(t('settings.mic.unavailable'));
+    });
     return () => {
       cancelled = true;
     };
-  }, [t]);
+  }, [load, t]);
 
   const change = async (value: string) => {
     const id = value || null;
@@ -64,12 +67,41 @@ export function MicOutputSettings() {
     }
   };
 
+  const install = async () => {
+    if (installing) return;
+    setInstalling(true);
+    setInstallNote('');
+    setInstallFailed(false);
+    try {
+      const virtual = await api.installVirtualMic();
+      setStatus(virtual);
+      if (virtual.available) {
+        await load();
+      } else {
+        // 退出码 3010 或端点尚未出现：重启后再配置一次即可。
+        setInstallNote(t('settings.mic.installReboot'));
+      }
+    } catch {
+      setInstallFailed(true);
+      setInstallNote(t('settings.mic.installFailed'));
+    } finally {
+      setInstalling(false);
+    }
+  };
+
   const missing =
     selection.id && !devices.some((device) => device.id === selection.id)
       ? selection
       : null;
   const virtualMissing = status !== null && !status.available;
   const selectedPhysical = !!selection.id && !selection.virtualMic;
+  const statusNote = status?.available
+    ? t('settings.mic.virtualReady', { name: status.deviceName })
+    : status?.driverPresent
+      ? t('settings.mic.driverPending')
+      : status
+        ? t('settings.mic.noVirtual')
+        : undefined;
 
   return (
     <SettingsGroup
@@ -80,17 +112,8 @@ export function MicOutputSettings() {
         icon="mic"
         title={t('settings.mic.output')}
         description={t('settings.mic.outputDesc')}
-        note={
-          error ||
-          (status?.available
-            ? t('settings.mic.virtualReady', { name: status.deviceName })
-            : status?.driverPresent
-              ? t('settings.mic.driverPending')
-              : status
-                ? t('settings.mic.noVirtual')
-                : undefined)
-        }
-        noteTone={error || virtualMissing ? 'error' : 'normal'}
+        note={error || installNote || statusNote}
+        noteTone={error || installFailed || virtualMissing ? 'error' : 'normal'}
         trailing={
           <select
             className="select-field"
@@ -132,6 +155,14 @@ export function MicOutputSettings() {
           icon="download"
           title={t('settings.mic.installTitle')}
           description={t('settings.mic.installDesc')}
+          note={installing ? t('settings.mic.installing') : undefined}
+          noteTone="normal"
+          onClick={installing ? undefined : () => void install()}
+          trailing={
+            <span className="receiver__meta">
+              {installing ? t('settings.mic.installingShort') : t('settings.mic.installAction')}
+            </span>
+          }
         />
       )}
       {selectedPhysical || status?.available ? (

@@ -82,6 +82,20 @@ pub fn get_virtual_mic_status(state: State<'_, Arc<AppState>>) -> VirtualMicStat
     state_of(&state).virtual_mic_status()
 }
 
+/// Install or repair the bundled Steam Streaming audio driver. This raises a
+/// UAC prompt and may take a while, so it runs off the UI thread.
+#[tauri::command]
+pub async fn install_virtual_mic(state: State<'_, Arc<AppState>>) -> Result<VirtualMicStatus, String> {
+    let app = state_of(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::steam_audio::install()?;
+        app.refresh_mic_output();
+        Ok(app.virtual_mic_status())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub fn set_mic_volume(
     state: State<'_, Arc<AppState>>,

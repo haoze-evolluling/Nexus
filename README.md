@@ -20,7 +20,7 @@ The target host needs no driver, companion app, or proprietary receiver: input e
 - **A gamepad that adapts to the target** — Native, Android, and Web output modes; Xbox Series and PlayStation 5 skins; a draggable layout editor with persisted per-element positions; haptic feedback.
 - **Low-latency LAN audio** — 48 kHz stereo Opus at 10/20 ms frames and 64–192 kbps, WASAPI loopback capture, NTP-style clock sync, adaptive jitter buffering, per-device Left/Right/Stereo routing, and multi-receiver calibration.
 - **Two independent wireless-audio modes** — choose **Speaker** (PC audio plays on the phone) or **Microphone** (the phone becomes a PC microphone) on the Android device. Each mode runs only its own pipeline, so the phone never holds the microphone in speaker mode and never decodes downlink audio in microphone mode.
-- **Phone as a real PC microphone** — the microphone uplink carries 48 kHz mono Opus at 48 kbps with VOIP tuning, in-band FEC, DTX and AGC. On Windows the decoded stream is written into a virtual audio endpoint (auto-detected, with Valve's Steam Streaming Microphone installed and configured by the Nexus installer), so calls, games and streaming apps can select it as a normal microphone. Per-phone volume/mute and a live input meter are available on the desktop; echo cancellation remains best-effort and headphones are recommended.
+- **Phone as a real PC microphone** — the microphone uplink carries 48 kHz mono Opus at 48 kbps with VOIP tuning, in-band FEC, DTX and AGC. On Windows the decoded stream is written into a virtual audio endpoint (auto-detected, with Valve's Steam Streaming Microphone installed and configured by the Nexus installer or from **Settings → Phone microphone**), so calls, games and streaming apps can select it as a normal microphone. Per-phone volume/mute and a live input meter are available on the desktop; echo cancellation remains best-effort and headphones are recommended.
 - **A real desktop app again** — frameless Material 3 Expressive window with live receiver discovery, multi-device session management, trusted-device controls, and an Inno Setup installer.
 - **Private by design** — local-network only, nonce-based handshakes, explicit approval prompts, remember-device whitelists, and instant session teardown.
 
@@ -315,7 +315,7 @@ Artifacts are collected in `desktop/release/`.
 2. Open **Wireless Audio** on Android, grant local-network permission, and choose **Speaker** or **Microphone** before connecting (the mode cannot change while connected).
 3. Launch `Nexus.exe`. The desktop discovers the receiver over mDNS and shows its mode.
 4. On the **Receivers** page, select the device and connect. Approve the request on the Android side; choose **Remember** for future sessions.
-5. In microphone mode, the installer has already installed and configured Valve's Steam Streaming Microphone. Open **Settings → Phone microphone** and confirm a device marked **Virtual microphone** is selected, then pick its recording endpoint in your call/game app.
+5. In microphone mode, open **Settings → Phone microphone**. If no virtual device is detected, click **Install**, approve the administrator prompt, and (if Windows asks for a reboot) restart and click **Install** once more. Confirm a device marked **Virtual microphone** is selected, then pick its recording endpoint in your call/game app.
 6. Adjust bitrate, frame length, channel route, NTP, and trusted devices in **Settings**. Audio keeps streaming while other desktop pages are open.
 
 ---

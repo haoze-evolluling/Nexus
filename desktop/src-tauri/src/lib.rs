@@ -64,6 +64,7 @@ pub fn run() {
             commands::get_mic_output,
             commands::set_mic_output,
             commands::get_virtual_mic_status,
+            commands::install_virtual_mic,
             commands::set_mic_volume,
             commands::set_mic_muted,
             commands::get_pending_requests,

@@ -369,6 +369,14 @@ impl Drop for MicUplink {
 
 fn render_loop(inner: Arc<MicInner>) {
     let com_ready = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).is_ok() };
+    // The driver may have been installed after the app started; resolve the
+    // automatic virtual-mic choice once for each new uplink instead of
+    // silently falling back to the physical default output.
+    if inner.output.get().is_none() {
+        if let Some(id) = crate::mic_output::best_virtual_id() {
+            inner.output.set(Some(id));
+        }
+    }
     let mut client: Option<RenderClient> = None;
     let mut opened_for: Option<String> = None;
     let mut opened = false;

@@ -475,6 +475,13 @@ impl AppState {
         crate::mic_output::virtual_mic_status(self.mic_output.get().as_deref())
     }
 
+    /// Re-resolve the auto selection after the virtual driver appears.
+    pub fn refresh_mic_output(&self) {
+        if self.config.mic_output_id().is_none() {
+            self.mic_output.set(crate::mic_output::best_virtual_id());
+        }
+    }
+
     pub fn emit_mic_status(&self, session: &Arc<Session>) {
         let snapshot = session.status.lock().ok().map(|mut status| {
             status.mic_active = session.mic.is_active();

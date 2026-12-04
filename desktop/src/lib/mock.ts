@@ -228,6 +228,15 @@ export function createMockBridge() {
         selectedVirtual: true,
       };
     },
+    async installVirtualMic() {
+      return {
+        available: true,
+        deviceName: 'Steam Streaming Microphone',
+        driverPresent: true,
+        driverInstalled: true,
+        selectedVirtual: true,
+      };
+    },
     async setMicVolume(deviceId: string, volume: number): Promise<void> {
       const current = statusOf(deviceId);
       if (current) {

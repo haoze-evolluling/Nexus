@@ -2,15 +2,26 @@
 //!
 //! Nexus uses Valve's WHQL-signed Steam Streaming audio driver (the same
 //! approach as MicYou, GPL-3.0) so the phone can appear as a normal recording
-//! endpoint. The installer stages the driver with `pnputil` and configures the
-//! endpoints; this module only reports whether the driver/endpoint is present
-//! so the settings UI can explain what is missing.
+//! endpoint. This module reports whether the driver/endpoint is present and
+//! can run the bundled setup script on demand, because a per-user installer
+//! cannot reliably elevate the `pnputil` step on its own.
 
-use std::path::PathBuf;
+use std::os::windows::process::CommandExt;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+/// Detach the helper from the GUI process so no console window flashes.
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Names exposed by Valve's driver; Windows appends an endpoint index in some
 /// locales, so match the stable prefix.
 pub const DRIVER_NAME: &str = "SteamStreamingMicrophone";
+
+/// A UAC prompt can stay open indefinitely, so setup is bounded.
+const INSTALL_TIMEOUT: Duration = Duration::from_secs(300);
+/// Endpoints are created asynchronously after the driver package is added.
+const ENDPOINT_WAIT: Duration = Duration::from_secs(20);
 
 /// The driver package is staged even if its endpoint is disabled.
 pub fn driver_present() -> bool {
@@ -37,3 +48,66 @@ pub fn is_installed() -> bool {
         })
 }
 
+/// Locate `install.ps1` in the installed layout or a development checkout.
+pub fn script_path() -> Option<PathBuf> {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let installed = dir.join("resources/steam-audio/install.ps1");
+            if installed.is_file() {
+                return Some(installed);
+            }
+        }
+    }
+    let dev = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/steam-audio/install.ps1");
+    dev.is_file().then_some(dev)
+}
+
+/// Install and configure the driver through one elevated PowerShell process.
+/// The caller re-reads [`is_installed`] afterwards: exit code 3010 means the
+/// package was staged and the endpoint only appears after a reboot.
+pub fn install() -> Result<(), String> {
+    let script = script_path().ok_or_else(|| "install_script_missing".to_string())?;
+    let script_arg = format!("'{}'", script.to_string_lossy().replace('\'', "''"));
+    let command = format!(
+        "$p = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',{script_arg}) -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode"
+    );
+
+    let mut child = Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-Command", &command])
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("start_elevation: {e}"))?;
+
+    let deadline = Instant::now() + INSTALL_TIMEOUT;
+    let code = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status.code().unwrap_or(-1),
+            Ok(None) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(200));
+            }
+            Ok(None) => {
+                let _ = child.kill();
+                return Err("install_timeout".to_string());
+            }
+            Err(e) => return Err(format!("wait_install: {e}")),
+        }
+    };
+
+    // UAC cancellation surfaces as a non-zero outer PowerShell exit because
+    // Start-Process throws before the inner script runs.
+    if code != 0 && code != 3010 {
+        return Err(format!("install_failed: {code}"));
+    }
+
+    let wait_until = Instant::now() + ENDPOINT_WAIT;
+    while Instant::now() < wait_until {
+        if is_installed() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    Ok(())
+}
