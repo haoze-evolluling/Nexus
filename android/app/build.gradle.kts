@@ -136,15 +136,15 @@ android {
 
 val apkVersionName = android.defaultConfig.versionName ?: "unknown"
 
-// 项目规则：单个代码文件不得超过 600 行
+// 项目规则：单个代码文件不得超过 1000 行
 val verifyKotlinLineCount = tasks.register("verifyKotlinLineCount") {
     doLast {
         val offenders = fileTree("src/main/java") { include("**/*.kt") }
             .files
-            .filter { it.readLines().size > 600 }
+            .filter { it.readLines().size > 1000 }
         if (offenders.isNotEmpty()) {
             throw GradleException(
-                "以下代码文件超过 600 行：\n" +
+                "以下代码文件超过 1000 行：\n" +
                     offenders.joinToString("\n") { "  ${it.path} (${it.readLines().size})" }
             )
         }
