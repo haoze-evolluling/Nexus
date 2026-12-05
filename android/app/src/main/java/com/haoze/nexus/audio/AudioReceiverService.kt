@@ -35,6 +35,9 @@ class AudioReceiverService : Service() {
     @Volatile private var cachedSettings = AudioSettings()
     @Volatile private var cachedTrustedPcs = emptySet<String>()
     @Volatile private var cachedMode = AudioMode.SPEAKER
+    private val settingsSync = AudioSettingsSync { bytes, address, port ->
+        socket.sendAudioSettings(bytes, address, port)
+    }
 
     private var socket: DatagramSocket? = null
     private var worker: Thread? = null
@@ -81,7 +84,11 @@ class AudioReceiverService : Service() {
         cachedMode = initialMode
         ConnectionBus.mode.value = initialMode
         serviceScope.launch {
-            repository.settings.collect { cachedSettings = it }
+            repository.settings.collect { current ->
+                cachedSettings = current
+                runCatching { nsdRegistrar.update(current, cachedMode) }
+                settingsSync.onLocalSettings(sessionController.activePc, current)
+            }
         }
         serviceScope.launch {
             repository.mode.collect { mode ->
@@ -107,8 +114,10 @@ class AudioReceiverService : Service() {
             if (micAction && cachedMode.isMicrophone) micManager.start() else micManager.stop()
         }
         val initialSettings = runBlocking { repository.settings.first() }
+        settingsSync.resetConnection()
         try {
             nsdRegistrar.register(initialSettings, cachedMode)
+            settingsSync.setAdvertised(true)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to register NSD service: ${e.message}", e)
         }
@@ -138,6 +147,7 @@ class AudioReceiverService : Service() {
         socket?.close()
         worker?.interrupt()
         nsdRegistrar.unregister()
+        settingsSync.setAdvertised(false)
         notificationManager.dismissAuthNotification()
         mediaSessionManager.release()
         sessionController.clear()
@@ -191,6 +201,7 @@ class AudioReceiverService : Service() {
         }
 
         fun resetAudioSession() {
+            settingsSync.resetConnection()
             sessionController.activePc = null
             activeSession = 0L
             highest = 0L
@@ -397,10 +408,13 @@ class AudioReceiverService : Service() {
                 }
 
                 val control = SettingsControl.decode(datagram.data, datagram.length)
-                if (control != null && sessionController.fromActivePc(datagram.address, datagram.port)) {
-                    val incoming = AudioSettings(control.bitrateKbps, control.frameMs, control.updatedAtMs, control.deviceId)
-                    settings = incoming
-                    serviceScope.launch { repository.applyIfNewer(incoming) }
+                if (control != null && (control.session == 0L || control.session == activeSession) && sessionController.fromActivePc(datagram.address, datagram.port)) {
+                    serviceScope.launch {
+                        // Echo the version on the newly discovered data port too;
+                        // this completes bootstrapping when the PC initiated it.
+                        settingsSync.onRemoteSettings(control, datagram.address, datagram.port)
+                        repository.applyIfNewer(control.toAudioSettings())
+                    }
                     continue
                 }
 
@@ -413,6 +427,8 @@ class AudioReceiverService : Service() {
                         // 麦克风模式没有下行音频，心跳是手机获知电脑发送端口的
                         // 唯一来源；拿到后上行链路才能真正开始发送。
                         micTransport.update(datagram.address, datagram.port)
+                        settingsSync.resetConnection()
+                        settingsSync.onLocalSettings(sessionController.activePc, cachedSettings)
                     }
                     if (fromPc && heartbeat.kind == HeartbeatControl.KIND_PING) {
                         val pong = HeartbeatControl(HeartbeatControl.KIND_PONG, heartbeat.session, heartbeat.sequence, System.nanoTime()).encode()

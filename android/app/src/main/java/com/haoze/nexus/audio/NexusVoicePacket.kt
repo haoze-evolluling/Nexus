@@ -49,10 +49,16 @@ data class ReceiverFeedback(
     }
 }
 
-data class SettingsControl(val bitrateKbps: Int, val frameMs: Int, val updatedAtMs: Long, val deviceId: String) {
+data class SettingsControl(
+    val bitrateKbps: Int,
+    val frameMs: Int,
+    val updatedAtMs: Long,
+    val deviceId: String,
+    val session: Long = 0L,
+) {
     fun encode(): ByteArray {
         val b = ByteBuffer.allocate(40).order(ByteOrder.BIG_ENDIAN)
-        b.put("NXCS".toByteArray()).put(NexusProtocol.version.toByte()).put(1.toByte()).putShort(0)
+        b.put("NXCS".toByteArray()).put(NexusProtocol.version.toByte()).put(2.toByte()).putShort((session and 0xffffL).toInt().toShort())
         b.putInt(bitrateKbps * 1000).putShort(frameMs.toShort()).putShort(0).putLong(updatedAtMs)
         val id = deviceId.toByteArray().copyOf(16)
         b.put(id)
@@ -63,8 +69,9 @@ data class SettingsControl(val bitrateKbps: Int, val frameMs: Int, val updatedAt
             if (length != 40) return null
             val magic = data.copyOfRange(0, 4).decodeToString()
             if (magic != "NXCS") return null
-            if (data[4].toInt() != NexusProtocol.version || data[5].toInt() != 1) return null
+            if (data[4].toInt() != NexusProtocol.version || (data[5].toInt() != 1 && data[5].toInt() != 2)) return null
             val b = ByteBuffer.wrap(data, 0, length).order(ByteOrder.BIG_ENDIAN)
+            val session = if (data[5].toInt() == 2) (b.getShort(6).toLong() and 0xffffL) else 0L
             b.position(8)
             val bitrate = b.int / 1000
             val frame = b.short.toInt() and 0xffff
@@ -72,7 +79,7 @@ data class SettingsControl(val bitrateKbps: Int, val frameMs: Int, val updatedAt
             val updated = b.long
             val idBytes = ByteArray(16); b.get(idBytes)
             val id = idBytes.decodeToString().trimEnd('\u0000')
-            return SettingsControl(bitrate, frame, updated, id)
+            return SettingsControl(bitrate, frame, updated, id, session)
         }
     }
 }

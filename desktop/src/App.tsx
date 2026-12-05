@@ -28,11 +28,7 @@ function AppFrame() {
   const { t } = useI18n();
   const { toast, notify, dismiss } = useSnackbar();
   const preferences = usePreferences();
-  const devices = useDevices(
-    preferences.preferences,
-    notify,
-    preferences.adoptFromDevice
-  );
+  const devices = useDevices(preferences.preferences, notify);
   const connections = useConnRequests((message) => notify(message, 'error'));
   const frame = useWindowFrame();
   const [tab, setTab] = useState<Tab>(tabFromHash);

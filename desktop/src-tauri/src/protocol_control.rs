@@ -5,20 +5,37 @@ use super::protocol::VERSION;
 
 pub const SETTINGS_SIZE: usize = 40;
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Settings {
     /// Bits per second (the Android side divides by 1000 for display).
     pub bitrate: u32,
     pub frame_ms: u16,
     pub updated_at_ms: i64,
+    pub session: u32,
     pub device_id: String,
+}
+
+pub fn decode_settings(b: &[u8]) -> Option<Settings> {
+    if b.len() != SETTINGS_SIZE || &b[0..4] != b"NXCS" || b[4] != VERSION || !matches!(b[5], 1 | 2) {
+        return None;
+    }
+    let id = std::str::from_utf8(&b[24..40]).ok()?.trim_end_matches('\0');
+    Some(Settings {
+        bitrate: u32::from_be_bytes(b[8..12].try_into().ok()?),
+        frame_ms: u16::from_be_bytes(b[12..14].try_into().ok()?),
+        session: if b[5] == 2 { u16::from_be_bytes(b[6..8].try_into().ok()?) as u32 } else { 0 },
+        updated_at_ms: i64::from_be_bytes(b[16..24].try_into().ok()?),
+        device_id: id.to_string(),
+    })
 }
 
 pub fn encode_settings(s: &Settings) -> Vec<u8> {
     let mut b = vec![0u8; SETTINGS_SIZE];
     b[0..4].copy_from_slice(b"NXCS");
     b[4] = VERSION;
-    b[5] = 1;
+    b[4] = VERSION;
+    b[5] = 2;
+    b[6..8].copy_from_slice(&s.session.to_be_bytes()[2..]);
     b[8..12].copy_from_slice(&s.bitrate.to_be_bytes());
     b[12..14].copy_from_slice(&s.frame_ms.to_be_bytes());
     b[16..24].copy_from_slice(&(s.updated_at_ms as u64).to_be_bytes());
@@ -191,6 +208,30 @@ pub fn decode_timesync(b: &[u8]) -> Option<TimeSync> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn settings_round_trip_preserves_version_and_values() {
+        let original = Settings {
+            bitrate: 192_000,
+            frame_ms: 20,
+            updated_at_ms: 1_700_000_000_123,
+            device_id: "phone-1".into(),
+            session: 0x1234,
+        };
+        assert_eq!(decode_settings(&encode_settings(&original)), Some(original.clone()));
+        let mut invalid = encode_settings(&Settings {
+            bitrate: 128_000,
+            ..Settings::default()
+        });
+        invalid[5] = 3;
+        assert_eq!(decode_settings(&invalid), None);
+        assert_eq!(decode_settings(&invalid[..39]), None);
+        let mut legacy = encode_settings(&original);
+        legacy[5] = 1;
+        legacy[6] = 0;
+        legacy[7] = 0;
+        assert_eq!(decode_settings(&legacy), Some(Settings { session: 0, ..original }));
+    }
 
     fn control(kind: u8) -> Vec<u8> {
         let mut b = vec![0u8; MIC_CONTROL_SIZE];

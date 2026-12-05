@@ -1,6 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type {
+  AudioSettings,
   AggregateStatus,
   AuthorizedDevice,
   ChannelRoute,
@@ -33,8 +34,8 @@ const real = {
   setChannelRoute: (deviceId: string, route: ChannelRoute) =>
     invoke<void>('set_channel_route', { deviceId, route }),
   pendingRequests: () => invoke<ConnRequest[]>('get_pending_requests'),
-  saveLocalSettings: (bitrate: number, frameMs: number) =>
-    invoke<void>('save_local_settings', { bitrate, frameMs }),
+  saveLocalSettings: (settings: AudioSettings) =>
+    invoke<void>('save_local_settings', { settings }),
   micOutputs: () => invoke<MicOutputDevice[]>('list_mic_outputs'),
   getMicOutput: () => invoke<MicOutputSelection>('get_mic_output'),
   setMicOutput: (deviceId: string | null) =>
@@ -69,6 +70,7 @@ export type EventMap = {
   };
   'conn:request': ConnRequest;
   'conn:cancelled': string;
+  'settings:changed': AudioSettings;
 };
 
 export const api = mock ? mock.api : real;

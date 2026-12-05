@@ -2,7 +2,7 @@
 //! and receiver feedback handling.
 
 use std::net::{ToSocketAddrs, UdpSocket};
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender as MpscSender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -19,11 +19,12 @@ type Callback = Box<dyn Fn(Feedback) + Send + Sync>;
 type BitrateCallback = Box<dyn Fn(u32) + Send + Sync>;
 type ClockFn = Box<dyn Fn() -> u64 + Send + Sync>;
 type MicCallback = Box<dyn Fn(MicEvent) + Send + Sync>;
+type SettingsCallback = Box<dyn Fn(protocol_control::Settings) + Send + Sync>;
 
 struct Inner {
     socket: UdpSocket,
     session: u32,
-    frame_ms: u16,
+    frame_ms: AtomicU16,
     seq: AtomicU32,
     bitrate: AtomicU32,
     nonce: AtomicU64,
@@ -33,6 +34,7 @@ struct Inner {
     on_feedback: Mutex<Option<Callback>>,
     on_bitrate: Mutex<Option<BitrateCallback>>,
     on_mic: Mutex<Option<MicCallback>>,
+    on_settings: Mutex<Option<SettingsCallback>>,
     clock: Mutex<Option<ClockFn>>,
     heartbeat_seq: AtomicU32,
     last_heartbeat: Mutex<Instant>,
@@ -69,7 +71,7 @@ impl Sender {
         let inner = Arc::new(Inner {
             socket,
             session,
-            frame_ms,
+            frame_ms: AtomicU16::new(frame_ms),
             seq: AtomicU32::new(0),
             bitrate: AtomicU32::new(bitrate),
             nonce: AtomicU64::new(0),
@@ -79,6 +81,7 @@ impl Sender {
             on_feedback: Mutex::new(None),
             on_bitrate: Mutex::new(None),
             on_mic: Mutex::new(None),
+            on_settings: Mutex::new(None),
             clock: Mutex::new(None),
             heartbeat_seq: AtomicU32::new(0),
             // Send the first heartbeat immediately: in microphone mode the
@@ -123,6 +126,12 @@ impl Sender {
 
     pub fn set_mic_callback(&self, cb: MicCallback) {
         if let Ok(mut slot) = self.inner.on_mic.lock() {
+            *slot = Some(cb);
+        }
+    }
+
+    pub fn set_settings_callback(&self, cb: SettingsCallback) {
+        if let Ok(mut slot) = self.inner.on_settings.lock() {
             *slot = Some(cb);
         }
     }
@@ -205,7 +214,7 @@ impl Sender {
                 bitrate: self.inner.bitrate.load(Ordering::SeqCst),
                 session: self.inner.session,
                 sequence: seq,
-                frame_ms: self.inner.frame_ms,
+                frame_ms: self.inner.frame_ms.load(Ordering::SeqCst),
                 flags: protocol::FLAG_FEC | protocol::FLAG_DTX,
                 timestamp_ns,
             },
@@ -219,7 +228,13 @@ impl Sender {
             .map_err(|e| e.to_string())
     }
 
-    pub fn send_settings(&self, settings: protocol_control::Settings) -> Result<(), String> {
+    pub fn set_audio_settings(&self, bitrate: u32, frame_ms: u16) {
+        self.inner.bitrate.store(bitrate, Ordering::SeqCst);
+        self.inner.frame_ms.store(frame_ms, Ordering::SeqCst);
+    }
+
+    pub fn send_settings(&self, mut settings: protocol_control::Settings) -> Result<(), String> {
+        settings.session = self.inner.session;
         self.inner
             .socket
             .send(&protocol_control::encode_settings(&settings))
@@ -291,6 +306,19 @@ fn feedback_loop(inner: Arc<Inner>) {
         if let Some(c) = protocol::decode_conn(data) {
             if c.kind == protocol::CONN_RESPONSE && c.nonce == inner.nonce.load(Ordering::SeqCst) {
                 let _ = inner.conn_tx.send(c);
+            }
+            continue;
+        }
+
+        if let Some(settings) = protocol_control::decode_settings(data) {
+            if settings.session != 0 && settings.session != inner.session {
+                continue;
+            }
+            touch_feedback(&inner);
+            if let Ok(cb) = inner.on_settings.lock() {
+                if let Some(cb) = cb.as_ref() {
+                    cb(settings);
+                }
             }
             continue;
         }

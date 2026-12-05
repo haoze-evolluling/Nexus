@@ -56,8 +56,7 @@ impl AppState {
                 frame_ms: 0,
                 clock_anchor: None,
                 last_pcm: Instant::now(),
-                local_bitrate: 128_000,
-                local_frame_ms: 10,
+                audio_settings: AudioSettings::default(),
                 discovery: None,
                 advertisement: None,
                 gateway: None,
@@ -136,6 +135,10 @@ impl AppState {
 
     fn emit_status(&self, status: &DeviceStatus) {
         self.emit("stream:status", status.clone());
+    }
+
+    pub fn callback_weak(self: &Arc<Self>) -> Weak<AppState> {
+        Arc::downgrade(self)
     }
 
     pub fn stream_clock(&self) -> u64 {
@@ -495,14 +498,8 @@ impl AppState {
         }
     }
 
-    pub fn save_local_settings(&self, bitrate: u32, frame_ms: u16) {
-        if !VALID_BITRATES.contains(&bitrate) || (frame_ms != 10 && frame_ms != 20) {
-            return;
-        }
-        if let Ok(mut inner) = self.inner.lock() {
-            inner.local_bitrate = bitrate;
-            inner.local_frame_ms = frame_ms;
-        }
+    pub fn save_local_settings(self: &Arc<Self>, settings: AudioSettings) {
+        self.apply_local_audio_settings(&settings);
     }
 
     pub fn disconnect(&self, device_id: &str) -> Result<(), String> {

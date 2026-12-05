@@ -5,11 +5,11 @@ use std::sync::Arc;
 use tauri::State;
 
 use crate::app::AppState;
-use crate::ntp;
 use crate::mic_output::MicOutputDevice;
+use crate::ntp;
 use crate::types::{
-    AuthorizedDevice, ConnRequestInfo, Device, Identity, MicOutputSelection, NtpStatus, Status,
-    VirtualMicStatus,
+    AudioSettings, AuthorizedDevice, ConnRequestInfo, Device, Identity, MicOutputSelection,
+    NtpStatus, Status, VirtualMicStatus,
 };
 
 fn state_of(state: &State<'_, Arc<AppState>>) -> Arc<AppState> {
@@ -55,8 +55,8 @@ pub fn set_channel_route(
 }
 
 #[tauri::command]
-pub fn save_local_settings(state: State<'_, Arc<AppState>>, bitrate: u32, frame_ms: u16) {
-    state_of(&state).save_local_settings(bitrate, frame_ms);
+pub fn save_local_settings(state: State<'_, Arc<AppState>>, settings: AudioSettings) {
+    state_of(&state).save_local_settings(settings);
 }
 
 #[tauri::command]

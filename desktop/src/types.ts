@@ -5,6 +5,13 @@ export type ChannelRoute = 'stereo' | 'left' | 'right';
 export type AudioMode = 'speaker' | 'microphone';
 export type Tab = 'devices' | 'audio' | 'settings' | 'about';
 
+export interface AudioSettings {
+  bitrate: number;
+  frameMs: number;
+  updatedAtMs: number;
+  settingsDeviceId: string;
+}
+
 export interface Preferences {
   bitrate: number;
   frameMs: number;

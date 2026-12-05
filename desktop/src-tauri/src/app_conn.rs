@@ -4,16 +4,14 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::app::{
-    log, AppState, AUTH_TIMEOUT, REQUEST_TIMEOUT, STALE_AFTER, VALID_BITRATES,
-};
-use crate::session::{Calib, Pending, Session};
+use crate::app::{log, AppState, AUTH_TIMEOUT, REQUEST_TIMEOUT, STALE_AFTER, VALID_BITRATES};
+use crate::audio_sync;
 use crate::capture;
-use crate::discovery::Discovery;
 use crate::opus::Encoder;
 use crate::protocol::{self, Peer};
 use crate::protocol_control::{self, Settings as WireSettings};
 use crate::sender::Sender;
+use crate::session::{Calib, Pending, Session};
 use crate::types::*;
 
 impl AppState {
@@ -126,6 +124,32 @@ impl AppState {
             mic_muted: mic.muted(),
             mic_level: 0,
         };
+        let audio_settings = AudioSettings {
+            bitrate,
+            frame_ms,
+            updated_at_ms: device.updated_at_ms,
+            settings_device_id: device.settings_device_id.clone(),
+        };
+        let initial_settings = if audio_sync::valid(&audio_settings) {
+            let current = self
+                .inner
+                .lock()
+                .map(|inner| inner.audio_settings.clone())
+                .unwrap_or_default();
+            if audio_sync::valid(&current) {
+                // Refreshing mDNS may lag behind the connected UDP session.
+                // Keep the current audio values with the newly announced version.
+                AudioSettings {
+                    bitrate: current.bitrate,
+                    frame_ms: current.frame_ms,
+                    ..audio_settings.clone()
+                }
+            } else {
+                audio_settings.clone()
+            }
+        } else {
+            audio_settings.clone()
+        };
         let status_fallback = status.clone();
         let session = Arc::new(Session {
             device: device.clone(),
@@ -135,19 +159,14 @@ impl AppState {
             status: Mutex::new(status),
             channel_route: Mutex::new("stereo".to_string()),
             stale: std::sync::atomic::AtomicBool::new(false),
+            audio_settings: Mutex::new(initial_settings.clone()),
             calib: Mutex::new(Calib::default()),
             mic,
         });
 
+        self.initialize_audio_settings(audio_settings);
         Self::install_callbacks(self, &session);
-        if device.updated_at_ms > 0 || !device.settings_device_id.is_empty() {
-            let _ = session.sender.send_settings(WireSettings {
-                bitrate,
-                frame_ms,
-                updated_at_ms: device.updated_at_ms,
-                device_id: device.settings_device_id.clone(),
-            });
-        }
+        let initial_settings = session.audio_settings();
 
         // Only speaker sessions need the WASAPI loopback capture. A microphone
         // session uses the same UDP session for the opposite direction.
@@ -164,6 +183,17 @@ impl AppState {
         };
         if let Some(previous) = previous {
             previous.sender.close();
+        }
+        // The listener must be active before sending the first settings packet:
+        // the phone may answer immediately on the newly discovered UDP port.
+        if audio_sync::valid(&initial_settings) {
+            let _ = session.sender.send_settings(WireSettings {
+                bitrate: initial_settings.bitrate,
+                frame_ms: initial_settings.frame_ms,
+                updated_at_ms: initial_settings.updated_at_ms,
+                device_id: initial_settings.settings_device_id.clone(),
+                ..WireSettings::default()
+            });
         }
         // A disconnect/monitor sweep may have stopped capture in the tiny
         // window before this session was installed; restore it if so.
@@ -190,6 +220,24 @@ impl AppState {
         let device_id = session.device.id.clone();
         let device_name = session.device.name.clone();
         let marker = session.sender.session_id();
+
+        let weak = Arc::downgrade(state);
+        let settings_id = device_id.clone();
+        let settings_session = session.clone();
+        session
+            .sender
+            .set_settings_callback(Box::new(move |settings| {
+                let Some(state) = weak.upgrade() else { return };
+                let current = state
+                    .inner
+                    .lock()
+                    .ok()
+                    .and_then(|inner| inner.sessions.get(&settings_id).cloned());
+                if current.map(|current| current.sender.session_id()) != Some(marker) {
+                    return;
+                }
+                state.receive_audio_settings(&settings_session, settings);
+            }));
 
         let mic = session.mic.clone();
         let weak = Arc::downgrade(state);
@@ -279,6 +327,14 @@ impl AppState {
             if current.sender.session_id() != marker {
                 return;
             }
+            if state
+                .inner
+                .lock()
+                .map(|inner| audio_sync::valid(&inner.audio_settings))
+                .unwrap_or(false)
+            {
+                return;
+            }
             if let Ok(mut encoder) = current.encoder.lock() {
                 let _ = encoder.set_bitrate(next);
             }
@@ -331,8 +387,8 @@ impl AppState {
         let trusted = self.config.is_authorized(&peer.device_id);
 
         if let Some(session) = session {
-            let same_endpoint = session.device.host == peer.addr.ip().to_string()
-                && session.mode == peer.mode;
+            let same_endpoint =
+                session.device.host == peer.addr.ip().to_string() && session.mode == peer.mode;
             if same_endpoint && session.sender.conn_nonce() == peer.nonce {
                 // Retransmissions of one handshake must not rebuild the session.
                 // In particular, a delayed audio start must not reset it again.
@@ -495,11 +551,26 @@ impl AppState {
 
     pub fn device_from_peer(&self, peer: &Peer) -> Device {
         let name = peer.name.trim();
-        let (bitrate, frame_ms) = self
+        let (bitrate, frame_ms, audio_settings) = self
             .inner
             .lock()
-            .map(|inner| (inner.local_bitrate, inner.local_frame_ms))
-            .unwrap_or((128_000, 10));
+            .map(|inner| {
+                let settings = inner.audio_settings.clone();
+                (
+                    if settings.bitrate == 0 {
+                        128_000
+                    } else {
+                        settings.bitrate
+                    },
+                    if settings.frame_ms == 0 {
+                        10
+                    } else {
+                        settings.frame_ms
+                    },
+                    settings,
+                )
+            })
+            .unwrap_or((128_000, 10, AudioSettings::default()));
         Device {
             name: if name.is_empty() {
                 "Android device".into()
@@ -515,39 +586,9 @@ impl AppState {
             bitrate,
             frame_ms,
             supported_frame_ms: vec![10, 20],
-            updated_at_ms: 0,
-            settings_device_id: String::new(),
+            updated_at_ms: audio_settings.updated_at_ms,
+            settings_device_id: audio_settings.settings_device_id,
             mode: protocol::mode_name(peer.mode).to_string(),
         }
-    }
-
-    pub fn discover(self: &Arc<Self>) -> Result<(), String> {
-        let weak = Arc::downgrade(self);
-        let on_device = Box::new(move |device: Device| {
-            if let Some(state) = weak.upgrade() {
-                state.emit("device:found", device);
-            }
-        });
-        let weak = Arc::downgrade(self);
-        let on_lost = Box::new(move |device_id: String| {
-            if let Some(state) = weak.upgrade() {
-                state.emit("device:lost", device_id);
-            }
-        });
-        let discovery = Discovery::start(on_device, on_lost)?;
-        let previous = {
-            let mut inner = self.inner.lock().map_err(|_| msg("err_control"))?;
-            inner.discovery.replace(discovery)
-        };
-        drop(previous);
-        Ok(())
-    }
-
-    pub fn list_authorized(&self) -> Vec<AuthorizedDevice> {
-        self.config.list()
-    }
-
-    pub fn remove_authorized(&self, device_id: &str) {
-        self.config.remove(device_id);
     }
 }

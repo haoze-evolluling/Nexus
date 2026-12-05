@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '../lib/bridge';
+import { api, on } from '../lib/bridge';
 import { useI18n } from '../lib/i18n';
 import { DEFAULT_SEED, THEME_SEEDS } from '../lib/theme';
 import type {
+  AudioSettings,
   AuthorizedDevice,
-  Device,
   Identity,
   NtpStatus,
   Preferences,
@@ -16,7 +16,9 @@ const deviceIdKey = 'nexus.desktop.device_id';
 const NTP_DEFAULT = 'ntp.aliyun.com';
 const BITRATES = [64000, 96000, 128000, 192000];
 
-const localDeviceId = localStorage.getItem(deviceIdKey) ?? crypto.randomUUID();
+const localDeviceId = (localStorage.getItem(deviceIdKey) ?? crypto.randomUUID())
+  .replace(/-/g, '')
+  .slice(0, 16);
 localStorage.setItem(deviceIdKey, localDeviceId);
 
 const defaults: Preferences = {
@@ -45,7 +47,7 @@ function normalize(raw: unknown): Preferences {
     seed,
     updatedAtMs: Number(value?.updatedAtMs) || 0,
     deviceId:
-      typeof value?.deviceId === 'string' && value.deviceId
+      typeof value?.deviceId === 'string' && value.deviceId.length <= 16
         ? value.deviceId
         : localDeviceId,
   };
@@ -71,34 +73,54 @@ export function usePreferences() {
 
   useEffect(() => {
     localStorage.setItem(settingsKey, JSON.stringify(preferences));
-    api.saveLocalSettings(preferences.bitrate, preferences.frameMs).catch(() => {});
   }, [preferences]);
+
+  useEffect(() => {
+    api.saveLocalSettings({
+      bitrate: preferences.bitrate,
+      frameMs: preferences.frameMs,
+      updatedAtMs: preferences.updatedAtMs,
+      settingsDeviceId: preferences.deviceId,
+    }).catch(() => {});
+  }, [preferences.bitrate, preferences.frameMs, preferences.updatedAtMs, preferences.deviceId]);
 
   const touch = useCallback((next: Partial<Preferences>) => {
     setPreferences((prev) => ({
       ...prev,
       ...next,
-      updatedAtMs: Date.now(),
+      updatedAtMs: Math.max(Date.now(), prev.updatedAtMs + 1),
       deviceId: localDeviceId,
     }));
   }, []);
 
-  /** 接收端广播了更新的音频参数时，整组采纳，避免两端来回覆盖。 */
-  const adoptFromDevice = useCallback((device: Device) => {
-    setPreferences((prev) => ({
-      ...prev,
-      bitrate: BITRATES.includes(device.bitrate) ? device.bitrate : prev.bitrate,
-      frameMs: device.frameMs === 20 ? 20 : 10,
-      updatedAtMs: device.updatedAtMs,
-      deviceId: device.settingsDeviceId || prev.deviceId,
-    }));
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    void on('settings:changed', (settings: AudioSettings) => {
+      if (!active) return;
+      setPreferences((prev) => ({
+        ...prev,
+        bitrate: settings.bitrate,
+        frameMs: settings.frameMs,
+        updatedAtMs: settings.updatedAtMs,
+        deviceId: settings.settingsDeviceId,
+      }));
+    }).then((dispose) => {
+      if (active) unlisten = dispose;
+      else dispose();
+    });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
   }, []);
 
-  const setThemeMode = useCallback(
-    (themeMode: ThemeMode) => touch({ themeMode }),
-    [touch]
-  );
-  const setSeed = useCallback((seed: number) => touch({ seed }), [touch]);
+  const setThemeMode = useCallback((themeMode: ThemeMode) => {
+    setPreferences((prev) => ({ ...prev, themeMode }));
+  }, []);
+  const setSeed = useCallback((seed: number) => {
+    setPreferences((prev) => ({ ...prev, seed }));
+  }, []);
 
   const refreshIdentity = useCallback(async () => {
     try {
@@ -206,7 +228,6 @@ export function usePreferences() {
     ntpTone,
     testingNtp,
     touch,
-    adoptFromDevice,
     setThemeMode,
     setSeed,
     refreshIdentity,

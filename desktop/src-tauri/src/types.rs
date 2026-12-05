@@ -19,6 +19,16 @@ pub fn msgf(code: &str, detail: impl std::fmt::Display) -> String {
     }
 }
 
+/// Versioned audio settings shared over discovery and connected sessions.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AudioSettings {
+    pub bitrate: u32,
+    pub frame_ms: u16,
+    pub updated_at_ms: i64,
+    pub settings_device_id: String,
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Device {

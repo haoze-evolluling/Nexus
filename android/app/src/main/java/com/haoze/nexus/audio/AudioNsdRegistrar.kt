@@ -44,7 +44,7 @@ class AudioNsdRegistrar(private val context: Context) {
             setAttribute("frame_ms", NexusProtocol.supportedFrameMilliseconds.joinToString(","))
             setAttribute("current_frame_ms", settings.frameMs.toString())
             setAttribute("settings_updated_at", settings.updatedAtMs.toString())
-            setAttribute("settings_device_id", settings.deviceId)
+            setAttribute("settings_device_id", settings.settingsDeviceId)
         }
 
         registration = object : NsdManager.RegistrationListener {

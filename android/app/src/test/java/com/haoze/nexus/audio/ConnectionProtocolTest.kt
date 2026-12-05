@@ -85,6 +85,18 @@ class ConnectionProtocolTest {
     }
 
     @Test
+    fun testSettingsControlSupportsLegacyAndSession() {
+        val current = SettingsControl(192, 20, 1234L, "phone-1", 0x1234L)
+        assertEquals(current, SettingsControl.decode(current.encode(), 40))
+        val legacy = current.encode().also {
+            it[5] = 1
+            it[6] = 0
+            it[7] = 0
+        }
+        assertEquals(0L, SettingsControl.decode(legacy, 40)?.session)
+    }
+
+    @Test
     fun testStateTransitionsOnDisconnect() {
         // CONNECTED on LOCAL_DISCONNECT goes directly to IDLE
         assertEquals(ConnectionState.IDLE, nextConnectionState(ConnectionState.CONNECTED, ConnectionEvent.LOCAL_DISCONNECT))

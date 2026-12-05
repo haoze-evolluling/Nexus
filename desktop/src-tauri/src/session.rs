@@ -14,7 +14,7 @@ use crate::mic::MicUplink;
 use crate::opus::Encoder;
 use crate::protocol::Peer;
 use crate::sender::Sender;
-use crate::types::{ConnRequestInfo, Device, DeviceStatus};
+use crate::types::{AudioSettings, ConnRequestInfo, Device, DeviceStatus};
 
 pub struct Calib {
     pub phase: i32,
@@ -43,6 +43,7 @@ pub struct Session {
     pub status: Mutex<DeviceStatus>,
     pub channel_route: Mutex<String>,
     pub stale: AtomicBool,
+    pub audio_settings: Mutex<AudioSettings>,
     pub calib: Mutex<Calib>,
     pub mic: Arc<MicUplink>,
 }
@@ -60,8 +61,7 @@ pub struct Inner {
     pub frame_ms: u16,
     pub clock_anchor: Option<Instant>,
     pub last_pcm: Instant,
-    pub local_bitrate: u32,
-    pub local_frame_ms: u16,
+    pub audio_settings: AudioSettings,
     pub discovery: Option<Discovery>,
     pub advertisement: Option<Advertisement>,
     pub gateway: Option<Gateway>,

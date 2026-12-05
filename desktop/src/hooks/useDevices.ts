@@ -10,20 +10,9 @@ import type {
   StatusInfo,
 } from '../types';
 
-function isNewer(
-  a: { updatedAtMs: number; deviceId: string },
-  b: { updatedAtMs: number; deviceId: string }
-) {
-  return (
-    a.updatedAtMs > b.updatedAtMs ||
-    (a.updatedAtMs === b.updatedAtMs && a.deviceId > b.deviceId)
-  );
-}
-
 export function useDevices(
   preferences: Preferences,
-  notify: (message: string, tone?: 'error' | 'info') => void,
-  onNewerSettings?: (device: Device) => void
+  notify: (message: string, tone?: 'error' | 'info') => void
 ) {
   const { t, tb } = useI18n();
   const i18nRef = useRef({ t, tb, notify });
@@ -38,8 +27,6 @@ export function useDevices(
 
   const preferencesRef = useRef(preferences);
   preferencesRef.current = preferences;
-  const onNewerRef = useRef(onNewerSettings);
-  onNewerRef.current = onNewerSettings;
   const connectedRef = useRef(connected);
   connectedRef.current = connected;
 
@@ -106,20 +93,6 @@ export function useDevices(
 
       keep(
         await on('device:found', (device) => {
-          if (device.updatedAtMs) {
-            const current = preferencesRef.current;
-            if (
-              isNewer(
-                {
-                  updatedAtMs: device.updatedAtMs,
-                  deviceId: device.settingsDeviceId || current.deviceId,
-                },
-                current
-              )
-            ) {
-              onNewerRef.current?.(device);
-            }
-          }
           setDevices((list) => {
             const index = list.findIndex((item) => item.id === device.id);
             if (index < 0) return [...list, device];
@@ -283,6 +256,7 @@ export function useDevices(
           bitrate: current.bitrate,
           frameMs: current.frameMs,
           updatedAtMs: current.updatedAtMs,
+          settingsDeviceId: current.deviceId,
         });
       } catch (error) {
         showError('status.connectFailed', error);

@@ -1,5 +1,7 @@
 mod app;
 mod app_conn;
+mod app_discovery;
+mod audio_sync;
 mod capture;
 mod commands;
 mod config;
