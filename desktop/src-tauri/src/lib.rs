@@ -16,6 +16,7 @@ mod protocol_control;
 mod sender;
 mod session;
 mod steam_audio;
+mod tray;
 mod types;
 
 use std::sync::Arc;
@@ -51,8 +52,17 @@ pub fn run() {
             let state = AppState::new(app.handle().clone());
             state.startup();
             app.manage(state);
+            tray::setup(app)?;
             restore_main_window(app.handle());
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if tray::should_hide_on_close(window) {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_identity,
