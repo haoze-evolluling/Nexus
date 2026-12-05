@@ -174,15 +174,7 @@ impl AppState {
         let (has_speaker, capture_frame) = self
             .inner
             .lock()
-            .map(|inner| {
-                (
-                    inner
-                        .sessions
-                        .values()
-                        .any(|s| s.mode == protocol::MODE_SPEAKER),
-                    inner.frame_ms,
-                )
-            })
+            .map(|inner| (inner.has_speaker_sessions(), inner.frame_ms))
             .unwrap_or((false, 0));
         let has_speaker = has_speaker
             || sessions
@@ -228,7 +220,7 @@ impl AppState {
                 status.clone()
             });
             if let Some(snapshot) = snapshot {
-                self.emit("stream:status", snapshot);
+                self.emit_status(&snapshot);
             }
             if send {
                 // UDP can drop a packet. Repeating one version is idempotent.

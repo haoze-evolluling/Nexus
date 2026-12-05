@@ -213,6 +213,18 @@ export function useDevices(
 
   const clearNotice = useCallback(() => setNotice(null), []);
 
+  /** Optimistically patches one connected device's status. */
+  const patchConnected = useCallback(
+    (deviceId: string, patch: Partial<DeviceStatus>) => {
+      setConnected((prev) =>
+        prev[deviceId]
+          ? { ...prev, [deviceId]: { ...prev[deviceId], ...patch } }
+          : prev
+      );
+    },
+    []
+  );
+
   const supportedFrames = (() => {
     if (connectedDevices.length) {
       return connectedDevices.reduce(
@@ -283,12 +295,7 @@ export function useDevices(
   const setChannelRoute = useCallback(
     async (deviceId: string, route: ChannelRoute) => {
       const previous = connected[deviceId];
-      if (previous) {
-        setConnected((prev) => ({
-          ...prev,
-          [deviceId]: { ...previous, channelRoute: route },
-        }));
-      }
+      if (previous) patchConnected(deviceId, { channelRoute: route });
       try {
         await api.setChannelRoute(deviceId, route);
       } catch (error) {
@@ -298,40 +305,32 @@ export function useDevices(
         showError('status.connectFailed', error);
       }
     },
-    [connected, showError]
+    [connected, patchConnected, showError]
   );
 
   const setMicVolume = useCallback(
     async (deviceId: string, volume: number) => {
       const clamped = Math.max(0, Math.min(1000, Math.round(volume)));
-      setConnected((prev) =>
-        prev[deviceId]
-          ? { ...prev, [deviceId]: { ...prev[deviceId], micVolume: clamped } }
-          : prev
-      );
+      patchConnected(deviceId, { micVolume: clamped });
       try {
         await api.setMicVolume(deviceId, clamped);
       } catch {
         notify(t('status.micFailed'), 'error');
       }
     },
-    [notify, t]
+    [notify, patchConnected, t]
   );
 
   const setMicMuted = useCallback(
     async (deviceId: string, muted: boolean) => {
-      setConnected((prev) =>
-        prev[deviceId]
-          ? { ...prev, [deviceId]: { ...prev[deviceId], micMuted: muted } }
-          : prev
-      );
+      patchConnected(deviceId, { micMuted: muted });
       try {
         await api.setMicMuted(deviceId, muted);
       } catch {
         notify(t('status.micFailed'), 'error');
       }
     },
-    [notify, t]
+    [notify, patchConnected, t]
   );
 
   return {

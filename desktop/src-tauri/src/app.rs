@@ -25,6 +25,8 @@ pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(36);
 pub const KEEPALIVE_IDLE: Duration = Duration::from_millis(40);
 pub const AUTH_TIMEOUT: Duration = Duration::from_secs(36);
 pub const VALID_BITRATES: [u32; 4] = [64_000, 96_000, 128_000, 192_000];
+pub const DEFAULT_BITRATE: u32 = 128_000;
+pub const DEFAULT_FRAME_MS: u16 = 10;
 
 pub struct AppState {
     app: Mutex<Option<AppHandle>>,
@@ -133,7 +135,7 @@ impl AppState {
         }
     }
 
-    fn emit_status(&self, status: &DeviceStatus) {
+    pub(crate) fn emit_status(&self, status: &DeviceStatus) {
         self.emit("stream:status", status.clone());
     }
 
@@ -218,7 +220,7 @@ impl AppState {
                         continue;
                     }
                     last_keepalive = Some(Instant::now());
-                    let silence = vec![0i16; 480 * frame_ms as usize / 10 * 2];
+                    let silence = vec![0i16; protocol::frame_samples(frame_ms)];
                     Self::send_frame(&sessions, state.stream_clock(), &silence);
                 }
             })
@@ -264,20 +266,8 @@ impl AppState {
                         updated.push(status.clone());
                     }
                 }
-                let mic_active = session.mic.is_active();
-                let mic_volume = session.mic.volume();
-                let mic_muted = session.mic.muted();
-                let mic_level = if mic_active { session.mic.level() } else { 0 };
                 if let Ok(mut status) = session.status.lock() {
-                    if status.mic_active != mic_active
-                        || status.mic_volume != mic_volume
-                        || status.mic_muted != mic_muted
-                        || status.mic_level != mic_level
-                    {
-                        status.mic_active = mic_active;
-                        status.mic_volume = mic_volume;
-                        status.mic_muted = mic_muted;
-                        status.mic_level = mic_level;
+                    if session.mic.apply_to_status(&mut status) {
                         updated.push(status.clone());
                     }
                 }
@@ -287,11 +277,7 @@ impl AppState {
             }
             // Capture is shared by speaker sessions only; a microphone-only
             // setup must not keep the WASAPI loopback running.
-            let no_speaker = inner
-                .sessions
-                .values()
-                .all(|s| s.mode != protocol::MODE_SPEAKER);
-            if no_speaker && !dropped.is_empty() {
+            if !inner.has_speaker_sessions() && !dropped.is_empty() {
                 stop_capture = true;
             }
         }
@@ -484,14 +470,11 @@ impl AppState {
 
     pub fn emit_mic_status(&self, session: &Arc<Session>) {
         let snapshot = session.status.lock().ok().map(|mut status| {
-            status.mic_active = session.mic.is_active();
-            status.mic_volume = session.mic.volume();
-            status.mic_muted = session.mic.muted();
-            status.mic_level = session.mic.level();
+            session.mic.apply_to_status(&mut status);
             status.clone()
         });
         if let Some(snapshot) = snapshot {
-            self.emit("stream:status", snapshot);
+            self.emit_status(&snapshot);
         }
     }
 
@@ -514,25 +497,18 @@ impl AppState {
     }
 
     pub fn disconnect(&self, device_id: &str) -> Result<(), String> {
-        let session = {
+        let (session, has_speaker) = {
             let Ok(mut inner) = self.inner.lock() else {
                 return Ok(());
             };
-            inner.sessions.remove(device_id)
+            let session = inner.sessions.remove(device_id);
+            let has_speaker = inner.has_speaker_sessions();
+            (session, has_speaker)
         };
         let Some(session) = session else {
             return Ok(());
         };
-        let stop_capture = {
-            let Ok(inner) = self.inner.lock() else {
-                return Ok(());
-            };
-            inner
-                .sessions
-                .values()
-                .all(|s| s.mode != protocol::MODE_SPEAKER)
-        };
-        if stop_capture {
+        if !has_speaker {
             self.stop_capture();
         }
         let _ = session.sender.send_bye(&self.config.device_id());

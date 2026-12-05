@@ -12,7 +12,7 @@ use crate::discovery::{Advertisement, Discovery};
 use crate::gateway::Gateway;
 use crate::mic::MicUplink;
 use crate::opus::Encoder;
-use crate::protocol::Peer;
+use crate::protocol::{self, Peer};
 use crate::sender::Sender;
 use crate::types::{AudioSettings, ConnRequestInfo, Device, DeviceStatus};
 
@@ -55,4 +55,13 @@ pub struct Inner {
     pub discovery: Option<Discovery>,
     pub advertisement: Option<Advertisement>,
     pub gateway: Option<Gateway>,
+}
+
+impl Inner {
+    /// Only speaker sessions need the shared loopback capture.
+    pub fn has_speaker_sessions(&self) -> bool {
+        self.sessions
+            .values()
+            .any(|session| session.mode == protocol::MODE_SPEAKER)
+    }
 }

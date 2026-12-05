@@ -4,7 +4,10 @@
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
-use crate::app::{log, AppState, AUTH_TIMEOUT, REQUEST_TIMEOUT, STALE_AFTER, VALID_BITRATES};
+use crate::app::{
+    log, AppState, AUTH_TIMEOUT, DEFAULT_BITRATE, DEFAULT_FRAME_MS, REQUEST_TIMEOUT, STALE_AFTER,
+    VALID_BITRATES,
+};
 use crate::audio_sync;
 use crate::capture;
 use crate::opus::Encoder;
@@ -42,7 +45,7 @@ impl AppState {
     ) -> Result<(), String> {
         let mode = protocol::mode_from_name(&device.mode);
         let bitrate = if device.bitrate == 0 {
-            128_000
+            DEFAULT_BITRATE
         } else {
             device.bitrate
         };
@@ -50,7 +53,7 @@ impl AppState {
             return Err(msgf("err_bitrate", bitrate));
         }
         let frame_ms = if device.frame_ms == 0 {
-            10
+            DEFAULT_FRAME_MS
         } else {
             device.frame_ms
         };
@@ -190,13 +193,11 @@ impl AppState {
             .status
             .lock()
             .map(|mut status| {
-                status.mic_active = session.mic.is_active();
-                status.mic_volume = session.mic.volume();
-                status.mic_muted = session.mic.muted();
+                session.mic.apply_to_status(&mut status);
                 status.clone()
             })
             .unwrap_or(status_fallback);
-        self.emit("stream:status", snapshot);
+        self.emit_status(&snapshot);
         Ok(())
     }
 
@@ -309,7 +310,7 @@ impl AppState {
                 status.clone()
             });
             if let Some(snapshot) = snapshot {
-                state.emit("stream:status", snapshot);
+                state.emit_status(&snapshot);
             }
         }));
     }
@@ -507,10 +508,11 @@ impl AppState {
         std::thread::spawn(move || {
             if let Err(err) = state.connect(device.clone(), true, nonce) {
                 log(&format!("inbound connect to {} failed: {err}", device.name));
-                state.emit(
-                    "stream:status",
-                    DeviceStatus::disconnected(device.id, device.name, msgf("err_connect", err)),
-                );
+                state.emit_status(&DeviceStatus::disconnected(
+                    device.id,
+                    device.name,
+                    msgf("err_connect", err),
+                ));
             }
         });
     }
@@ -524,19 +526,19 @@ impl AppState {
                 let settings = inner.audio_settings.clone();
                 (
                     if settings.bitrate == 0 {
-                        128_000
+                        DEFAULT_BITRATE
                     } else {
                         settings.bitrate
                     },
                     if settings.frame_ms == 0 {
-                        10
+                        DEFAULT_FRAME_MS
                     } else {
                         settings.frame_ms
                     },
                     settings,
                 )
             })
-            .unwrap_or((128_000, 10, AudioSettings::default()));
+            .unwrap_or((DEFAULT_BITRATE, DEFAULT_FRAME_MS, AudioSettings::default()));
         Device {
             name: if name.is_empty() {
                 "Android device".into()

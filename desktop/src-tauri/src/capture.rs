@@ -22,10 +22,8 @@ use windows::Win32::System::Com::{
     COINIT_MULTITHREADED,
 };
 
+use crate::protocol;
 use crate::types::msgf;
-
-const TARGET_RATE: u32 = 48_000;
-const TARGET_CHANNELS: usize = 2;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum SampleKind {
@@ -220,7 +218,7 @@ fn pump(
     on_frame: FrameCallback,
     stop: Arc<AtomicBool>,
 ) {
-    let frame_samples = 480 * frame_ms as usize / 10 * TARGET_CHANNELS;
+    let frame_samples = protocol::frame_samples(frame_ms);
     let mut pending: Vec<i16> = Vec::with_capacity(frame_samples * 2);
     let mut resampler = Resampler::new(format.rate);
     let mut packet: Vec<i16> = Vec::new();
@@ -287,7 +285,7 @@ impl Resampler {
         let step = if in_rate == 0 {
             1.0
         } else {
-            in_rate as f64 / TARGET_RATE as f64
+            in_rate as f64 / protocol::SAMPLE_RATE as f64
         };
         Self {
             step,

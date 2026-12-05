@@ -12,6 +12,11 @@ pub const CHANNELS: u8 = 2;
 pub const RECEIVER_AUDIO_PORT: u16 = 40125;
 pub const DESKTOP_CONTROL_PORT: u16 = 40126;
 
+/// Interleaved 16-bit samples in one frame of stereo audio.
+pub fn frame_samples(frame_ms: u16) -> usize {
+    (SAMPLE_RATE as usize * frame_ms as usize / 1000) * CHANNELS as usize
+}
+
 pub const FLAG_FEC: u8 = 1 << 0;
 pub const FLAG_DTX: u8 = 1 << 1;
 /// Marks an NX01 datagram as phone-microphone uplink. Receivers ignore it.

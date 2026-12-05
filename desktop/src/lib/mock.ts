@@ -153,6 +153,13 @@ export function createMockBridge() {
 
   const statusOf = (deviceId: string): DeviceStatus | undefined => connected[deviceId];
 
+  function update(deviceId: string, patch: Partial<DeviceStatus>) {
+    const current = statusOf(deviceId);
+    if (!current) return;
+    connected[deviceId] = { ...current, ...patch };
+    emit('stream:status', connected[deviceId]);
+  }
+
   const api = {
     async identity(): Promise<Identity> {
       return { deviceId: 'desktop-a1b2c3', name: 'LEEHA-PC' };
@@ -177,18 +184,8 @@ export function createMockBridge() {
         micLevel: device.mode === 'microphone' ? 420 : 0,
       };
       emit('stream:status', connected[device.id]);
-      window.setTimeout(() => {
-        const status = connected[device.id];
-        if (!status) return;
-        connected[device.id] = { ...status, phase: 2 };
-        emit('stream:status', connected[device.id]);
-      }, 900);
-      window.setTimeout(() => {
-        const status = connected[device.id];
-        if (!status) return;
-        connected[device.id] = { ...status, phase: 3 };
-        emit('stream:status', connected[device.id]);
-      }, 2100);
+      window.setTimeout(() => update(device.id, { phase: 2 }), 900);
+      window.setTimeout(() => update(device.id, { phase: 3 }), 2100);
     },
     async disconnect(deviceId: string): Promise<void> {
       const current = connected[deviceId];
@@ -206,11 +203,7 @@ export function createMockBridge() {
       };
     },
     async setChannelRoute(deviceId: string, route: ChannelRoute): Promise<void> {
-      const current = statusOf(deviceId);
-      if (current) {
-        connected[deviceId] = { ...current, channelRoute: route };
-        emit('stream:status', connected[deviceId]);
-      }
+      update(deviceId, { channelRoute: route });
     },
     async pendingRequests(): Promise<ConnRequest[]> {
       return [];
@@ -255,18 +248,10 @@ export function createMockBridge() {
       return virtualStatus();
     },
     async setMicVolume(deviceId: string, volume: number): Promise<void> {
-      const current = statusOf(deviceId);
-      if (current) {
-        connected[deviceId] = { ...current, micVolume: volume };
-        emit('stream:status', connected[deviceId]);
-      }
+      update(deviceId, { micVolume: volume });
     },
     async setMicMuted(deviceId: string, muted: boolean): Promise<void> {
-      const current = statusOf(deviceId);
-      if (current) {
-        connected[deviceId] = { ...current, micMuted: muted };
-        emit('stream:status', connected[deviceId]);
-      }
+      update(deviceId, { micMuted: muted });
     },
     async respondConnection(): Promise<void> {},
     async getNtp(): Promise<NtpStatus> {

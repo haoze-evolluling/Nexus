@@ -4,6 +4,7 @@ use std::ffi::c_int;
 use std::os::raw::c_uchar;
 use std::ptr;
 
+use crate::protocol;
 use crate::types::msgf;
 
 #[repr(C)]
@@ -103,10 +104,9 @@ impl Encoder {
         Ok(())
     }
 
-    /// Encodes one stereo interleaved frame. `pcm.len()` must equal
-    /// `480 * frame_ms / 10 * 2` samples.
+    /// Encodes one stereo interleaved frame of `frame_samples` samples.
     pub fn encode(&mut self, pcm: &[i16]) -> Result<Vec<u8>, String> {
-        let expected = 480 * self.frame_ms as usize / 10 * 2;
+        let expected = protocol::frame_samples(self.frame_ms);
         if pcm.len() != expected {
             return Err(format!(
                 "opus frame must be {expected} samples, got {}",

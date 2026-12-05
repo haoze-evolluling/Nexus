@@ -15,11 +15,8 @@ use crate::protocol_control::{self, Feedback, Heartbeat, TimeSync};
 const CONNECT_REQUEST_INTERVAL: Duration = Duration::from_millis(1500);
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(1);
 
-type Callback = Box<dyn Fn(Feedback) + Send + Sync>;
-type BitrateCallback = Box<dyn Fn(u32) + Send + Sync>;
+type Callback<T> = Box<dyn Fn(T) + Send + Sync>;
 type ClockFn = Box<dyn Fn() -> u64 + Send + Sync>;
-type MicCallback = Box<dyn Fn(MicEvent) + Send + Sync>;
-type SettingsCallback = Box<dyn Fn(protocol_control::Settings) + Send + Sync>;
 
 struct Inner {
     socket: UdpSocket,
@@ -31,10 +28,10 @@ struct Inner {
     closed: AtomicBool,
     last_feedback: Mutex<Instant>,
     conn_tx: MpscSender<ConnControl>,
-    on_feedback: Mutex<Option<Callback>>,
-    on_bitrate: Mutex<Option<BitrateCallback>>,
-    on_mic: Mutex<Option<MicCallback>>,
-    on_settings: Mutex<Option<SettingsCallback>>,
+    on_feedback: Mutex<Option<Callback<Feedback>>>,
+    on_bitrate: Mutex<Option<Callback<u32>>>,
+    on_mic: Mutex<Option<Callback<MicEvent>>>,
+    on_settings: Mutex<Option<Callback<protocol_control::Settings>>>,
     clock: Mutex<Option<ClockFn>>,
     heartbeat_seq: AtomicU32,
     last_heartbeat: Mutex<Instant>,
@@ -112,25 +109,25 @@ impl Sender {
         }
     }
 
-    pub fn set_feedback_callback(&self, cb: Callback) {
+    pub fn set_feedback_callback(&self, cb: Callback<Feedback>) {
         if let Ok(mut slot) = self.inner.on_feedback.lock() {
             *slot = Some(cb);
         }
     }
 
-    pub fn set_bitrate_callback(&self, cb: BitrateCallback) {
+    pub fn set_bitrate_callback(&self, cb: Callback<u32>) {
         if let Ok(mut slot) = self.inner.on_bitrate.lock() {
             *slot = Some(cb);
         }
     }
 
-    pub fn set_mic_callback(&self, cb: MicCallback) {
+    pub fn set_mic_callback(&self, cb: Callback<MicEvent>) {
         if let Ok(mut slot) = self.inner.on_mic.lock() {
             *slot = Some(cb);
         }
     }
 
-    pub fn set_settings_callback(&self, cb: SettingsCallback) {
+    pub fn set_settings_callback(&self, cb: Callback<protocol_control::Settings>) {
         if let Ok(mut slot) = self.inner.on_settings.lock() {
             *slot = Some(cb);
         }
@@ -315,11 +312,7 @@ fn feedback_loop(inner: Arc<Inner>) {
                 continue;
             }
             touch_feedback(&inner);
-            if let Ok(cb) = inner.on_settings.lock() {
-                if let Some(cb) = cb.as_ref() {
-                    cb(settings);
-                }
-            }
+            fire(&inner.on_settings, settings);
             continue;
         }
 
@@ -360,14 +353,14 @@ fn feedback_loop(inner: Arc<Inner>) {
 
         if let Some(control) = protocol_control::decode_mic_control(data) {
             touch_feedback(&inner);
-            deliver_mic(&inner, MicEvent::from(control));
+            fire(&inner.on_mic, MicEvent::from(control));
             continue;
         }
 
         if let Some(mic) = protocol::decode_mic_audio(data) {
             touch_feedback(&inner);
-            deliver_mic(
-                &inner,
+            fire(
+                &inner.on_mic,
                 MicEvent::Audio {
                     session: mic.session,
                     frame_ms: mic.frame_ms,
@@ -388,26 +381,19 @@ fn feedback_loop(inner: Arc<Inner>) {
                 inner.bitrate.store(f.bitrate, Ordering::SeqCst);
                 changed_bitrate = Some(f.bitrate);
             }
-            if let Ok(cb) = inner.on_feedback.lock() {
-                if let Some(cb) = cb.as_ref() {
-                    cb(f);
-                }
-            }
+            fire(&inner.on_feedback, f);
             if let Some(b) = changed_bitrate {
-                if let Ok(cb) = inner.on_bitrate.lock() {
-                    if let Some(cb) = cb.as_ref() {
-                        cb(b);
-                    }
-                }
+                fire(&inner.on_bitrate, b);
             }
         }
     }
 }
 
-fn deliver_mic(inner: &Arc<Inner>, event: MicEvent) {
-    if let Ok(cb) = inner.on_mic.lock() {
-        if let Some(cb) = cb.as_ref() {
-            cb(event);
+/// Invokes a registered callback if one is installed.
+fn fire<T>(slot: &Mutex<Option<Callback<T>>>, value: T) {
+    if let Ok(callback) = slot.lock() {
+        if let Some(callback) = callback.as_ref() {
+            callback(value);
         }
     }
 }

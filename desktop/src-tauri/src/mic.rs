@@ -27,6 +27,7 @@ use windows::Win32::System::Com::{
 use crate::app::log;
 use crate::mic_output::MicOutput;
 use crate::protocol_control::{MicControl, MIC_START};
+use crate::types::DeviceStatus;
 
 const SAMPLE_RATE: u32 = 48_000;
 const TARGET_BUFFER_SAMPLES: usize = 48_000 * 40 / 1000;
@@ -266,6 +267,24 @@ impl MicUplink {
 
     pub fn level(&self) -> u16 {
         self.inner.level.load(Ordering::SeqCst).min(1000) as u16
+    }
+
+    /// Copies the live uplink state onto `status` and reports whether any
+    /// visible field changed, so callers can skip duplicate status events.
+    pub fn apply_to_status(&self, status: &mut DeviceStatus) -> bool {
+        let active = self.is_active();
+        let volume = self.volume();
+        let muted = self.muted();
+        let level = if active { self.level() } else { 0 };
+        let changed = status.mic_active != active
+            || status.mic_volume != volume
+            || status.mic_muted != muted
+            || status.mic_level != level;
+        status.mic_active = active;
+        status.mic_volume = volume;
+        status.mic_muted = muted;
+        status.mic_level = level;
+        changed
     }
 
     fn begin_session(&self, session: u32) {
