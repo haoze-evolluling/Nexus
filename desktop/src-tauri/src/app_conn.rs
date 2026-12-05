@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 use crate::app::{
-    log, AppState, AUTH_TIMEOUT, DEFAULT_BITRATE, DEFAULT_FRAME_MS, REQUEST_TIMEOUT, STALE_AFTER,
-    VALID_BITRATES,
+    log, mic_snapshot, AppState, AUTH_TIMEOUT, DEFAULT_BITRATE, DEFAULT_FRAME_MS, REQUEST_TIMEOUT,
+    STALE_AFTER, VALID_BITRATES,
 };
 use crate::audio_sync;
 use crate::capture;
@@ -189,15 +189,7 @@ impl AppState {
         {
             let _ = self.ensure_capture(frame_ms);
         }
-        let snapshot = session
-            .status
-            .lock()
-            .map(|mut status| {
-                session.mic.apply_to_status(&mut status);
-                status.clone()
-            })
-            .unwrap_or(status_fallback);
-        self.emit_status(&snapshot);
+        self.emit_status(&mic_snapshot(&session).unwrap_or(status_fallback));
         Ok(())
     }
 

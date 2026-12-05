@@ -168,7 +168,7 @@ impl AppState {
         settings: &AudioSettings,
         send: bool,
         previous: &AudioSettings,
-    ) -> bool {
+    ) {
         // A speaker session is tied to the process-wide loopback capture, so
         // the new frame length only takes effect through a capture restart.
         let (has_speaker, capture_frame) = self
@@ -195,12 +195,12 @@ impl AppState {
                             previous,
                             &format!("encoder for the new frame failed: {err}"),
                         );
-                        return false;
+                        return;
                     }
                 }
             }
             if !self.reconfigure_capture(replacements, previous, settings.frame_ms) {
-                return false;
+                return;
             }
         }
 
@@ -230,7 +230,6 @@ impl AppState {
             }
         }
         self.emit("settings:changed", settings.clone());
-        true
     }
 
     fn speaker_sessions(&self) -> Vec<Arc<Session>> {

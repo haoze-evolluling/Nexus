@@ -372,34 +372,32 @@ impl AppState {
         Ok(())
     }
 
-    pub fn set_mic_volume(&self, device_id: &str, volume: u16) -> Result<(), String> {
+    /// Applies a change to a connected microphone session and pushes the new
+    /// status; speaker sessions ignore the call.
+    fn update_mic_session(
+        &self,
+        device_id: &str,
+        apply: impl FnOnce(&Session),
+    ) -> Result<(), String> {
         let session = self
             .inner
             .lock()
             .ok()
             .and_then(|inner| inner.sessions.get(device_id).cloned())
             .ok_or_else(|| msgf("err_not_connected", device_id))?;
-        if session.mode != protocol::MODE_MICROPHONE {
-            return Ok(());
+        if session.mode == protocol::MODE_MICROPHONE {
+            apply(&session);
+            self.emit_mic_status(&session);
         }
-        session.mic.set_volume(volume);
-        self.emit_mic_status(&session);
         Ok(())
     }
 
+    pub fn set_mic_volume(&self, device_id: &str, volume: u16) -> Result<(), String> {
+        self.update_mic_session(device_id, |session| session.mic.set_volume(volume))
+    }
+
     pub fn set_mic_muted(&self, device_id: &str, muted: bool) -> Result<(), String> {
-        let session = self
-            .inner
-            .lock()
-            .ok()
-            .and_then(|inner| inner.sessions.get(device_id).cloned())
-            .ok_or_else(|| msgf("err_not_connected", device_id))?;
-        if session.mode != protocol::MODE_MICROPHONE {
-            return Ok(());
-        }
-        session.mic.set_muted(muted);
-        self.emit_mic_status(&session);
-        Ok(())
+        self.update_mic_session(device_id, |session| session.mic.set_muted(muted))
     }
 
     pub fn set_mic_output(&self, device_id: Option<String>) -> Result<(), String> {
@@ -468,11 +466,7 @@ impl AppState {
     }
 
     pub fn emit_mic_status(&self, session: &Arc<Session>) {
-        let snapshot = session.status.lock().ok().map(|mut status| {
-            session.mic.apply_to_status(&mut status);
-            status.clone()
-        });
-        if let Some(snapshot) = snapshot {
+        if let Some(snapshot) = mic_snapshot(session) {
             self.emit_status(&snapshot);
         }
     }
@@ -543,6 +537,14 @@ impl AppState {
             inner.discovery = None;
         }
     }
+}
+
+/// Applies the live microphone state to a fresh copy of the session status.
+pub(crate) fn mic_snapshot(session: &Session) -> Option<DeviceStatus> {
+    session.status.lock().ok().map(|mut status| {
+        session.mic.apply_to_status(&mut status);
+        status.clone()
+    })
 }
 
 /// Applies a channel route to a 16-bit stereo interleaved frame:

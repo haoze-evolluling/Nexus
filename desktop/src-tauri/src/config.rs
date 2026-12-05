@@ -10,9 +10,8 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
+use crate::ntp::DEFAULT_SERVER;
 use crate::types::AuthorizedDevice;
-
-pub const DEFAULT_NTP_SERVER: &str = "ntp.aliyun.com";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -103,7 +102,7 @@ impl ConfigStore {
             .map(|d| d.ntp_server.clone())
             .unwrap_or_default();
         if stored.trim().is_empty() {
-            DEFAULT_NTP_SERVER.to_string()
+            DEFAULT_SERVER.to_string()
         } else {
             stored
         }

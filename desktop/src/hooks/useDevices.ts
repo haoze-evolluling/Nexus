@@ -258,15 +258,14 @@ export function useDevices(
       if (connected[device.id] || connecting[device.id]) return;
       const current = preferencesRef.current;
       if (!device.supportedFrameMs.includes(current.frameMs)) {
-        notify(
-          t('status.frameUnsupported', { frame: current.frameMs }),
-          'error'
+        report(
+          {
+            kind: 'key',
+            value: 'status.frameUnsupported',
+            params: { frame: current.frameMs },
+          },
+          t('status.frameUnsupported', { frame: current.frameMs })
         );
-        setNotice({
-          kind: 'key',
-          value: 'status.frameUnsupported',
-          params: { frame: current.frameMs },
-        });
         return;
       }
       setConnecting((prev) => ({ ...prev, [device.id]: true }));
@@ -285,7 +284,7 @@ export function useDevices(
         setConnecting((prev) => without(prev, device.id));
       }
     },
-    [connected, connecting, notify, setConnecting, showError, t]
+    [connected, connecting, report, setConnecting, showError, t]
   );
 
   const disconnect = useCallback(
