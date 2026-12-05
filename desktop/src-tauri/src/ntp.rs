@@ -5,8 +5,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const DEFAULT_SERVER: &str = "ntp.aliyun.com";
 
-/// Returns local clock minus server clock in nanoseconds.
-pub fn query(server: &str, timeout: Duration) -> Result<i64, String> {
+/// Returns local clock minus server clock in milliseconds.
+pub fn query_offset_ms(server: &str, timeout: Duration) -> Result<i64, String> {
     let server = if server.trim().is_empty() {
         DEFAULT_SERVER
     } else {
@@ -40,7 +40,7 @@ pub fn query(server: &str, timeout: Duration) -> Result<i64, String> {
 
     let t1_ns = unix_ns(t1);
     let t4_ns = unix_ns(t4);
-    Ok(((t1_ns + t4_ns) / 2) - server_unix_ns)
+    Ok((((t1_ns + t4_ns) / 2) - server_unix_ns) / 1_000_000)
 }
 
 fn unix_ns(t: SystemTime) -> i64 {

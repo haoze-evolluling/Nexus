@@ -149,7 +149,7 @@ pub async fn test_ntp_server(state: State<'_, Arc<AppState>>) -> Result<NtpStatu
     let server = app.config.ntp_server();
     let probe = server.clone();
     let offset = tauri::async_runtime::spawn_blocking(move || {
-        ntp::query(&probe, std::time::Duration::from_secs(1))
+        ntp::query_offset_ms(&probe, std::time::Duration::from_secs(1))
     })
     .await
     .ok()
