@@ -60,7 +60,7 @@ export function SettingsPage({ preferences, notify }: SettingsPageProps) {
         <SettingsGroup
           title={t('settings.appearance.title')}
           hint={t('settings.appearance.hint')}
-          id={`settings-appearance`}
+          id="settings-appearance"
         >
           <SettingsRow
             icon="contrast"
@@ -92,7 +92,7 @@ export function SettingsPage({ preferences, notify }: SettingsPageProps) {
         <SettingsGroup
           title={t('settings.language.title')}
           hint={t('settings.language.desc')}
-          id={`settings-language`}
+          id="settings-language"
         >
           <SettingsRow
             icon="language"
@@ -115,7 +115,7 @@ export function SettingsPage({ preferences, notify }: SettingsPageProps) {
         <SettingsGroup
           title={t('settings.time.title')}
           hint={t('settings.time.hint')}
-          id={`settings-time`}
+          id="settings-time"
         >
           <div className="settings-row settings-row--field">
             <span className="settings-row__icon">
@@ -185,7 +185,7 @@ export function SettingsPage({ preferences, notify }: SettingsPageProps) {
               ? String(preferences.authorized.length)
               : undefined
           }
-          id={`settings-trusted`}
+          id="settings-trusted"
         >
           {preferences.authorized.length ? (
             preferences.authorized.map((device) => (
@@ -214,7 +214,7 @@ export function SettingsPage({ preferences, notify }: SettingsPageProps) {
         <SettingsGroup
           title={t('settings.local.title')}
           hint={t('settings.local.hint')}
-          id={`settings-local`}
+          id="settings-local"
         >
           <SettingsRow
             icon="computer"

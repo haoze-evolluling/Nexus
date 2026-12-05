@@ -91,6 +91,16 @@ pub fn is_virtual_id(id: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// Friendly name of a render endpoint, or empty when it no longer exists.
+pub fn output_name(id: &str) -> String {
+    list_outputs()
+        .unwrap_or_default()
+        .into_iter()
+        .find(|d| d.id == id)
+        .map(|d| d.name)
+        .unwrap_or_default()
+}
+
 pub fn list_outputs() -> Result<Vec<MicOutputDevice>, String> {
     let com_ready = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).is_ok() };
     let result = unsafe { list_outputs_inner() };

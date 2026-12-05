@@ -1,7 +1,7 @@
 //! Connection lifecycle: outbound handshakes, inbound authorisation,
 //! discovery wiring and shutdown.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 use crate::app::{log, AppState, AUTH_TIMEOUT, REQUEST_TIMEOUT, STALE_AFTER, VALID_BITRATES};
@@ -213,16 +213,9 @@ impl AppState {
         session
             .sender
             .set_settings_callback(Box::new(move |settings| {
-                let Some(state) = weak.upgrade() else { return };
-                let current = state
-                    .inner
-                    .lock()
-                    .ok()
-                    .and_then(|inner| inner.sessions.get(&settings_id).cloned());
-                let Some(current) = current else { return };
-                if current.sender.session_id() != marker {
+                let Some((state, current)) = live_session(&weak, &settings_id, marker) else {
                     return;
-                }
+                };
                 state.receive_audio_settings(&current, settings);
             }));
 
@@ -252,16 +245,9 @@ impl AppState {
             if f.sync_state == 0 {
                 return;
             }
-            let Some(state) = weak.upgrade() else { return };
-            let current = state
-                .inner
-                .lock()
-                .ok()
-                .and_then(|inner| inner.sessions.get(&feedback_id).cloned());
-            let Some(current) = current else { return };
-            if current.sender.session_id() != marker {
+            let Some((state, current)) = live_session(&weak, &feedback_id, marker) else {
                 return;
-            }
+            };
             let phase = f.sync_state as i32;
             let now = Instant::now();
             let (should_emit, offset, rtt) = {
@@ -304,16 +290,9 @@ impl AppState {
         let weak = Arc::downgrade(state);
         let bitrate_id = device_id;
         session.sender.set_bitrate_callback(Box::new(move |next| {
-            let Some(state) = weak.upgrade() else { return };
-            let current = state
-                .inner
-                .lock()
-                .ok()
-                .and_then(|inner| inner.sessions.get(&bitrate_id).cloned());
-            let Some(current) = current else { return };
-            if current.sender.session_id() != marker {
+            let Some((state, current)) = live_session(&weak, &bitrate_id, marker) else {
                 return;
-            }
+            };
             if state
                 .inner
                 .lock()
@@ -578,4 +557,23 @@ impl AppState {
             mode: protocol::mode_name(peer.mode).to_string(),
         }
     }
+}
+
+/// Resolves the session currently registered for `device_id`, ignoring
+/// callbacks from a sender that has since been replaced.
+fn live_session(
+    weak: &Weak<AppState>,
+    device_id: &str,
+    marker: u32,
+) -> Option<(Arc<AppState>, Arc<Session>)> {
+    let state = weak.upgrade()?;
+    let current = state
+        .inner
+        .lock()
+        .ok()
+        .and_then(|inner| inner.sessions.get(device_id).cloned())?;
+    if current.sender.session_id() != marker {
+        return None;
+    }
+    Some((state, current))
 }

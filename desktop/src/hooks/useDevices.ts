@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { FRAME_SIZES } from '../lib/audio';
 import { api, errorText, on } from '../lib/bridge';
 import { useI18n } from '../lib/i18n';
 import type {
@@ -9,6 +10,13 @@ import type {
   Preferences,
   StatusInfo,
 } from '../types';
+
+/** 返回去掉 key 的新对象，让 React 感知到状态变化。 */
+function without<T>(record: Record<string, T>, key: string): Record<string, T> {
+  const next = { ...record };
+  delete next[key];
+  return next;
+}
 
 export function useDevices(
   preferences: Preferences,
@@ -129,7 +137,7 @@ export function useDevices(
                       channels: 2,
                       bitrate: status.bitrate || 128000,
                       frameMs: status.frameMs || 10,
-                      supportedFrameMs: [10, 20],
+                      supportedFrameMs: FRAME_SIZES,
                       updatedAtMs: 0,
                       settingsDeviceId: '',
                       mode: status.mode || 'speaker',
@@ -147,16 +155,8 @@ export function useDevices(
               },
             }));
           } else {
-            setConnected((prev) => {
-              const next = { ...prev };
-              delete next[status.deviceId];
-              return next;
-            });
-            setCalibration((prev) => {
-              const next = { ...prev };
-              delete next[status.deviceId];
-              return next;
-            });
+            setConnected((prev) => without(prev, status.deviceId));
+            setCalibration((prev) => without(prev, status.deviceId));
             setDevices((list) =>
               list.filter((item) => item.id !== status.deviceId || item.host)
             );
@@ -218,14 +218,14 @@ export function useDevices(
       return connectedDevices.reduce(
         (acc: number[], device) =>
           acc.filter((frame) => device.supportedFrameMs.includes(frame)),
-        [10, 20]
+        FRAME_SIZES
       );
     }
     return devices.length
       ? Array.from(
           new Set(devices.flatMap((device) => device.supportedFrameMs))
         ).sort((a, b) => a - b)
-      : [10, 20];
+      : FRAME_SIZES;
   })();
 
   const frameAvailable = connectedDevices.every((device) =>
@@ -261,11 +261,7 @@ export function useDevices(
       } catch (error) {
         showError('status.connectFailed', error);
       } finally {
-        setConnecting((prev) => {
-          const next = { ...prev };
-          delete next[device.id];
-          return next;
-        });
+        setConnecting((prev) => without(prev, device.id));
       }
     },
     [connected, connecting, notify, setConnecting, showError, t]
@@ -275,16 +271,8 @@ export function useDevices(
     async (device: Device) => {
       try {
         await api.disconnect(device.id);
-        setConnected((prev) => {
-          const next = { ...prev };
-          delete next[device.id];
-          return next;
-        });
-        setCalibration((prev) => {
-          const next = { ...prev };
-          delete next[device.id];
-          return next;
-        });
+        setConnected((prev) => without(prev, device.id));
+        setCalibration((prev) => without(prev, device.id));
       } catch {
         notify(t('status.disconnectFailed'), 'error');
       }

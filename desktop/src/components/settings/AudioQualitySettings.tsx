@@ -1,15 +1,13 @@
 import { SegmentedChoice } from '../ui/SegmentedChoice';
 import { SettingsGroup } from '../ui/SettingsGroup';
 import { SettingsRow } from '../ui/SettingsRow';
+import { BITRATES, FRAME_SIZES } from '../../lib/audio';
 import { useI18n } from '../../lib/i18n';
 import type { useDevices } from '../../hooks/useDevices';
 import type { usePreferences } from '../../hooks/usePreferences';
 
 type PreferencesApi = ReturnType<typeof usePreferences>;
 type DevicesApi = ReturnType<typeof useDevices>;
-
-const BITRATES = [64000, 96000, 128000, 192000];
-const FRAMES = [10, 20];
 
 interface AudioQualitySettingsProps {
   preferences: PreferencesApi;
@@ -57,7 +55,7 @@ export function AudioQualitySettings({
             showCheck
             value={prefs.frameMs}
             onChange={(frameMs) => preferences.touch({ frameMs })}
-            options={FRAMES.map((frame) => ({
+            options={FRAME_SIZES.map((frame) => ({
               value: frame,
               label: `${frame} ms`,
               disabled: !devices.supportedFrames.includes(frame),

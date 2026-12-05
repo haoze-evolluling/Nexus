@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { BITRATES, FRAME_SIZES } from '../lib/audio';
 import { api, on } from '../lib/bridge';
 import { useI18n } from '../lib/i18n';
 import { DEFAULT_SEED, THEME_SEEDS } from '../lib/theme';
@@ -14,7 +15,6 @@ import type {
 const settingsKey = 'nexus.desktop.preferences.v3';
 const deviceIdKey = 'nexus.desktop.device_id';
 const NTP_DEFAULT = 'ntp.aliyun.com';
-const BITRATES = [64000, 96000, 128000, 192000];
 
 const localDeviceId = (localStorage.getItem(deviceIdKey) ?? crypto.randomUUID())
   .replace(/-/g, '')
@@ -37,7 +37,7 @@ function normalize(raw: unknown): Preferences {
     : defaults.seed;
   return {
     bitrate: BITRATES.includes(value?.bitrate ?? 0) ? value!.bitrate! : defaults.bitrate,
-    frameMs: value?.frameMs === 20 ? 20 : 10,
+    frameMs: FRAME_SIZES.includes(value?.frameMs ?? 0) ? value!.frameMs! : defaults.frameMs,
     themeMode:
       value?.themeMode === 'light' ||
       value?.themeMode === 'dark' ||
@@ -160,32 +160,29 @@ export function usePreferences() {
     }
   }, []);
 
-  const saveNtp = useCallback(async () => {
-    const server = ntpServer.trim() || NTP_DEFAULT;
-    try {
-      await api.saveNtp(server);
-      setNtpServer(server);
-      setNtpResult(t('settings.ntp.saved'));
-      setNtpTone('ok');
-      return true;
-    } catch {
-      setNtpResult(t('settings.ntp.invalid'));
-      setNtpTone('error');
-      return false;
-    }
-  }, [ntpServer, t]);
+  const applyNtp = useCallback(
+    async (server: string) => {
+      try {
+        await api.saveNtp(server);
+        setNtpServer(server);
+        setNtpResult(t('settings.ntp.saved'));
+        setNtpTone('ok');
+        return true;
+      } catch {
+        setNtpResult(t('settings.ntp.invalid'));
+        setNtpTone('error');
+        return false;
+      }
+    },
+    [t]
+  );
 
-  const resetNtp = useCallback(async () => {
-    try {
-      await api.saveNtp(NTP_DEFAULT);
-      setNtpServer(NTP_DEFAULT);
-      setNtpResult(t('settings.ntp.saved'));
-      setNtpTone('ok');
-    } catch {
-      setNtpResult(t('settings.ntp.invalid'));
-      setNtpTone('error');
-    }
-  }, [t]);
+  const saveNtp = useCallback(
+    () => applyNtp(ntpServer.trim() || NTP_DEFAULT),
+    [applyNtp, ntpServer]
+  );
+
+  const resetNtp = useCallback(() => applyNtp(NTP_DEFAULT), [applyNtp]);
 
   const testNtp = useCallback(async () => {
     setTestingNtp(true);

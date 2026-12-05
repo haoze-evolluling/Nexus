@@ -296,15 +296,7 @@ impl AppState {
             }
         }
         if stop_capture {
-            if let Ok(mut slot) = self.capture.lock() {
-                if let Some(capture) = slot.take() {
-                    capture.stop();
-                }
-            }
-            if let Ok(mut inner) = self.inner.lock() {
-                inner.frame_ms = 0;
-                inner.clock_anchor = None;
-            }
+            self.stop_capture();
         }
         for status in updated {
             self.emit_status(&status);
@@ -433,13 +425,7 @@ impl AppState {
             .or_else(crate::mic_output::best_virtual_id);
         let name = effective
             .as_deref()
-            .and_then(|id| {
-                crate::mic_output::list_outputs()
-                    .unwrap_or_default()
-                    .into_iter()
-                    .find(|device| device.id == id)
-                    .map(|device| device.name)
-            })
+            .map(crate::mic_output::output_name)
             .unwrap_or_default();
         self.mic_output.set(effective);
         self.config.set_mic_output(device_id, &name);
@@ -454,13 +440,7 @@ impl AppState {
         } else {
             effective
                 .as_deref()
-                .and_then(|id| {
-                    crate::mic_output::list_outputs()
-                        .unwrap_or_default()
-                        .into_iter()
-                        .find(|device| device.id == id)
-                        .map(|device| device.name)
-                })
+                .map(crate::mic_output::output_name)
                 .unwrap_or_default()
         };
         MicOutputSelection {
@@ -519,6 +499,20 @@ impl AppState {
         self.apply_local_audio_settings(&settings);
     }
 
+    /// Stops the shared loopback capture and clears the frame clock once the
+    /// last speaker session has gone.
+    fn stop_capture(&self) {
+        if let Ok(mut slot) = self.capture.lock() {
+            if let Some(capture) = slot.take() {
+                capture.stop();
+            }
+        }
+        if let Ok(mut inner) = self.inner.lock() {
+            inner.frame_ms = 0;
+            inner.clock_anchor = None;
+        }
+    }
+
     pub fn disconnect(&self, device_id: &str) -> Result<(), String> {
         let session = {
             let Ok(mut inner) = self.inner.lock() else {
@@ -539,15 +533,7 @@ impl AppState {
                 .all(|s| s.mode != protocol::MODE_SPEAKER)
         };
         if stop_capture {
-            if let Ok(mut slot) = self.capture.lock() {
-                if let Some(capture) = slot.take() {
-                    capture.stop();
-                }
-            }
-            if let Ok(mut inner) = self.inner.lock() {
-                inner.frame_ms = 0;
-                inner.clock_anchor = None;
-            }
+            self.stop_capture();
         }
         let _ = session.sender.send_bye(&self.config.device_id());
         session.sender.close();

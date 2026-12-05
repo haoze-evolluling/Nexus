@@ -16,22 +16,12 @@ use crate::protocol::Peer;
 use crate::sender::Sender;
 use crate::types::{AudioSettings, ConnRequestInfo, Device, DeviceStatus};
 
+#[derive(Default)]
 pub struct Calib {
     pub phase: i32,
     pub offset: i32,
     pub rtt: i32,
     pub emitted: Option<Instant>,
-}
-
-impl Default for Calib {
-    fn default() -> Self {
-        Self {
-            phase: 0,
-            offset: 0,
-            rtt: 0,
-            emitted: None,
-        }
-    }
 }
 
 pub struct Session {
