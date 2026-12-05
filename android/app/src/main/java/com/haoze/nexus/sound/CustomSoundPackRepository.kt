@@ -299,15 +299,17 @@ internal fun expandNumberRange(pattern: String): List<String> {
 
 private class UnsupportedSoundPackException(message: String) : IllegalArgumentException(message)
 
+private val MECHVIBES_LETTER_KEY_CODES = intArrayOf(
+    30, 48, 46, 32, 18, 33, 34, 35, 23, 36, 37, 38, 50,
+    49, 24, 25, 16, 19, 31, 20, 22, 47, 17, 45, 21, 44,
+)
+
 /**
  * HID Usage 键码与 Mechvibes 键盘事件码的对应关系。
  * Mechvibes 使用 Windows 虚拟键码/扫描码组合，音效包 defines 以它们为键。
  */
 internal fun mechvibesKeyCodeForHid(hidCode: Int): Int? = when (hidCode) {
-    in 0x04..0x1d -> intArrayOf(
-        30, 48, 46, 32, 18, 33, 34, 35, 23, 36, 37, 38, 50,
-        49, 24, 25, 16, 19, 31, 20, 22, 47, 17, 45, 21, 44,
-    )[hidCode - 0x04]
+    in 0x04..0x1d -> MECHVIBES_LETTER_KEY_CODES[hidCode - 0x04]
 
     in 0x1e..0x26 -> hidCode - 0x1c
     0x27 -> 11

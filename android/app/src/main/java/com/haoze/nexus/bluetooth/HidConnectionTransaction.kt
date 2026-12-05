@@ -76,8 +76,7 @@ internal class HidConnectionTransaction(
         if (closed) return@post
         if (request.isAutomatic) {
             // 自动重连不得打断用户操作，也不得排在手动请求前面。
-            if (active is Operation.Connect || pending is Operation.Connect) return@post
-            if (active is Operation.DisconnectAll || pending is Operation.DisconnectAll) return@post
+            if (active != null || pending != null) return@post
         } else if (active is Operation.Connect) {
             cancelActive = true
         }

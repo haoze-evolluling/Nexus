@@ -9,7 +9,7 @@ internal object TombstoneTextSanitizer {
 
     fun sanitizePlainTextTombstone(bytes: ByteArray): String {
         val text = String(bytes, StandardCharsets.UTF_8)
-        val lines = text.lineSequence().take(200).toList()
+        val lines = text.lineSequence().take(200)
         val sb = StringBuilder(text.length.coerceAtMost(8192))
         for (line in lines) {
             // Drop the huge, useless "memory map:" / "memory near " blocks so

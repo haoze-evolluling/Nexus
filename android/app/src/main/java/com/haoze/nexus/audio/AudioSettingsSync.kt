@@ -62,21 +62,18 @@ class AudioSettingsSync(
         val incoming = control.toAudioSettings()
         if (incoming.updatedAtMs == 0L) return
         val existing = current
-        when {
+        val winningSettings = when {
             existing == null || compareAudioSettings(incoming, existing) > 0 -> {
                 current = incoming
-                lastSent = incoming
-                lastAddress = address
-                lastPort = port
-                send(incoming, address, port)
+                incoming
             }
-            existing != incoming -> {
-                lastSent = existing
-                lastAddress = address
-                lastPort = port
-                send(existing, address, port)
-            }
+            existing != incoming -> existing
+            else -> return
         }
+        lastSent = winningSettings
+        lastAddress = address
+        lastPort = port
+        send(winningSettings, address, port)
     }
 
     @Synchronized
@@ -94,12 +91,7 @@ class AudioSettingsSync(
 
     private fun send(settings: AudioSettings, address: InetAddress, port: Int) {
         if (settings.updatedAtMs == 0L) return
-        val bytes = SettingsControl(
-            settings.initialBitrateKbps,
-            settings.frameMs,
-            settings.updatedAtMs,
-            settings.settingsDeviceId,
-        ).encode()
+        val bytes = settings.toControl().encode()
         send(bytes, address, port)
     }
 }
