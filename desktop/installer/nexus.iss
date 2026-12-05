@@ -4,13 +4,15 @@
 ; wizard that follows the Windows light/dark setting automatically.
 ;
 ; Build with: npm run build:installer
-; The build script passes /DAppVersion and /DAppVersion4.
+; The build script reads desktop/package.json (the single version source) and
+; passes /DAppVersion and /DAppVersion4. The fallbacks below are only used by
+; manual ISCC runs.
 
 #ifndef AppVersion
-  #define AppVersion "1.3.1"
+  #define AppVersion "0.0.0"
 #endif
 #ifndef AppVersion4
-  #define AppVersion4 "1.3.1.0"
+  #define AppVersion4 "0.0.0.0"
 #endif
 #ifndef WizardAppearance
   #define WizardAppearance "dynamic"

@@ -28,7 +28,7 @@ const issFile = join(root, 'installer', 'nexus.iss');
 const wizardDark = join(root, 'installer', 'assets', 'wizard.png');
 const wizardLight = join(root, 'installer', 'assets', 'wizard-light.png');
 const version = JSON.parse(
-  readFileSync(join(root, 'src-tauri', 'tauri.conf.json'), 'utf8')
+  readFileSync(join(root, 'package.json'), 'utf8')
 ).version;
 const version4 = version.split('.').concat(['0', '0', '0']).slice(0, 4).join('.');
 const setupExe = join(release, `Nexus_${version}_x64-setup.exe`);
