@@ -485,6 +485,23 @@ impl AppState {
         }
     }
 
+    /// Drop a persisted output that no longer exists after the driver is
+    /// removed, so microphone mode falls back to auto instead of a dead id.
+    pub fn forget_removed_mic_output(&self) {
+        let Some(stored) = self.config.mic_output_id() else {
+            return;
+        };
+        let present = crate::mic_output::list_outputs()
+            .unwrap_or_default()
+            .iter()
+            .any(|device| device.id == stored);
+        if present {
+            return;
+        }
+        self.config.set_mic_output(None, "");
+        self.mic_output.set(crate::mic_output::best_virtual_id());
+    }
+
     pub fn emit_mic_status(&self, session: &Arc<Session>) {
         let snapshot = session.status.lock().ok().map(|mut status| {
             status.mic_active = session.mic.is_active();

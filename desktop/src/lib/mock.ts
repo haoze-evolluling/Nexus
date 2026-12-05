@@ -18,6 +18,24 @@ import type { EventMap } from './bridge';
  */
 export function createMockBridge() {
   const listeners: Partial<Record<keyof EventMap, Set<(payload: unknown) => void>>> = {};
+  let virtualInstalled = true;
+
+  const virtualStatus = () =>
+    virtualInstalled
+      ? {
+          available: true,
+          deviceName: 'Steam Streaming Microphone',
+          driverPresent: true,
+          driverInstalled: true,
+          selectedVirtual: true,
+        }
+      : {
+          available: false,
+          deviceName: '',
+          driverPresent: false,
+          driverInstalled: false,
+          selectedVirtual: false,
+        };
 
   const connected: Record<string, DeviceStatus> = {
     'phone-living': {
@@ -202,40 +220,39 @@ export function createMockBridge() {
       return [
         { id: 'default', name: '系统默认输出', isDefault: true, isVirtual: false },
         { id: 'headset', name: 'WH-1000XM5', isDefault: false, isVirtual: false },
-        {
-          id: 'cable',
-          name: 'Steam Streaming Microphone',
-          isDefault: false,
-          isVirtual: true,
-        },
+        ...(virtualInstalled
+          ? [
+              {
+                id: 'cable',
+                name: 'Steam Streaming Microphone',
+                isDefault: false,
+                isVirtual: true,
+              },
+            ]
+          : []),
       ];
     },
     async getMicOutput(): Promise<MicOutputSelection> {
-      return {
-        id: 'cable',
-        name: 'Steam Streaming Microphone',
-        auto: true,
-        virtualMic: true,
-      };
+      return virtualInstalled
+        ? {
+            id: 'cable',
+            name: 'Steam Streaming Microphone',
+            auto: true,
+            virtualMic: true,
+          }
+        : { id: null, name: '', auto: true, virtualMic: false };
     },
     async setMicOutput(): Promise<void> {},
     async virtualMicStatus() {
-      return {
-        available: true,
-        deviceName: 'Steam Streaming Microphone',
-        driverPresent: true,
-        driverInstalled: true,
-        selectedVirtual: true,
-      };
+      return virtualStatus();
     },
     async installVirtualMic() {
-      return {
-        available: true,
-        deviceName: 'Steam Streaming Microphone',
-        driverPresent: true,
-        driverInstalled: true,
-        selectedVirtual: true,
-      };
+      virtualInstalled = true;
+      return virtualStatus();
+    },
+    async uninstallVirtualMic() {
+      virtualInstalled = false;
+      return virtualStatus();
     },
     async setMicVolume(deviceId: string, volume: number): Promise<void> {
       const current = statusOf(deviceId);

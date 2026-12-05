@@ -96,6 +96,22 @@ pub async fn install_virtual_mic(state: State<'_, Arc<AppState>>) -> Result<Virt
     .map_err(|e| e.to_string())?
 }
 
+/// Remove the bundled Steam Streaming audio driver on explicit user request.
+/// The Nexus uninstaller intentionally leaves system drivers in place.
+#[tauri::command]
+pub async fn uninstall_virtual_mic(
+    state: State<'_, Arc<AppState>>,
+) -> Result<VirtualMicStatus, String> {
+    let app = state_of(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::steam_audio::uninstall()?;
+        app.forget_removed_mic_output();
+        Ok(app.virtual_mic_status())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub fn set_mic_volume(
     state: State<'_, Arc<AppState>>,

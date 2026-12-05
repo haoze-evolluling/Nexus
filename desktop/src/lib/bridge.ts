@@ -43,6 +43,8 @@ const real = {
   virtualMicStatus: () => invoke<VirtualMicStatus>('get_virtual_mic_status'),
   installVirtualMic: () =>
     invoke<VirtualMicStatus>('install_virtual_mic'),
+  uninstallVirtualMic: () =>
+    invoke<VirtualMicStatus>('uninstall_virtual_mic'),
   setMicVolume: (deviceId: string, volume: number) =>
     invoke<void>('set_mic_volume', { deviceId, volume }),
   setMicMuted: (deviceId: string, muted: boolean) =>

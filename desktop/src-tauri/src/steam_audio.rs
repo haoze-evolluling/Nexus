@@ -19,7 +19,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 pub const DRIVER_NAME: &str = "SteamStreamingMicrophone";
 
 /// A UAC prompt can stay open indefinitely, so setup is bounded.
-const INSTALL_TIMEOUT: Duration = Duration::from_secs(300);
+const SCRIPT_TIMEOUT: Duration = Duration::from_secs(300);
 /// Endpoints are created asynchronously after the driver package is added.
 const ENDPOINT_WAIT: Duration = Duration::from_secs(20);
 
@@ -48,25 +48,24 @@ pub fn is_installed() -> bool {
         })
 }
 
-/// Locate `install.ps1` in the installed layout or a development checkout.
-pub fn script_path() -> Option<PathBuf> {
+/// Locate a helper script in the installed layout or a development checkout.
+pub fn script_path(name: &str) -> Option<PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            let installed = dir.join("resources/steam-audio/install.ps1");
+            let installed = dir.join("resources/steam-audio").join(name);
             if installed.is_file() {
                 return Some(installed);
             }
         }
     }
-    let dev = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/steam-audio/install.ps1");
+    let dev = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("resources/steam-audio")
+        .join(name);
     dev.is_file().then_some(dev)
 }
 
-/// Install and configure the driver through one elevated PowerShell process.
-/// The caller re-reads [`is_installed`] afterwards: exit code 3010 means the
-/// package was staged and the endpoint only appears after a reboot.
-pub fn install() -> Result<(), String> {
-    let script = script_path().ok_or_else(|| "install_script_missing".to_string())?;
+/// Run a helper script through one elevated PowerShell process.
+fn run_elevated(script: &Path) -> Result<(), String> {
     let script_arg = format!("'{}'", script.to_string_lossy().replace('\'', "''"));
     let command = format!(
         "$p = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',{script_arg}) -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode"
@@ -81,7 +80,7 @@ pub fn install() -> Result<(), String> {
         .spawn()
         .map_err(|e| format!("start_elevation: {e}"))?;
 
-    let deadline = Instant::now() + INSTALL_TIMEOUT;
+    let deadline = Instant::now() + SCRIPT_TIMEOUT;
     let code = loop {
         match child.try_wait() {
             Ok(Some(status)) => break status.code().unwrap_or(-1),
@@ -90,17 +89,26 @@ pub fn install() -> Result<(), String> {
             }
             Ok(None) => {
                 let _ = child.kill();
-                return Err("install_timeout".to_string());
+                return Err("script_timeout".to_string());
             }
-            Err(e) => return Err(format!("wait_install: {e}")),
+            Err(e) => return Err(format!("wait_script: {e}")),
         }
     };
 
     // UAC cancellation surfaces as a non-zero outer PowerShell exit because
     // Start-Process throws before the inner script runs.
     if code != 0 && code != 3010 {
-        return Err(format!("install_failed: {code}"));
+        return Err(format!("script_failed: {code}"));
     }
+    Ok(())
+}
+
+/// Install and configure the driver through one elevated PowerShell process.
+/// The caller re-reads [`is_installed`] afterwards: exit code 3010 means the
+/// package was staged and the endpoint only appears after a reboot.
+pub fn install() -> Result<(), String> {
+    let script = script_path("install.ps1").ok_or_else(|| "install_script_missing".to_string())?;
+    run_elevated(&script)?;
 
     let wait_until = Instant::now() + ENDPOINT_WAIT;
     while Instant::now() < wait_until {
@@ -110,4 +118,22 @@ pub fn install() -> Result<(), String> {
         std::thread::sleep(Duration::from_millis(250));
     }
     Ok(())
+}
+
+/// Remove the driver packages and their device instances. Unlike uninstalling
+/// Nexus, this is an explicit user action, so it also waits for the endpoint to
+/// disappear before reporting success.
+pub fn uninstall() -> Result<(), String> {
+    let script =
+        script_path("uninstall.ps1").ok_or_else(|| "uninstall_script_missing".to_string())?;
+    run_elevated(&script)?;
+
+    let wait_until = Instant::now() + ENDPOINT_WAIT;
+    while Instant::now() < wait_until {
+        if !is_installed() && !driver_present() {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    Err("uninstall_incomplete".to_string())
 }

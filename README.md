@@ -139,7 +139,7 @@ The desktop app is a **React 19 + Vite + TypeScript** interface running inside a
 ### Interface
 
 - **Receivers** — discover and rescan, view nearby devices, connect multiple receivers, monitor live bitrate and connection state, run multi-device sync calibration, and choose per-device channel routing.
-- **Settings** — bitrate and frame length, NTP server configuration and connectivity test, trusted-device management, dark mode, seed color, and language.
+- **Settings** — bitrate and frame length, NTP server configuration and connectivity test, trusted-device management, virtual-microphone install/repair/uninstall, dark mode, seed color, and language.
 - **About** — version, open-source credits, and privacy notes.
 
 ### Audio pipeline
@@ -157,7 +157,7 @@ The desktop app is a **React 19 + Vite + TypeScript** interface running inside a
 - `Nexus.exe` — single-file portable build.
 - `Nexus_<version>_x64-setup.exe` — per-user Inno Setup installer.
 
-The installer follows the system dark/light theme, selects Chinese or English from the system UI language, closes a running Nexus before upgrading, only launches the WebView2 bootstrapper when the runtime is missing, and preserves app data on uninstall. The package is not code-signed, so SmartScreen may warn on first run.
+The installer follows the system dark/light theme, selects Chinese or English from the system UI language, closes a running Nexus before upgrading, only launches the WebView2 bootstrapper when the runtime is missing, and preserves app data on uninstall. It also stages Valve's Steam Streaming audio driver for the virtual microphone; because that driver is a shared system component, **uninstalling Nexus intentionally leaves it installed**. Use **Settings → Phone microphone → Uninstall** to remove the driver, device instances, and endpoints explicitly (one UAC prompt). The package is not code-signed, so SmartScreen may warn on first run.
 
 ---
 

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Button } from '../ui/Button';
+import { Dialog } from '../ui/Dialog';
 import { SettingsGroup } from '../ui/SettingsGroup';
 import { SettingsRow } from '../ui/SettingsRow';
 import { api } from '../../lib/bridge';
@@ -28,6 +30,10 @@ export function MicOutputSettings() {
   const [installing, setInstalling] = useState(false);
   const [installNote, setInstallNote] = useState('');
   const [installFailed, setInstallFailed] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removeNote, setRemoveNote] = useState('');
+  const [removeFailed, setRemoveFailed] = useState(false);
 
   const load = useCallback(async () => {
     const [list, current, virtual] = await Promise.all([
@@ -72,6 +78,8 @@ export function MicOutputSettings() {
     setInstalling(true);
     setInstallNote('');
     setInstallFailed(false);
+    setRemoveNote('');
+    setRemoveFailed(false);
     try {
       const virtual = await api.installVirtualMic();
       setStatus(virtual);
@@ -89,6 +97,30 @@ export function MicOutputSettings() {
     }
   };
 
+  const remove = async () => {
+    if (removing) return;
+    setConfirmRemove(false);
+    setRemoving(true);
+    setRemoveNote('');
+    setRemoveFailed(false);
+    try {
+      const virtual = await api.uninstallVirtualMic();
+      setStatus(virtual);
+      await load();
+      if (virtual.available || virtual.driverPresent) {
+        setRemoveFailed(true);
+        setRemoveNote(t('settings.mic.removeFailed'));
+      } else {
+        setRemoveNote(t('settings.mic.removeDone'));
+      }
+    } catch {
+      setRemoveFailed(true);
+      setRemoveNote(t('settings.mic.removeFailed'));
+    } finally {
+      setRemoving(false);
+    }
+  };
+
   const missing =
     selection.id && !devices.some((device) => device.id === selection.id)
       ? selection
@@ -102,72 +134,123 @@ export function MicOutputSettings() {
       : status
         ? t('settings.mic.noVirtual')
         : undefined;
+  const note = error || installNote || removeNote || statusNote;
+  const noteTone =
+    error || installFailed || removeFailed || (virtualMissing && !removeNote)
+      ? 'error'
+      : 'normal';
 
   return (
-    <SettingsGroup
-      title={t('settings.mic.title')}
-      hint={t('settings.mic.hint')}
-    >
-      <SettingsRow
-        icon="mic"
-        title={t('settings.mic.output')}
-        description={t('settings.mic.outputDesc')}
-        note={error || installNote || statusNote}
-        noteTone={error || installFailed || virtualMissing ? 'error' : 'normal'}
-        trailing={
-          <select
-            className="select-field"
-            aria-label={t('settings.mic.output')}
-            value={selection.auto ? '' : selection.id ?? ''}
-            onChange={(event) => void change(event.target.value)}
-          >
-            <option value="">{t('settings.mic.auto')}</option>
-            {missing ? (
-              <option value={missing.id ?? ''}>
-                {missing.name || missing.id}
-              </option>
-            ) : null}
-            {devices.map((device) => (
-              <option key={device.id} value={device.id}>
-                {device.isVirtual ? `[${t('settings.mic.virtual')}] ` : ''}
-                {device.name}
-                {device.isDefault ? ` · ${t('settings.mic.systemDefault')}` : ''}
-              </option>
-            ))}
-          </select>
-        }
-      />
-      {selectedPhysical ? (
+    <>
+      <SettingsGroup
+        title={t('settings.mic.title')}
+        hint={t('settings.mic.hint')}
+      >
         <SettingsRow
-          icon="warning"
-          title={t('settings.mic.physicalTitle')}
-          description={t('settings.mic.physicalDesc')}
-          noteTone="error"
-        />
-      ) : null}
-      {status?.available ? (
-        <SettingsRow
-          icon="info"
-          description={t('settings.mic.useHint', { name: status.deviceName })}
-        />
-      ) : (
-        <SettingsRow
-          icon="download"
-          title={t('settings.mic.installTitle')}
-          description={t('settings.mic.installDesc')}
-          note={installing ? t('settings.mic.installing') : undefined}
-          noteTone="normal"
-          onClick={installing ? undefined : () => void install()}
+          icon="mic"
+          title={t('settings.mic.output')}
+          description={t('settings.mic.outputDesc')}
+          note={note}
+          noteTone={noteTone}
           trailing={
-            <span className="receiver__meta">
-              {installing ? t('settings.mic.installingShort') : t('settings.mic.installAction')}
-            </span>
+            <select
+              className="select-field"
+              aria-label={t('settings.mic.output')}
+              value={selection.auto ? '' : selection.id ?? ''}
+              onChange={(event) => void change(event.target.value)}
+            >
+              <option value="">{t('settings.mic.auto')}</option>
+              {missing ? (
+                <option value={missing.id ?? ''}>
+                  {missing.name || missing.id}
+                </option>
+              ) : null}
+              {devices.map((device) => (
+                <option key={device.id} value={device.id}>
+                  {device.isVirtual ? `[${t('settings.mic.virtual')}] ` : ''}
+                  {device.name}
+                  {device.isDefault ? ` · ${t('settings.mic.systemDefault')}` : ''}
+                </option>
+              ))}
+            </select>
           }
         />
-      )}
-      {selectedPhysical || status?.available ? (
-        <SettingsRow icon="headphones" description={t('settings.mic.echoHint')} />
+        {selectedPhysical ? (
+          <SettingsRow
+            icon="warning"
+            title={t('settings.mic.physicalTitle')}
+            description={t('settings.mic.physicalDesc')}
+            noteTone="error"
+          />
+        ) : null}
+        {status?.available ? (
+          <SettingsRow
+            icon="info"
+            description={t('settings.mic.useHint', { name: status.deviceName })}
+          />
+        ) : (
+          <SettingsRow
+            icon="download"
+            title={t('settings.mic.installTitle')}
+            description={t('settings.mic.installDesc')}
+            note={installing ? t('settings.mic.installing') : undefined}
+            noteTone="normal"
+            onClick={installing ? undefined : () => void install()}
+            trailing={
+              <span className="receiver__meta">
+                {installing ? t('settings.mic.installingShort') : t('settings.mic.installAction')}
+              </span>
+            }
+          />
+        )}
+        {status?.driverPresent || status?.available ? (
+          <SettingsRow
+            icon="delete"
+            title={t('settings.mic.removeTitle')}
+            description={t('settings.mic.removeDesc')}
+            note={removing ? t('settings.mic.removing') : undefined}
+            trailing={
+              <Button
+                variant="text"
+                danger
+                small
+                disabled={removing}
+                onClick={() => setConfirmRemove(true)}
+              >
+                {removing
+                  ? t('settings.mic.removingShort')
+                  : t('settings.mic.removeAction')}
+              </Button>
+            }
+          />
+        ) : null}
+        {selectedPhysical || status?.available ? (
+          <SettingsRow icon="headphones" description={t('settings.mic.echoHint')} />
+        ) : null}
+      </SettingsGroup>
+      {confirmRemove ? (
+        <Dialog
+          title={t('modal.removeMic.title')}
+          onClose={() => setConfirmRemove(false)}
+          actions={
+            <>
+              <Button variant="text" onClick={() => setConfirmRemove(false)}>
+                {t('modal.removeMic.cancel')}
+              </Button>
+              <Button
+                variant="text"
+                danger
+                onClick={() => void remove()}
+                data-autofocus
+              >
+                {t('modal.removeMic.confirm')}
+              </Button>
+            </>
+          }
+        >
+          <p className="dialog__body">{t('modal.removeMic.desc')}</p>
+        </Dialog>
       ) : null}
-    </SettingsGroup>
+    </>
   );
 }

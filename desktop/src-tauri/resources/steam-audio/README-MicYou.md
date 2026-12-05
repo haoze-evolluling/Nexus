@@ -32,6 +32,16 @@ The installer stages both packages with `pnputil /add-driver <inf> /install`
 during setup (admin mode), and the onboarding flow can install or repair them
 later through the same code path with a single UAC prompt.
 
+## Uninstalling
+
+Uninstalling Nexus does **not** remove the driver: it is a shared system
+component that Steam and other applications may also use. Settings → Phone
+microphone → Uninstall runs `uninstall.ps1` (one UAC prompt), which removes the
+root-enumerated devices (`ROOT\SteamStreaming*`), the matching `oemXX.inf`
+packages from the driver store, their services, and the leftover `.sys` files,
+then cycles `AudioEndpointBuilder` so the endpoints disappear immediately. The
+script is idempotent and exits 0 when nothing is installed.
+
 ## Provenance
 
 These files are Valve Software's Steam Link audio drivers, mirrored from
