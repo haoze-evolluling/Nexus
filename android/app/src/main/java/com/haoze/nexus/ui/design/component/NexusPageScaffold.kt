@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -38,12 +40,18 @@ fun NexusPageScaffold(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomPadding: Dp = 0.dp,
+    // Snackbar 与内容分开控制：部分页面（如音频、遥控）内容需要透到悬浮底栏下方，
+    // 但提示必须停在底栏之上，否则会被底栏遮挡。
+    snackbarBottomPadding: Dp = bottomPadding,
     snackbarHostState: SnackbarHostState = LocalSnackbarHost.current,
     scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
     content: @Composable (PaddingValues) -> Unit
 ) {
     val cardConfig = LocalCardConfig.current
     val topBarColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = cardConfig.cardAlpha)
+    // Scaffold 的 contentWindowInsets 不含底部，这里保证 Snackbar 至少避开系统导航栏。
+    val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val effectiveSnackbarBottomPadding = maxOf(snackbarBottomPadding, navigationBarInset)
 
     Scaffold(
         topBar = {
@@ -69,7 +77,7 @@ fun NexusPageScaffold(
         },
         snackbarHost = {
             SwipeableSnackbarHost(
-                modifier = Modifier.padding(bottom = bottomPadding),
+                modifier = Modifier.padding(bottom = effectiveSnackbarBottomPadding),
                 hostState = snackbarHostState
             )
         },

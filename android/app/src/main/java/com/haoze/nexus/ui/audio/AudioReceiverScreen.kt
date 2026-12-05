@@ -128,6 +128,7 @@ fun AudioReceiverScreen(
     NexusPageScaffold(
         title = stringResource(R.string.home_audio_stream_title),
         onBack = if (showBackIcon) onBack else null,
+        snackbarBottomPadding = contentBottomPadding,
         snackbarHostState = snackbar
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {

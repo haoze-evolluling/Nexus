@@ -63,7 +63,8 @@ fun TvRemoteScreen(
 
     NexusPageScaffold(
         title = stringResource(R.string.home_tvremote_title),
-        onBack = if (showBackIcon) onBack else null
+        onBack = if (showBackIcon) onBack else null,
+        snackbarBottomPadding = contentBottomPadding
     ) { innerPadding ->
         Card(
             modifier = Modifier
