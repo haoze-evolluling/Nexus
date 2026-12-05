@@ -261,6 +261,16 @@ Nexus/
 
 ## Building from Source
 
+### One-shot release build
+
+From the repository root, build both installers with one command:
+
+```powershell
+.\build-release.bat            # desktop installer + signed Android release APK
+.\build-release.bat desktop    # desktop only
+.\build-release.bat android    # Android only
+```
+
 ### Android client
 
 Open `android/` in Android Studio, or build from a terminal:
