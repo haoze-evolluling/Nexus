@@ -3,8 +3,9 @@
 //! Nexus uses Valve's WHQL-signed Steam Streaming audio driver (the same
 //! approach as MicYou, GPL-3.0) so the phone can appear as a normal recording
 //! endpoint. This module reports whether the driver/endpoint is present and
-//! can run the bundled setup script on demand, because a per-user installer
-//! cannot reliably elevate the `pnputil` step on its own.
+//! runs the bundled setup scripts on demand from Settings: the per-user
+//! installer never touches the driver, and the `pnputil` step gets its own UAC
+//! prompt only when the user asks for microphone mode.
 
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};

@@ -20,7 +20,7 @@ The target host needs no driver, companion app, or proprietary receiver: input e
 - **A gamepad that adapts to the target** — Native, Android, and Web output modes; Xbox Series and PlayStation 5 skins; a draggable layout editor with persisted per-element positions; haptic feedback.
 - **Low-latency LAN audio** — 48 kHz stereo Opus at 10/20 ms frames and 64–192 kbps, WASAPI loopback capture, NTP-style clock sync, adaptive jitter buffering, per-device Left/Right/Stereo routing, and multi-receiver calibration.
 - **Two independent wireless-audio modes** — choose **Speaker** (PC audio plays on the phone) or **Microphone** (the phone becomes a PC microphone) on the Android device. Each mode runs only its own pipeline, so the phone never holds the microphone in speaker mode and never decodes downlink audio in microphone mode.
-- **Phone as a real PC microphone** — the microphone uplink carries 48 kHz mono Opus at 48 kbps with VOIP tuning, in-band FEC, DTX and AGC. On Windows the decoded stream is written into a virtual audio endpoint (auto-detected, with Valve's Steam Streaming Microphone installed and configured by the Nexus installer or from **Settings → Phone microphone**), so calls, games and streaming apps can select it as a normal microphone. Per-phone volume/mute and a live input meter are available on the desktop; echo cancellation remains best-effort and headphones are recommended.
+- **Phone as a real PC microphone** — the microphone uplink carries 48 kHz mono Opus at 48 kbps with VOIP tuning, in-band FEC, DTX and AGC. On Windows the decoded stream is written into a virtual audio endpoint (auto-detected, with Valve's Steam Streaming Microphone installed and configured on demand from **Settings → Phone microphone**), so calls, games and streaming apps can select it as a normal microphone. Per-phone volume/mute and a live input meter are available on the desktop; echo cancellation remains best-effort and headphones are recommended.
 - **A real desktop app again** — frameless Material 3 Expressive window with live receiver discovery, multi-device session management, trusted-device controls, and an Inno Setup installer.
 - **Private by design** — local-network only, nonce-based handshakes, explicit approval prompts, remember-device whitelists, and instant session teardown.
 
@@ -157,7 +157,7 @@ The desktop app is a **React 19 + Vite + TypeScript** interface running inside a
 - `Nexus.exe` — single-file portable build.
 - `Nexus_<version>_x64-setup.exe` — per-user Inno Setup installer.
 
-The installer follows the system dark/light theme, selects Chinese or English from the system UI language, closes a running Nexus before upgrading, only launches the WebView2 bootstrapper when the runtime is missing, and preserves app data on uninstall. It also stages Valve's Steam Streaming audio driver for the virtual microphone; because that driver is a shared system component, **uninstalling Nexus intentionally leaves it installed**. Use **Settings → Phone microphone → Uninstall** to remove the driver, device instances, and endpoints explicitly (one UAC prompt). The package is not code-signed, so SmartScreen may warn on first run.
+The installer follows the system dark/light theme, selects Chinese or English from the system UI language, closes a running Nexus before upgrading, only launches the WebView2 bootstrapper when the runtime is missing, and preserves app data on uninstall. It does **not** install Valve's Steam Streaming audio driver: the driver is bundled with the app and installed or removed explicitly from **Settings → Phone microphone** (one UAC prompt), so setup needs no driver elevation and users who never use the virtual microphone are unaffected. Because the driver is a shared system component, uninstalling Nexus also leaves it in place. The package is not code-signed, so SmartScreen may warn on first run.
 
 ---
 
@@ -345,5 +345,5 @@ Thanks to all community supporters and co-builders who contribute to the project
 Audio and virtual-microphone work also builds on these open-source projects:
 
 - **[MicYou](https://github.com/MicYou-Dev/MicYou)** (GPL-3.0) — Windows virtual-microphone setup, Steam Streaming driver configuration, virtual-device detection, and Android capture/transport patterns. See [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) and [`Docs/audio-codec-evaluation.md`](./Docs/audio-codec-evaluation.md).
-- **Valve Steam Streaming audio driver** — proprietary WHQL-signed driver staged by the installer; see [`desktop/src-tauri/resources/LICENSE-SteamAudio.txt`](./desktop/src-tauri/resources/LICENSE-SteamAudio.txt).
+- **Valve Steam Streaming audio driver** — proprietary WHQL-signed driver bundled with the app and installed on demand from Settings; see [`desktop/src-tauri/resources/LICENSE-SteamAudio.txt`](./desktop/src-tauri/resources/LICENSE-SteamAudio.txt).
 - **Opus** (BSD-3-Clause) and **lan-audio** (MIT) — codec and WASAPI/mDNS references.

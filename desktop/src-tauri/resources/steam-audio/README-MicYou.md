@@ -28,9 +28,11 @@ capture gain via `IAudioEndpointVolume`, disables the per-endpoint exclusive-mod
 policy so an application cannot reopen either side with another format, and then
 cycles `AudioEndpointBuilder`.
 
-The installer stages both packages with `pnputil /add-driver <inf> /install`
-during setup (admin mode), and the onboarding flow can install or repair them
-later through the same code path with a single UAC prompt.
+The app stages both packages with `pnputil /add-driver <inf> /install` only when
+the user asks for it from Settings → Phone microphone, through a single UAC
+prompt. The Nexus installer never installs the driver, so setup itself needs no
+driver elevation and the driver is absent for users who do not use microphone
+mode.
 
 ## Uninstalling
 

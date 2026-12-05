@@ -37,7 +37,7 @@ Corporation's Steam Streaming audio driver package (WHQL-signed). They are
 **proprietary** and are not covered by the GPL. See
 [`desktop/src-tauri/resources/LICENSE-SteamAudio.txt`](desktop/src-tauri/resources/LICENSE-SteamAudio.txt)
 for the full notice and provenance. Valve has not granted Nexus a separate
-redistribution license for these binaries; they are staged because the
+redistribution license for these binaries; they are bundled because the
 virtual-microphone feature depends on them. If redistribution is not
 acceptable, delete that directory and install VB-Cable or Valve's driver from
 the Steam client instead.
