@@ -190,10 +190,7 @@ fun NexusMainScreen(
 
                                         BottomBarDestination.AUDIO_RECEIVER -> AudioReceiverScreen(
                                             discovery = state.audioDiscovery,
-                                            connector = state.audioConnector,
                                             selfId = state.audioSelfId,
-                                            selfName = state.audioSelfName,
-                                            receiverRunning = state.audioReceiverRunning,
                                             localNetworkGranted = state.localNetworkGranted,
                                             onRequestLocalNetwork = actions.onRequestLocalNetwork,
                                             onConnect = actions.onAudioConnect,

@@ -2,7 +2,6 @@ package com.haoze.nexus.bluetooth
 
 import android.app.Service
 import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHidDevice
 import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
@@ -208,8 +207,6 @@ class BluetoothHidService : Service() {
 
     // ---- Public API ----
 
-    fun getHidDevice(): BluetoothHidDevice? = coordinator.hidDevice
-    fun getConnectedDevice(): BluetoothDevice? = coordinator.getConnectedDevice()
     fun getKeyboardSender(): KeyboardSender? = senderHolder.keyboardSender
     fun getMouseSender(): MouseSender? = senderHolder.mouseSender
     fun getTvRemoteSender(): TvRemoteSender? = senderHolder.tvRemoteSender
@@ -279,15 +276,18 @@ class BluetoothHidService : Service() {
         proxyAttempt++
         val attempt = proxyAttempt
         val generation = ++proxyGeneration
+        fun retryOrFail(rejected: Boolean) {
+            if (attempt < MAX_PROXY_ATTEMPTS) {
+                mainHandler.postDelayed({ bindHidProxy() }, PROXY_RETRY_DELAY_MS * attempt)
+            } else {
+                onProxyUnavailable(rejected = rejected)
+            }
+        }
         val timeout = Runnable {
             if (generation != proxyGeneration) return@Runnable
             proxyTimeout = null
             Log.e(TAG, "getProfileProxy timed out (attempt $attempt/$MAX_PROXY_ATTEMPTS)")
-            if (attempt < MAX_PROXY_ATTEMPTS) {
-                mainHandler.postDelayed({ bindHidProxy() }, PROXY_RETRY_DELAY_MS * attempt)
-            } else {
-                onProxyUnavailable(rejected = false)
-            }
+            retryOrFail(rejected = false)
         }
         proxyTimeout = timeout
         mainHandler.postDelayed(timeout, HID_PROXY_TIMEOUT_MS)
@@ -302,11 +302,7 @@ class BluetoothHidService : Service() {
             mainHandler.removeCallbacks(timeout)
             proxyTimeout = null
             proxyGeneration++
-            if (attempt < MAX_PROXY_ATTEMPTS) {
-                mainHandler.postDelayed({ bindHidProxy() }, PROXY_RETRY_DELAY_MS * attempt)
-            } else {
-                onProxyUnavailable(rejected = true)
-            }
+            retryOrFail(rejected = true)
         }
     }
 

@@ -82,9 +82,7 @@ class AudioPeerCalibrationController {
     }
 
     fun checkTimeouts(nowNs: Long) {
-        if (peerOperation != 0L && peerTargetLocalNs != 0L && nowNs >= peerTargetLocalNs) {
-            peerResetRequested = true
-        }
+        checkTargetLocalReached(nowNs)
         if (peerOperation != 0L && peerOperationStartedNs != 0L && nowNs - peerOperationStartedNs > 12_000_000_000L) {
             publishPeer(peerDeviceId, PeerCalibrationState(PeerCalibrationPhase.FAILED))
             clearPeerOperation()

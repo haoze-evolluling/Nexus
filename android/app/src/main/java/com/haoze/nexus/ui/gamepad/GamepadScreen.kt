@@ -115,17 +115,7 @@ fun GamepadScreen(
         while (true) {
             delay(10L.milliseconds)
             if (isGamepadDirty) {
-                sendGamepadReport(
-                    buttonMask,
-                    dpadMaskValue,
-                    leftStickX,
-                    leftStickY,
-                    rightStickX,
-                    rightStickY,
-                    outputMode
-                )
-                lastGamepadReportTime = System.currentTimeMillis()
-                isGamepadDirty = false
+                transmitGamepadState(true)
             }
         }
     }

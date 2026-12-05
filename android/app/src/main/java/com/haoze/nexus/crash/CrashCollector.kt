@@ -88,20 +88,7 @@ object CrashCollector {
         }
 
         // 2. Device & OS Info
-        appendSection(sb, "DEVICE & OPERATING SYSTEM") {
-            append("Manufacturer     : ").append(Build.MANUFACTURER).append("\n")
-            append("Brand            : ").append(Build.BRAND).append("\n")
-            append("Model            : ").append(Build.MODEL).append("\n")
-            append("Product          : ").append(Build.PRODUCT).append("\n")
-            append("Device           : ").append(Build.DEVICE).append("\n")
-            append("Board            : ").append(Build.BOARD).append("\n")
-            append("Hardware         : ").append(Build.HARDWARE).append("\n")
-            append("Android Version  : ").append(Build.VERSION.RELEASE)
-                .append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
-            append("Security Patch   : ").append(Build.VERSION.SECURITY_PATCH).append("\n")
-            append("Supported ABIs   : ").append(Build.SUPPORTED_ABIS.joinToString(", ")).append("\n")
-            append("Fingerprint      : ").append(Build.FINGERPRINT).append("\n")
-        }
+        appendSection(sb, "DEVICE & OPERATING SYSTEM") { appendDeviceInfo() }
 
         // 3. System & Runtime Status
         appendSection(sb, "RUNTIME & RESOURCE STATUS") {
@@ -332,20 +319,7 @@ object CrashCollector {
         }
 
         // 2. Device & OS Info
-        appendSection(sb, "DEVICE & OPERATING SYSTEM") {
-            append("Manufacturer     : ").append(Build.MANUFACTURER).append("\n")
-            append("Brand            : ").append(Build.BRAND).append("\n")
-            append("Model            : ").append(Build.MODEL).append("\n")
-            append("Product          : ").append(Build.PRODUCT).append("\n")
-            append("Device           : ").append(Build.DEVICE).append("\n")
-            append("Board            : ").append(Build.BOARD).append("\n")
-            append("Hardware         : ").append(Build.HARDWARE).append("\n")
-            append("Android Version  : ").append(Build.VERSION.RELEASE)
-                .append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
-            append("Security Patch   : ").append(Build.VERSION.SECURITY_PATCH).append("\n")
-            append("Supported ABIs   : ").append(Build.SUPPORTED_ABIS.joinToString(", ")).append("\n")
-            append("Fingerprint      : ").append(Build.FINGERPRINT).append("\n")
-        }
+        appendSection(sb, "DEVICE & OPERATING SYSTEM") { appendDeviceInfo() }
 
         // 3. Tombstone & Native Trace
         appendSection(sb, "NATIVE CRASH TOMBSTONE & TRACE") {
@@ -361,6 +335,21 @@ object CrashCollector {
         sb.append("================================================================================\n")
 
         return sb.toString()
+    }
+
+    private fun StringBuilder.appendDeviceInfo() {
+        append("Manufacturer     : ").append(Build.MANUFACTURER).append("\n")
+        append("Brand            : ").append(Build.BRAND).append("\n")
+        append("Model            : ").append(Build.MODEL).append("\n")
+        append("Product          : ").append(Build.PRODUCT).append("\n")
+        append("Device           : ").append(Build.DEVICE).append("\n")
+        append("Board            : ").append(Build.BOARD).append("\n")
+        append("Hardware         : ").append(Build.HARDWARE).append("\n")
+        append("Android Version  : ").append(Build.VERSION.RELEASE)
+            .append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
+        append("Security Patch   : ").append(Build.VERSION.SECURITY_PATCH).append("\n")
+        append("Supported ABIs   : ").append(Build.SUPPORTED_ABIS.joinToString(", ")).append("\n")
+        append("Fingerprint      : ").append(Build.FINGERPRINT).append("\n")
     }
 
     private inline fun appendSection(sb: StringBuilder, title: String, block: StringBuilder.() -> Unit) {

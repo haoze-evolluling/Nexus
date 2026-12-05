@@ -1,7 +1,6 @@
 package com.haoze.nexus.ui.navigation
 
 import android.bluetooth.BluetoothDevice
-import com.haoze.nexus.audio.PcConnector
 import com.haoze.nexus.audio.PcDiscovery
 import com.haoze.nexus.audio.PcTrustRepository
 import com.haoze.nexus.audio.SettingsRepository
@@ -18,12 +17,9 @@ data class NexusAppState(
     val inputProfile: HidProfile,
     val bottomBarItems: List<BottomBarDestination>,
     val audioDiscovery: PcDiscovery,
-    val audioConnector: PcConnector,
     val audioRepository: SettingsRepository,
     val audioTrustRepository: PcTrustRepository,
     val audioSelfId: String,
-    val audioSelfName: String,
-    val audioReceiverRunning: Boolean,
     val localNetworkGranted: Boolean,
     val pairedDevices: List<BluetoothDevice>,
     val deviceListPermissionDenied: Boolean,

@@ -51,7 +51,6 @@ import com.haoze.nexus.audio.CalibrationPhase
 import com.haoze.nexus.audio.ConnectionBus
 import com.haoze.nexus.audio.ConnectionState
 import com.haoze.nexus.audio.MicUplinkBus
-import com.haoze.nexus.audio.PcConnector
 import com.haoze.nexus.audio.PcDevice
 import com.haoze.nexus.audio.PcDiscovery
 import com.haoze.nexus.audio.PeerCalibrationState
@@ -63,10 +62,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun AudioReceiverScreen(
     discovery: PcDiscovery,
-    connector: PcConnector,
     selfId: String,
-    selfName: String,
-    receiverRunning: Boolean,
     localNetworkGranted: Boolean = true,
     onRequestLocalNetwork: () -> Unit = {},
     onConnect: (PcDevice) -> Unit,

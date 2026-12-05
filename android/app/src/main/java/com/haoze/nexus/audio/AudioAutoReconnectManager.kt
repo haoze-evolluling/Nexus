@@ -74,10 +74,7 @@ class AudioAutoReconnectManager(
     }
 
     fun cancelAutoReconnect(deviceId: String) {
-        reconnectJob?.cancel()
-        reconnectJob = null
-        activeConnector?.cancel()
-        activeConnector = null
+        cancelAll()
         ConnectionBus.clearReconnectProgress(deviceId)
     }
 

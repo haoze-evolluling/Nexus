@@ -26,12 +26,7 @@ class MouseSender(
      * @param dy Y-axis movement (-127 to 127)
      */
     @Synchronized
-    fun sendMouseMove(dx: Int, dy: Int) {
-        val report = MouseReport()
-        report.deltaX = dx.coerceIn(-127, 127).toByte()
-        report.deltaY = dy.coerceIn(-127, 127).toByte()
-        sendReportLocal(report)
-    }
+    fun sendMouseMove(dx: Int, dy: Int) = sendMouseMoveWithButtons(dx, dy)
 
     /**
      * Send a relative mouse movement with explicit button state.

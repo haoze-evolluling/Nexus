@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.haoze.nexus.R
-import com.haoze.nexus.audio.PcConnector
 import com.haoze.nexus.audio.PcDiscovery
 import com.haoze.nexus.audio.PcTrustRepository
 import com.haoze.nexus.audio.SettingsRepository
@@ -54,12 +53,9 @@ fun NexusApp(
     onConnectionTimeout: () -> Unit,
     // Audio receiver
     audioDiscovery: PcDiscovery,
-    audioConnector: PcConnector,
     audioRepository: SettingsRepository,
     audioTrustRepository: PcTrustRepository,
     audioSelfId: String,
-    audioSelfName: String,
-    audioReceiverRunning: Boolean,
     localNetworkGranted: Boolean,
     onRequestLocalNetwork: () -> Unit,
     onAudioConnect: (com.haoze.nexus.audio.PcDevice) -> Unit,
@@ -77,12 +73,9 @@ fun NexusApp(
         inputProfile = inputProfile,
         bottomBarItems = bottomBarItems,
         audioDiscovery = audioDiscovery,
-        audioConnector = audioConnector,
         audioRepository = audioRepository,
         audioTrustRepository = audioTrustRepository,
         audioSelfId = audioSelfId,
-        audioSelfName = audioSelfName,
-        audioReceiverRunning = audioReceiverRunning,
         localNetworkGranted = localNetworkGranted,
         pairedDevices = pairedDevices,
         deviceListPermissionDenied = deviceListPermissionDenied,

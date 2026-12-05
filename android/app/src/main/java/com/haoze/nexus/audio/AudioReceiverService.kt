@@ -285,6 +285,37 @@ class AudioReceiverService : Service() {
             if (ConnectionBus.calibration.value != next) ConnectionBus.calibration.value = next
         }
 
+        // 保留电脑端会话及其时钟映射，只丢弃本机在双方约定边界上排队的音频。
+        fun completePeerResetIfRequested() {
+            if (!peerCalibrationController.peerResetRequested) return
+            buffer.clear()
+            player.resetForSession()
+            expectedNextTsNs = 0L
+            peerCalibrationController.onResetBoundaryCompleted(
+                socket = socket,
+                activePc = sessionController.activePc,
+                selfId = selfIdBlocking()
+            )
+        }
+
+        fun sendFeedback() {
+            AudioFeedbackSender.sendFeedback(
+                socket = socket,
+                address = lastAddress,
+                port = lastPort,
+                session = activeSession,
+                highest = highest,
+                received = receivedCount,
+                lost = lostCount,
+                queue = queueExcess(),
+                bitrate = actualBitrate,
+                syncState = currentSyncState(),
+                offsetMs = clockSync.relativeOffsetMs()?.toInt() ?: 0,
+                rttMs = clockSync.lastRttMs()?.toInt() ?: 0
+            )
+            lastFeedback = System.nanoTime()
+        }
+
         try {
             socket?.soTimeout = 50
             while (!stopRequested && !Thread.currentThread().isInterrupted) {
@@ -370,16 +401,7 @@ class AudioReceiverService : Service() {
 
                 if (!gotPacket) {
                     peerCalibrationController.checkTargetLocalReached(System.nanoTime())
-                    if (peerCalibrationController.peerResetRequested) {
-                        buffer.clear()
-                        player.resetForSession()
-                        expectedNextTsNs = 0L
-                        peerCalibrationController.onResetBoundaryCompleted(
-                            socket = socket,
-                            activePc = sessionController.activePc,
-                            selfId = selfIdBlocking()
-                        )
-                    }
+                    completePeerResetIfRequested()
 
                     // 无音频或心跳超过 3.5s：网络中断或电脑进入休眠，触发自动重连
                     if (sessionController.activePc != null && System.nanoTime() - lastHeartbeatNs > HEARTBEAT_TIMEOUT_NS) {
@@ -400,38 +422,13 @@ class AudioReceiverService : Service() {
                     }
 
                     if (sessionController.activePc != null && System.nanoTime() - lastFeedback > 200_000_000L) {
-                        AudioFeedbackSender.sendFeedback(
-                            socket = socket,
-                            address = lastAddress,
-                            port = lastPort,
-                            session = activeSession,
-                            highest = highest,
-                            received = receivedCount,
-                            lost = lostCount,
-                            queue = queueExcess(),
-                            bitrate = actualBitrate,
-                            syncState = currentSyncState(),
-                            offsetMs = clockSync.relativeOffsetMs()?.toInt() ?: 0,
-                            rttMs = clockSync.lastRttMs()?.toInt() ?: 0
-                        )
-                        lastFeedback = System.nanoTime()
+                        sendFeedback()
                     }
                     publishCalibration()
                     continue
                 }
 
-                if (peerCalibrationController.peerResetRequested) {
-                    // Keep the desktop session and its clock mapping intact; only
-                    // discard locally queued audio at the peer-agreed boundary.
-                    buffer.clear()
-                    player.resetForSession()
-                    expectedNextTsNs = 0L
-                    peerCalibrationController.onResetBoundaryCompleted(
-                        socket = socket,
-                        activePc = sessionController.activePc,
-                        selfId = selfIdBlocking()
-                    )
-                }
+                completePeerResetIfRequested()
 
                 val control = SettingsControl.decode(datagram.data, datagram.length)
                 if (control != null && (control.session == 0L || control.session == activeSession) && sessionController.fromActivePc(datagram.address, datagram.port)) {
@@ -595,21 +592,7 @@ class AudioReceiverService : Service() {
                 }
 
                 if (System.nanoTime() - lastFeedback > 200_000_000L) {
-                    AudioFeedbackSender.sendFeedback(
-                        socket = socket,
-                        address = lastAddress,
-                        port = lastPort,
-                        session = activeSession,
-                        highest = highest,
-                        received = receivedCount,
-                        lost = lostCount,
-                        queue = queueExcess(),
-                        bitrate = actualBitrate,
-                        syncState = currentSyncState(),
-                        offsetMs = clockSync.relativeOffsetMs()?.toInt() ?: 0,
-                        rttMs = clockSync.lastRttMs()?.toInt() ?: 0
-                    )
-                    lastFeedback = System.nanoTime()
+                    sendFeedback()
                 }
                 publishCalibration()
             }

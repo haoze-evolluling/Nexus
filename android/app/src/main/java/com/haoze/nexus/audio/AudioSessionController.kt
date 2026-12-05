@@ -49,19 +49,22 @@ class AudioSessionController(
         onResetAudioSession: () -> Unit,
         onCancelReconnect: (String) -> Unit
     ) {
+        fun deny() {
+            respondConn(datagram.address, datagram.port, allow = false, nonce = conn.nonce, socket, selfId)
+            ConnectionBus.transition(conn.deviceId, ConnectionEvent.DENIED)
+        }
+
         when (conn.kind) {
             ConnControl.KIND_REQUEST -> {
                 // 模式是手机端选择的单一用途，电脑请求的方向必须一致。
                 if (AudioMode.fromWire(conn.mode) != ConnectionBus.mode.value) {
-                    respondConn(datagram.address, datagram.port, allow = false, nonce = conn.nonce, socket, selfId)
-                    ConnectionBus.transition(conn.deviceId, ConnectionEvent.DENIED)
+                    deny()
                     return
                 }
                 val current = activePc
                 if (current != null && current.deviceId != conn.deviceId) {
                     // A second PC cannot replace a live session implicitly.
-                    respondConn(datagram.address, datagram.port, allow = false, nonce = conn.nonce, socket, selfId)
-                    ConnectionBus.transition(conn.deviceId, ConnectionEvent.DENIED)
+                    deny()
                     return
                 }
                 val duplicate = pendingPrompts.values.firstOrNull {

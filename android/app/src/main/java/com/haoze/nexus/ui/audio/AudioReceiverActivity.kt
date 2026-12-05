@@ -48,7 +48,6 @@ class AudioReceiverActivity : com.haoze.nexus.AppLocalizedActivity() {
     private val trustRepository by lazy { PcTrustRepository(applicationContext) }
     private var selfId by mutableStateOf("")
     private val selfName: String by lazy { DeviceIdentity.friendlyName(applicationContext) }
-    private var receiverRunning by mutableStateOf(false)
     private var localNetworkGranted by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,10 +59,7 @@ class AudioReceiverActivity : com.haoze.nexus.AppLocalizedActivity() {
             NexusTheme {
                 AudioReceiverScreen(
                     discovery = discovery,
-                    connector = connector,
                     selfId = selfId,
-                    selfName = selfName,
-                    receiverRunning = receiverRunning,
                     localNetworkGranted = localNetworkGranted,
                     onRequestLocalNetwork = ::requestLocalNetwork,
                     onConnect = ::connectToPc,
@@ -102,7 +98,6 @@ class AudioReceiverActivity : com.haoze.nexus.AppLocalizedActivity() {
 
     private fun startReceiver() {
         ContextCompat.startForegroundService(this, Intent(this, AudioReceiverService::class.java))
-        receiverRunning = true
     }
 
     private fun connectToPc(pc: PcDevice) {

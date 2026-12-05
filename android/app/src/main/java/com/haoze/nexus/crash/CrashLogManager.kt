@@ -187,9 +187,7 @@ object CrashLogManager {
     fun getCrashLogFiles(context: Context): List<File> {
         val dir = File(context.filesDir, DIR_NAME)
         if (!dir.exists()) return emptyList()
-        return dir.listFiles { f -> f.isFile && f.name.startsWith("crash_") && f.name.endsWith(".log") }
-            ?.sortedByDescending { it.lastModified() }
-            ?: emptyList()
+        return listCrashLogs(dir)
     }
 
     fun getCrashLogCount(context: Context): Int {
@@ -336,16 +334,16 @@ object CrashLogManager {
         }.getOrDefault(false)
     }
 
+    private fun listCrashLogs(dir: File): List<File> =
+        dir.listFiles { f -> f.isFile && f.name.startsWith("crash_") && f.name.endsWith(".log") }
+            ?.sortedByDescending { it.lastModified() }
+            ?: emptyList()
+
     private fun pruneOldLogs(dir: File) {
         runCatching {
-            val files = dir.listFiles { f -> f.isFile && f.name.startsWith("crash_") && f.name.endsWith(".log") }
-                ?.sortedByDescending { it.lastModified() }
-                ?: return
-
-            if (files.size > MAX_CRASH_LOGS) {
-                for (i in MAX_CRASH_LOGS until files.size) {
-                    files[i].delete()
-                }
+            val files = listCrashLogs(dir)
+            for (i in MAX_CRASH_LOGS until files.size) {
+                files[i].delete()
             }
         }
     }

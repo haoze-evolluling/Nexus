@@ -151,8 +151,6 @@ class HidConnectionCoordinator(
 
     fun isRegistered(): Boolean = state is HidState.Registered || state is HidState.Connected
 
-    fun getConnectedDevice(): BluetoothDevice? = (state as? HidState.Connected)?.device
-
     fun getConnectedDeviceName(): String? = (state as? HidState.Connected)?.deviceName
 
     fun getConnectedDeviceAddress(): String? = (state as? HidState.Connected)?.device?.address
