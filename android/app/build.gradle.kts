@@ -92,6 +92,10 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // 发布包只支持 arm64，剔除其他 ABI 的原生库以缩减安装包体积
+            ndk {
+                abiFilters += "arm64-v8a"
+            }
             signingConfigs.findByName("release")?.let { releaseSigningConfig ->
                 signingConfig = releaseSigningConfig
             }
