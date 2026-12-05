@@ -189,7 +189,12 @@ class AudioSessionController(
     ) {
         try {
             val response = ConnControl(ConnControl.KIND_RESPONSE, selfId, allow = allow, nonce = nonce).encode()
-            socket?.send(DatagramPacket(response, response.size, address, port))
+            // NXCR 使用 UDP，单次授权响应丢失会让对端反复重建会话。
+            // 少量冗余响应配合 nonce 去重，不引入新的握手报文。
+            repeat(3) {
+                socket?.send(DatagramPacket(response, response.size, address, port))
+                if (it < 2) Thread.sleep(10)
+            }
         } catch (e: Exception) {
             Log.w(TAG, "respond conn failed: ${e.message}")
         }

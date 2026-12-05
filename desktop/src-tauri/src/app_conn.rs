@@ -331,11 +331,19 @@ impl AppState {
         let trusted = self.config.is_authorized(&peer.device_id);
 
         if let Some(session) = session {
-            let needs_rebuild = session.device.host != peer.addr.ip().to_string()
-                || session.sender.conn_nonce() != peer.nonce
-                || session.sender.feedback_idle() > STALE_AFTER
-                || session.mode != peer.mode;
-            if !needs_rebuild {
+            let same_endpoint = session.device.host == peer.addr.ip().to_string()
+                && session.mode == peer.mode;
+            if same_endpoint && session.sender.conn_nonce() == peer.nonce {
+                // Retransmissions of one handshake must not rebuild the session.
+                // In particular, a delayed audio start must not reset it again.
+                let _ = self.respond(&peer, true);
+                return;
+            }
+            if same_endpoint && session.sender.feedback_idle() <= STALE_AFTER {
+                // The phone may have restarted its handshake while this sender is
+                // still healthy. Adopt the new nonce without changing the audio
+                // session or interrupting the receiver's heartbeat tracking.
+                session.sender.set_conn_nonce(peer.nonce);
                 let _ = self.respond(&peer, true);
                 return;
             }

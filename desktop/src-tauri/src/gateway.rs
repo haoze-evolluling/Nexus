@@ -78,10 +78,17 @@ impl Gateway {
             ..Default::default()
         })
         .ok_or_else(|| crate::types::msg("err_respond"))?;
-        self.socket
-            .send_to(&bytes, &peer.addr)
-            .map(|_| ())
-            .map_err(|e| crate::types::msgf("err_respond", e))
+        // A request is retransmitted until a response arrives. Send redundant
+        // replies so one lost datagram does not turn into a new reconnect cycle.
+        for attempt in 0..3 {
+            self.socket
+                .send_to(&bytes, peer.addr)
+                .map_err(|e| crate::types::msgf("err_respond", e))?;
+            if attempt < 2 {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+        Ok(())
     }
 }
 
@@ -90,6 +97,43 @@ impl Drop for Gateway {
         self.stop.store(true, Ordering::SeqCst);
         if let Some(t) = self.thread.take() {
             let _ = t.join();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sends_redundant_connection_responses() {
+        let gateway = Gateway::start(
+            0,
+            "pc-1",
+            Box::new(|_| {}),
+            Box::new(|_, _, _| {}),
+        )
+        .expect("gateway");
+        let client = UdpSocket::bind("127.0.0.1:0").expect("client");
+        client
+            .set_read_timeout(Some(Duration::from_secs(1)))
+            .expect("timeout");
+        let peer = Peer {
+            device_id: "phone-1".into(),
+            addr: client.local_addr().expect("client address"),
+            nonce: 42,
+            name: String::new(),
+            mode: protocol::MODE_SPEAKER,
+        };
+
+        gateway.respond(&peer, true).expect("response");
+
+        let mut buf = [0u8; 128];
+        for _ in 0..3 {
+            let n = client.recv(&mut buf).expect("redundant response");
+            let response = protocol::decode_conn(&buf[..n]).expect("valid response");
+            assert_eq!(response.nonce, 42);
+            assert!(response.allow);
         }
     }
 }
