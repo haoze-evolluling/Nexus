@@ -20,10 +20,20 @@ pub fn decode_settings(b: &[u8]) -> Option<Settings> {
         return None;
     }
     let id = std::str::from_utf8(&b[24..40]).ok()?.trim_end_matches('\0');
+    // v2 splits the session across the low half at 6..8 and the formerly
+    // reserved padding at 14..16. Packets from older senders leave 14..16
+    // zeroed, so they still decode to their 16-bit session.
+    let session = if b[5] == 2 {
+        let lo = u16::from_be_bytes(b[6..8].try_into().ok()?) as u32;
+        let hi = u16::from_be_bytes(b[14..16].try_into().ok()?) as u32;
+        (hi << 16) | lo
+    } else {
+        0
+    };
     Some(Settings {
         bitrate: u32::from_be_bytes(b[8..12].try_into().ok()?),
         frame_ms: u16::from_be_bytes(b[12..14].try_into().ok()?),
-        session: if b[5] == 2 { u16::from_be_bytes(b[6..8].try_into().ok()?) as u32 } else { 0 },
+        session,
         updated_at_ms: i64::from_be_bytes(b[16..24].try_into().ok()?),
         device_id: id.to_string(),
     })
@@ -38,6 +48,9 @@ pub fn encode_settings(s: &Settings) -> Vec<u8> {
     b[6..8].copy_from_slice(&s.session.to_be_bytes()[2..]);
     b[8..12].copy_from_slice(&s.bitrate.to_be_bytes());
     b[12..14].copy_from_slice(&s.frame_ms.to_be_bytes());
+    // 14..16 was reserved padding; carry the session's high half so the phone
+    // can match it against the full 32-bit audio session.
+    b[14..16].copy_from_slice(&s.session.to_be_bytes()[..2]);
     b[16..24].copy_from_slice(&(s.updated_at_ms as u64).to_be_bytes());
     let id = s.device_id.as_bytes();
     let n = id.len().min(16);
@@ -216,7 +229,7 @@ mod tests {
             frame_ms: 20,
             updated_at_ms: 1_700_000_000_123,
             device_id: "phone-1".into(),
-            session: 0x1234,
+            session: 0xDEAD_BEEF,
         };
         assert_eq!(decode_settings(&encode_settings(&original)), Some(original.clone()));
         let mut invalid = encode_settings(&Settings {

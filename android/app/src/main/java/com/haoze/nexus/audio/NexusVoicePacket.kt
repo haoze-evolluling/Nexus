@@ -59,7 +59,9 @@ data class SettingsControl(
     fun encode(): ByteArray {
         val b = ByteBuffer.allocate(40).order(ByteOrder.BIG_ENDIAN)
         b.put("NXCS".toByteArray()).put(NexusProtocol.version.toByte()).put(2.toByte()).putShort((session and 0xffffL).toInt().toShort())
-        b.putInt(bitrateKbps * 1000).putShort(frameMs.toShort()).putShort(0).putLong(updatedAtMs)
+        b.putInt(bitrateKbps * 1000).putShort(frameMs.toShort())
+        // 14..16 原为保留字段，现承载 session 高 16 位，使 32 位会话可完整往返。
+        b.putShort(((session ushr 16) and 0xffffL).toInt().toShort()).putLong(updatedAtMs)
         val id = deviceId.toByteArray().copyOf(16)
         b.put(id)
         return b.array()
@@ -71,7 +73,11 @@ data class SettingsControl(
             if (magic != "NXCS") return null
             if (data[4].toInt() != NexusProtocol.version || (data[5].toInt() != 1 && data[5].toInt() != 2)) return null
             val b = ByteBuffer.wrap(data, 0, length).order(ByteOrder.BIG_ENDIAN)
-            val session = if (data[5].toInt() == 2) (b.getShort(6).toLong() and 0xffffL) else 0L
+            val session = if (data[5].toInt() == 2) {
+                val low = b.getShort(6).toLong() and 0xffffL
+                val high = b.getShort(14).toLong() and 0xffffL
+                (high shl 16) or low
+            } else 0L
             b.position(8)
             val bitrate = b.int / 1000
             val frame = b.short.toInt() and 0xffff

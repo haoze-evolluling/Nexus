@@ -63,14 +63,24 @@ impl AppState {
         if !device.codec.eq_ignore_ascii_case("opus") {
             return Err(msgf("err_codec", &device.codec));
         }
-        // The global frame length belongs to the loopback capture; microphone
-        // sessions never touch it.
-        if mode == protocol::MODE_SPEAKER {
+        // Resolve the versioned settings before building the sender/encoder so
+        // all three agree. A live loopback capture fixes the frame length; the
+        // newest valid version wins otherwise, instead of failing the connect.
+        let requested = AudioSettings {
+            bitrate,
+            frame_ms,
+            updated_at_ms: device.updated_at_ms,
+            settings_device_id: device.settings_device_id.clone(),
+        };
+        let target = {
             let inner = self.inner.lock().map_err(|_| msg("err_control"))?;
-            if inner.frame_ms != 0 && inner.frame_ms != frame_ms {
-                return Err(msgf("err_frame_in_use", inner.frame_ms));
-            }
-        }
+            audio_sync::resolve_connected(
+                &inner.audio_settings,
+                &requested,
+                inner.frame_ms,
+                mode == protocol::MODE_SPEAKER,
+            )
+        };
 
         let port = if device.port == 0 {
             protocol::RECEIVER_AUDIO_PORT
@@ -79,8 +89,8 @@ impl AppState {
         };
         let sender = Arc::new(Sender::new(
             &format!("{}:{}", device.host, port),
-            bitrate,
-            frame_ms,
+            target.bitrate,
+            target.frame_ms,
         )?);
         let weak = Arc::downgrade(self);
         sender.set_clock(Box::new(move || {
@@ -101,7 +111,7 @@ impl AppState {
             return Err(msgf("err_denied", ""));
         }
 
-        let encoder = match Encoder::new(bitrate, frame_ms) {
+        let encoder = match Encoder::new(target.bitrate, target.frame_ms) {
             Ok(enc) => enc,
             Err(err) => {
                 sender.close();
@@ -115,40 +125,14 @@ impl AppState {
             connected: true,
             message: msg("streaming"),
             mode: protocol::mode_name(mode).to_string(),
-            bitrate,
-            frame_ms,
+            bitrate: target.bitrate,
+            frame_ms: target.frame_ms,
             phase: 0,
             channel_route: "stereo".to_string(),
             mic_active: false,
             mic_volume: mic.volume(),
             mic_muted: mic.muted(),
             mic_level: 0,
-        };
-        let audio_settings = AudioSettings {
-            bitrate,
-            frame_ms,
-            updated_at_ms: device.updated_at_ms,
-            settings_device_id: device.settings_device_id.clone(),
-        };
-        let initial_settings = if audio_sync::valid(&audio_settings) {
-            let current = self
-                .inner
-                .lock()
-                .map(|inner| inner.audio_settings.clone())
-                .unwrap_or_default();
-            if audio_sync::valid(&current) {
-                // Refreshing mDNS may lag behind the connected UDP session.
-                // Keep the current audio values with the newly announced version.
-                AudioSettings {
-                    bitrate: current.bitrate,
-                    frame_ms: current.frame_ms,
-                    ..audio_settings.clone()
-                }
-            } else {
-                audio_settings.clone()
-            }
-        } else {
-            audio_settings.clone()
         };
         let status_fallback = status.clone();
         let session = Arc::new(Session {
@@ -159,19 +143,19 @@ impl AppState {
             status: Mutex::new(status),
             channel_route: Mutex::new("stereo".to_string()),
             stale: std::sync::atomic::AtomicBool::new(false),
-            audio_settings: Mutex::new(initial_settings.clone()),
+            audio_settings: Mutex::new(target.clone()),
             calib: Mutex::new(Calib::default()),
             mic,
         });
 
-        self.initialize_audio_settings(audio_settings);
+        self.initialize_audio_settings(target.clone());
         Self::install_callbacks(self, &session);
         let initial_settings = session.audio_settings();
 
         // Only speaker sessions need the WASAPI loopback capture. A microphone
         // session uses the same UDP session for the opposite direction.
         if mode == protocol::MODE_SPEAKER {
-            if let Err(err) = self.ensure_capture(frame_ms) {
+            if let Err(err) = self.ensure_capture(target.frame_ms) {
                 sender.close();
                 return Err(err);
             }
@@ -221,9 +205,11 @@ impl AppState {
         let device_name = session.device.name.clone();
         let marker = session.sender.session_id();
 
+        // Resolve the session from the live map instead of capturing an
+        // Arc<Session>: the callback lives inside the sender, so holding a
+        // strong reference would form a cycle and leak every session.
         let weak = Arc::downgrade(state);
         let settings_id = device_id.clone();
-        let settings_session = session.clone();
         session
             .sender
             .set_settings_callback(Box::new(move |settings| {
@@ -233,10 +219,11 @@ impl AppState {
                     .lock()
                     .ok()
                     .and_then(|inner| inner.sessions.get(&settings_id).cloned());
-                if current.map(|current| current.sender.session_id()) != Some(marker) {
+                let Some(current) = current else { return };
+                if current.sender.session_id() != marker {
                     return;
                 }
-                state.receive_audio_settings(&settings_session, settings);
+                state.receive_audio_settings(&current, settings);
             }));
 
         let mic = session.mic.clone();

@@ -11,8 +11,10 @@ import java.net.InetAddress
 import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -35,6 +37,9 @@ class AudioReceiverService : Service() {
     @Volatile private var cachedSettings = AudioSettings()
     @Volatile private var cachedTrustedPcs = emptySet<String>()
     @Volatile private var cachedMode = AudioMode.SPEAKER
+    @Volatile private var advertisedSettings: AudioSettings? = null
+    @Volatile private var advertisedMode: AudioMode? = null
+    private var nsdUpdateJob: Job? = null
     private val settingsSync = AudioSettingsSync { bytes, address, port ->
         socket.sendAudioSettings(bytes, address, port)
     }
@@ -83,10 +88,16 @@ class AudioReceiverService : Service() {
         val initialMode = runBlocking { repository.mode.first() }
         cachedMode = initialMode
         ConnectionBus.mode.value = initialMode
+        val initialSettings = runBlocking { repository.settings.first() }
+        cachedSettings = initialSettings
+        // Seed the advertised snapshot before the collectors start so their
+        // first emission does not trigger a redundant re-registration.
+        advertisedSettings = initialSettings
+        advertisedMode = initialMode
         serviceScope.launch {
             repository.settings.collect { current ->
                 cachedSettings = current
-                runCatching { nsdRegistrar.update(current, cachedMode) }
+                scheduleNsdUpdate(current, cachedMode)
                 settingsSync.onLocalSettings(sessionController.activePc, current)
             }
         }
@@ -99,7 +110,7 @@ class AudioReceiverService : Service() {
                 // 在连接建立时按需启动，避免未连接就占用麦克风。
                 if (!mode.isMicrophone) micManager.stop()
                 runCatching { updateAudioForegroundTypes(mode, notificationManager) }
-                runCatching { nsdRegistrar.update(cachedSettings, mode) }
+                scheduleNsdUpdate(cachedSettings, mode)
             }
         }
         serviceScope.launch {
@@ -113,7 +124,6 @@ class AudioReceiverService : Service() {
         if (micAction != null) {
             if (micAction && cachedMode.isMicrophone) micManager.start() else micManager.stop()
         }
-        val initialSettings = runBlocking { repository.settings.first() }
         settingsSync.resetConnection()
         try {
             nsdRegistrar.register(initialSettings, cachedMode)
@@ -161,6 +171,22 @@ class AudioReceiverService : Service() {
 
     private fun selfIdBlocking(): String =
         runBlocking { SettingsRepository(applicationContext).settings.first().deviceId }
+
+    /**
+     * mDNS can only be refreshed by unregister + register. Debounce bursts of
+     * settings changes (dragging a slider) and skip identical emissions so the
+     * desktop does not see device:lost/device:found churn mid-handshake.
+     */
+    private fun scheduleNsdUpdate(settings: AudioSettings, mode: AudioMode) {
+        if (settings == advertisedSettings && mode == advertisedMode) return
+        advertisedSettings = settings
+        advertisedMode = mode
+        nsdUpdateJob?.cancel()
+        nsdUpdateJob = serviceScope.launch {
+            delay(600)
+            runCatching { nsdRegistrar.update(settings, mode) }
+        }
+    }
 
     private fun receiveLoop() {
         val repository = SettingsRepository(this@AudioReceiverService)
@@ -427,8 +453,13 @@ class AudioReceiverService : Service() {
                         // 麦克风模式没有下行音频，心跳是手机获知电脑发送端口的
                         // 唯一来源；拿到后上行链路才能真正开始发送。
                         micTransport.update(datagram.address, datagram.port)
-                        settingsSync.resetConnection()
-                        settingsSync.onLocalSettings(sessionController.activePc, cachedSettings)
+                        // 仅在端点或版本变化时重发，避免每个心跳都重复 3 份配置包。
+                        settingsSync.onLocalSettings(
+                            sessionController.activePc,
+                            cachedSettings,
+                            datagram.address,
+                            datagram.port,
+                        )
                     }
                     if (fromPc && heartbeat.kind == HeartbeatControl.KIND_PING) {
                         val pong = HeartbeatControl(HeartbeatControl.KIND_PONG, heartbeat.session, heartbeat.sequence, System.nanoTime()).encode()

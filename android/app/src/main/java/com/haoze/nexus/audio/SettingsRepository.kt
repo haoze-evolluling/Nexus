@@ -62,8 +62,14 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun applyIfNewer(incoming: AudioSettings): Boolean {
+        // Reject malformed packets before they reach DataStore; otherwise the
+        // stored value and the reported version would disagree.
+        if (incoming.settingsDeviceId.isEmpty() || incoming.settingsDeviceId.length > 16) return false
+        if (incoming.updatedAtMs <= 0L) return false
+        if (incoming.initialBitrateKbps !in VALID_BITRATES) return false
+        if (incoming.frameMs != 10 && incoming.frameMs != 20) return false
         val current = settingsSnapshot()
-        if (incoming.settingsDeviceId.isEmpty() || compareVersion(incoming, current) <= 0) return false
+        if (compareAudioSettings(incoming, current) <= 0) return false
         context.settingsDataStore.edit {
             it[Keys.bitrate] = incoming.initialBitrateKbps
             it[Keys.frameMs] = incoming.frameMs
@@ -94,7 +100,7 @@ fun AudioSettings.toControl() =
 fun SettingsControl.toAudioSettings() =
     AudioSettings(bitrateKbps, frameMs, updatedAtMs, settingsDeviceId = deviceId)
 
-private fun compareVersion(a: AudioSettings, b: AudioSettings): Int =
+internal fun compareAudioSettings(a: AudioSettings, b: AudioSettings): Int =
     compareValuesBy(a, b, { it.updatedAtMs }, { it.settingsDeviceId })
 
 @SuppressLint("HardwareIds")
