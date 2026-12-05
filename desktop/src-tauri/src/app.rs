@@ -153,16 +153,15 @@ impl AppState {
 
     pub(crate) fn handle_pcm(self: &Arc<Self>, pcm: Vec<i16>) {
         let (anchor, sessions) = {
-            let Ok(inner) = self.inner.lock() else { return };
-            (
-                inner.clock_anchor,
-                inner.sessions.values().cloned().collect::<Vec<_>>(),
-            )
-        };
-        let Some(anchor) = anchor else { return };
-        if let Ok(mut inner) = self.inner.lock() {
+            let Ok(mut inner) = self.inner.lock() else {
+                return;
+            };
+            let Some(anchor) = inner.clock_anchor else {
+                return;
+            };
             inner.last_pcm = Instant::now();
-        }
+            (anchor, inner.sessions.values().cloned().collect::<Vec<_>>())
+        };
         let ts = anchor.elapsed().as_nanos() as u64;
         Self::send_frame(&sessions, ts, &pcm);
     }

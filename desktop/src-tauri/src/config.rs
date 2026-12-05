@@ -63,14 +63,9 @@ impl ConfigStore {
             path,
             data: Mutex::new(data),
         };
-        if store
-            .data
-            .lock()
-            .map(|d| d.device_id.is_empty())
-            .unwrap_or(true)
-        {
-            if let Ok(mut d) = store.data.lock() {
-                d.device_id = new_identity();
+        if let Ok(mut data) = store.data.lock() {
+            if data.device_id.is_empty() {
+                data.device_id = new_identity();
             }
         }
         store.save();

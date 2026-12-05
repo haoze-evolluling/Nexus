@@ -61,6 +61,10 @@ struct Decoder {
     ptr: *mut OpusDecoderRaw,
 }
 
+fn frame_len(frame_ms: u16) -> usize {
+    (SAMPLE_RATE as usize * frame_ms as usize / 1000).max(1)
+}
+
 // The decoder is only used behind the session's mutex.
 unsafe impl Send for Decoder {}
 
@@ -75,7 +79,7 @@ impl Decoder {
     }
 
     fn decode(&mut self, data: &[u8], frame_ms: u16) -> Result<Vec<i16>, String> {
-        let samples = (SAMPLE_RATE as usize * frame_ms as usize / 1000).max(1);
+        let samples = frame_len(frame_ms);
         let mut pcm = vec![0i16; samples];
         let n = unsafe {
             opus_decode(
@@ -95,7 +99,7 @@ impl Decoder {
     }
 
     fn conceal(&mut self, frame_ms: u16) -> Vec<i16> {
-        let samples = (SAMPLE_RATE as usize * frame_ms as usize / 1000).max(1);
+        let samples = frame_len(frame_ms);
         let mut pcm = vec![0i16; samples];
         let n = unsafe {
             opus_decode(

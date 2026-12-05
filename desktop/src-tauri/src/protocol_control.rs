@@ -43,7 +43,6 @@ pub fn encode_settings(s: &Settings) -> Vec<u8> {
     let mut b = vec![0u8; SETTINGS_SIZE];
     b[0..4].copy_from_slice(b"NXCS");
     b[4] = VERSION;
-    b[4] = VERSION;
     b[5] = 2;
     b[6..8].copy_from_slice(&s.session.to_be_bytes()[2..]);
     b[8..12].copy_from_slice(&s.bitrate.to_be_bytes());

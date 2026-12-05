@@ -60,7 +60,7 @@ pub struct Header {
 }
 
 pub fn encode_audio(h: Header, opus: &[u8]) -> Option<Vec<u8>> {
-    if opus.len() > u16::MAX as usize || opus.len() > 65_535 {
+    if opus.len() > u16::MAX as usize {
         return None;
     }
     let mut b = vec![0u8; HEADER_SIZE + opus.len()];

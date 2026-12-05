@@ -55,15 +55,15 @@ export function AudioQualitySettings({
             showCheck
             value={prefs.frameMs}
             onChange={(frameMs) => preferences.touch({ frameMs })}
-            options={FRAME_SIZES.map((frame) => ({
-              value: frame,
-              label: `${frame} ms`,
-              disabled: !devices.supportedFrames.includes(frame),
-              title:
-                !devices.supportedFrames.includes(frame) && connected
-                  ? t('settings.frame.inUse')
-                  : undefined,
-            }))}
+            options={FRAME_SIZES.map((frame) => {
+              const supported = devices.supportedFrames.includes(frame);
+              return {
+                value: frame,
+                label: `${frame} ms`,
+                disabled: !supported,
+                title: !supported && connected ? t('settings.frame.inUse') : undefined,
+              };
+            })}
           />
         }
       />

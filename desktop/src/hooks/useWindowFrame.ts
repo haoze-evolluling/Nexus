@@ -21,19 +21,16 @@ export function useWindowFrame() {
     let unlisten: (() => void) | undefined;
     let cancelled = false;
 
-    void win.isMaximized().then((value) => {
-      if (!cancelled) setMaximized(value);
-    });
-    void win
-      .onResized(() => {
-        void win.isMaximized().then((value) => {
-          if (!cancelled) setMaximized(value);
-        });
-      })
-      .then((fn) => {
-        if (cancelled) fn();
-        else unlisten = fn;
+    const syncMaximized = () => {
+      void win.isMaximized().then((value) => {
+        if (!cancelled) setMaximized(value);
       });
+    };
+    syncMaximized();
+    void win.onResized(syncMaximized).then((fn) => {
+      if (cancelled) fn();
+      else unlisten = fn;
+    });
 
     return () => {
       cancelled = true;

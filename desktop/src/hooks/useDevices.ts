@@ -38,16 +38,21 @@ export function useDevices(
   const connectedRef = useRef(connected);
   connectedRef.current = connected;
 
+  /** Shows one error both as the page banner and as a toast. */
+  const report = useCallback((info: StatusInfo, text: string) => {
+    setNotice(info);
+    i18nRef.current.notify(text, 'error');
+  }, []);
+
   const showError = useCallback(
     (prefixKey: string, error: unknown) => {
       const message = errorText(error);
       const text = message.startsWith('nxmsg:')
         ? tb(message)
         : t(prefixKey, { detail: message });
-      setNotice({ kind: 'key', value: prefixKey, params: { detail: message } });
-      notify(text, 'error');
+      report({ kind: 'key', value: prefixKey, params: { detail: message } }, text);
     },
-    [notify, t, tb]
+    [report, t, tb]
   );
 
   const discover = useCallback(async () => {
@@ -57,12 +62,14 @@ export function useDevices(
     try {
       await api.discover();
     } catch {
-      setNotice({ kind: 'key', value: 'status.discoverFailed' });
-      i18nRef.current.notify(i18nRef.current.t('status.discoverFailed'), 'error');
+      report(
+        { kind: 'key', value: 'status.discoverFailed' },
+        i18nRef.current.t('status.discoverFailed')
+      );
     } finally {
       window.setTimeout(() => setScanning(false), 1200);
     }
-  }, []);
+  }, [report]);
 
   useEffect(() => {
     let cancelled = false;
@@ -161,8 +168,10 @@ export function useDevices(
               list.filter((item) => item.id !== status.deviceId || item.host)
             );
             if (status.message && status.message !== 'nxmsg:disconnected') {
-              setNotice({ kind: 'backend', value: status.message });
-              i18nRef.current.notify(i18nRef.current.tb(status.message), 'error');
+              report(
+                { kind: 'backend', value: status.message },
+                i18nRef.current.tb(status.message)
+              );
             }
           }
         })

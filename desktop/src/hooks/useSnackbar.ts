@@ -27,13 +27,10 @@ export function useSnackbar() {
       if (!message) return;
       const id = nextId.current++;
       setToasts((list) => [...list.slice(-2), { id, message, tone }]);
-      const timer = window.setTimeout(() => {
-        timers.current.delete(id);
-        setToasts((list) => list.filter((item) => item.id !== id));
-      }, LIFETIME);
+      const timer = window.setTimeout(() => dismiss(id), LIFETIME);
       timers.current.set(id, timer);
     },
-    []
+    [dismiss]
   );
 
   useEffect(() => {
