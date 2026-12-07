@@ -16,7 +16,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 
-/** 跳转到子页面的设置行。 */
 @Composable
 fun SettingsJumpPageWidget(
     icon: ImageVector? = null,

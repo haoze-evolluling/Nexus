@@ -182,7 +182,6 @@ fun CircularDpad(
                 centerY + innerRadiusPx
             )
 
-            // 1. 外环背景与边框
             drawCircle(
                 color = ringColor,
                 radius = actualOuterRadius,
@@ -195,7 +194,6 @@ fun CircularDpad(
                 style = Stroke(width = strokeWidthPx)
             )
 
-            // 2. 按压象限高亮
             pressedDirection?.let { dir ->
                 val startAngle = when (dir) {
                     DpadDirection.RIGHT -> 315f
@@ -211,7 +209,6 @@ fun CircularDpad(
                 drawPath(path, color = highlightColor)
             }
 
-            // 3. 四象限分割线
             rotate(degrees = 45f, pivot = Offset(centerX, centerY)) {
                 drawLine(
                     color = dividerColor,
@@ -229,7 +226,6 @@ fun CircularDpad(
                 )
             }
 
-            // 4. 中心圆背景、高亮及边框
             drawCircle(
                 color = centerColor,
                 radius = innerRadiusPx,
@@ -249,7 +245,6 @@ fun CircularDpad(
                 style = Stroke(width = strokeWidthPx)
             )
 
-            // 5. 中心 "OK" 文字
             val textLayoutResult = textMeasurer.measure(
                 text = centerText,
                 style = textStyle
@@ -262,30 +257,25 @@ fun CircularDpad(
                 )
             )
 
-            // 6. 方向图标绘制
             val midRadius = (actualOuterRadius + innerRadiusPx) / 2f
             val halfIcon = iconSizePx / 2f
             val colorFilter = ColorFilter.tint(iconColor)
 
-            // UP (0, -midRadius)
             translate(centerX - halfIcon, centerY - midRadius - halfIcon) {
                 with(iconUp) {
                     draw(size = iconSize, colorFilter = colorFilter)
                 }
             }
-            // DOWN (0, +midRadius)
             translate(centerX - halfIcon, centerY + midRadius - halfIcon) {
                 with(iconDown) {
                     draw(size = iconSize, colorFilter = colorFilter)
                 }
             }
-            // LEFT (-midRadius, 0)
             translate(centerX - midRadius - halfIcon, centerY - halfIcon) {
                 with(iconLeft) {
                     draw(size = iconSize, colorFilter = colorFilter)
                 }
             }
-            // RIGHT (+midRadius, 0)
             translate(centerX + midRadius - halfIcon, centerY - halfIcon) {
                 with(iconRight) {
                     draw(size = iconSize, colorFilter = colorFilter)

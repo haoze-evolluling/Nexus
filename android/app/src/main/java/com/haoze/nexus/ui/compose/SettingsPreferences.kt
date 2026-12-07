@@ -21,7 +21,6 @@ fun setThemeColorStyle(context: Context, style: ThemeColorStyle) {
     context.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
         .edit { putString("theme_color_style", style.storageValue) }
 
-    // 同步新版主题状态，旧设置页修改后立即生效
     val designStyle = DesignThemeColorStyle.fromStorageValue(style.storageValue)
     NexusThemeHolder.config.seedColor = designStyle.lightPrimary.toArgb()
     NexusThemeHolder.config.useDynamicColor = designStyle == DesignThemeColorStyle.SYSTEM

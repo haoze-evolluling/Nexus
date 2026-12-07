@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 
-/** 可滑动关闭的 Snackbar 宿主。 */
 @Composable
 fun SwipeableSnackbarHost(
     modifier: Modifier = Modifier,

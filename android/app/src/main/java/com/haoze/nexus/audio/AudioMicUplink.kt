@@ -24,7 +24,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
-/** 接收循环写入、麦克风线程读取的上行目标（电脑发送 socket 的地址与端口）。 */
 class MicUplinkTransport {
     @Volatile private var socket: DatagramSocket? = null
     @Volatile private var target: InetSocketAddress? = null
@@ -70,12 +69,6 @@ class MicUplinkTransport {
     }
 }
 
-/**
- * Captures the phone microphone, encodes 20 ms mono Opus frames with the
- * already-vendored native encoder and sends them back on the active session's
- * UDP socket. AEC/NS are requested best-effort; the UI still advises
- * headphones because media playback is not always part of the AEC reference.
- */
 class AudioMicUplink(
     private val context: Context,
     private val transport: MicUplinkTransport,
@@ -192,8 +185,6 @@ class AudioMicUplink(
                 enabled = NoiseSuppressor.isAvailable()
             }
         }.getOrNull()
-        // 没有电脑端 AGC 处理链时，手机侧自动增益能让小声说话也保持可用；
-        // 部分机型没有该效果，失败不影响采集。
         gain = runCatching {
             AutomaticGainControl.create(recorder.audioSessionId)?.apply {
                 enabled = AutomaticGainControl.isAvailable()
@@ -209,8 +200,6 @@ class AudioMicUplink(
         var lastDataMs = SystemClock.elapsedRealtime()
         try {
             while (running) {
-                // 非阻塞读取让停止操作不被 AudioRecord 的原生阻塞拖住；没有
-                // 数据时短暂休眠，并用 5 秒无数据判定采集卡死。
                 val read = recorder.read(
                     samples,
                     filled,
@@ -303,10 +292,6 @@ class AudioMicUplink(
     }
 }
 
-/**
- * Owns the capture instance plus the microphone foreground-service type and a
- * partial wake lock. The receive loop feeds it the PC sender endpoint.
- */
 class AudioMicUplinkManager(
     private val context: Context,
     val transport: MicUplinkTransport,
@@ -320,12 +305,6 @@ class AudioMicUplinkManager(
 
     private val lock = Any()
 
-    /**
-     * Serialises start/stop so a rapid toggle cannot leave capture running
-     * after the manager has already forgotten about it. The lock is held while
-     * joining the capture thread, but the completion callback only needs
-     * [lock], so there is no lock-order cycle.
-     */
     private val operations = Any()
     private var uplink: AudioMicUplink? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -344,7 +323,6 @@ class AudioMicUplinkManager(
             "Nexus:microphone",
         ).apply {
             setReferenceCounted(false)
-            // 会话结束时一定会释放；超时只是兜底，避免服务异常退出后长期耗电。
             acquire(8 * 60 * 60 * 1000L)
         }
         synchronized(lock) { wakeLock = lockHandle }

@@ -5,9 +5,6 @@ import android.content.SharedPreferences
 import android.os.Build
 import androidx.core.content.edit
 
-/**
- * Encapsulates SharedPreferences access for Bluetooth HID state and settings.
- */
 class HidPreferences(context: Context) {
 
     companion object {
@@ -58,11 +55,6 @@ class HidPreferences(context: Context) {
         }
     }
 
-    /**
-     * 记录“当前固件曾经成功注册过 HID Device”。
-     * OTA 后指纹会变化，此时重新允许一次完整的兼容性判定；
-     * 同一固件上曾经成功过，就不应因为一次超时把设备永久判为不支持。
-     */
     fun hasRegisteredOnCurrentFirmware(): Boolean =
         prefs.getString(KEY_REGISTERED_FIRMWARE, null) == Build.FINGERPRINT
 

@@ -1,6 +1,5 @@
 <resources>
   <string name="app_name">Nexus</string>
-  <!-- Button labels -->
   <string name="btn_yes">确认</string>
   <string name="btn_no">拒绝</string>
   <string name="btn_ctrl_c">Ctrl+C</string>
@@ -9,12 +8,10 @@
   <string name="btn_yes_to_all">全部确认</string>
   <string name="btn_add_macro">+ 添加自定义宏</string>
   <string name="btn_disconnect">断开</string>
-  <!-- Status messages -->
   <string name="status_unknown_device">未知设备</string>
   <string name="status_connected_label">已连接</string>
   <string name="status_not_connected">未连接设备</string>
   <string name="device_name_status">%1$s · %2$s</string>
-  <!-- Notification -->
   <string name="notification_channel_name">蓝牙 HID 服务</string>
   <string name="notification_channel_description">显示蓝牙 HID 键盘连接状态</string>
   <string name="notification_title">Nexus</string>
@@ -22,7 +19,6 @@
   <string name="notification_connected">已连接: %s</string>
   <string name="notification_disconnected">设备已断开</string>
   <string name="notification_connection_channel_name">连接事件</string>
-  <!-- Dialog titles -->
   <string name="dialog_add_macro">添加自定义宏</string>
   <string name="dialog_edit_macro">编辑宏</string>
   <string name="dialog_macro_label">名称</string>
@@ -33,7 +29,6 @@
   <string name="dialog_delete">删除</string>
   <string name="dialog_delete_macro">删除宏</string>
   <string name="dialog_delete_macro_message">确定要删除这个宏吗？</string>
-  <!-- Toast messages -->
   <string name="toast_bluetooth_not_supported">此设备不支持蓝牙 HID</string>
   <string name="toast_hid_registration_failed">蓝牙 HID 注册失败，请尝试重启蓝牙</string>
   <string name="toast_permission_denied">蓝牙权限被拒绝</string>
@@ -47,10 +42,8 @@
   <string name="connection_failed_disconnect">旧主机未能断开，请重试</string>
   <string name="connection_failed_busy">另一台主机仍在连接</string>
   <string name="connection_failed_not_registered">蓝牙 HID 尚未就绪</string>
-  <!-- Macro list -->
   <string name="macro_list_title">快捷命令</string>
   <string name="macro_long_press_hint">长按自定义宏可编辑或删除</string>
-  <!-- Settings -->
   <string name="back">返回</string>
   <string name="settings_reset_macros">恢复默认快捷命令</string>
   <string name="settings_section_data">数据管理</string>
@@ -153,12 +146,10 @@
   <string name="dialog_connect_timeout_title">连接超时</string>
   <string name="dialog_connect_timeout_message">连接超时，请重试</string>
   <string name="dialog_ok">确定</string>
-  <!-- Bottom Navigation Tabs -->
   <string name="tab_claude">首页</string>
   <string name="tab_keyboard">键盘</string>
   <string name="touchpad_sensitivity">灵敏度</string>
   <string name="touchpad_not_connected_hint">当前未连接蓝牙设备，触控板暂不可用</string>
-  <!-- Home page -->
   <string name="home_connection_status">连接状态</string>
   <string name="home_select_device">选择已配对设备</string>
   <string name="home_input_controls">输入控制</string>
@@ -176,7 +167,6 @@
   <string name="home_sponsor_title">赞助</string>
   <string name="home_sponsor_list_title">赞助者名单</string>
   <string name="home_tvremote_title">电视遥控器</string>
-  <!-- TV Remote -->
   <string name="tvremote_power">电源</string>
   <string name="tvremote_back">返回</string>
   <string name="tvremote_assistant">语音助手</string>
@@ -190,21 +180,16 @@
   <string name="tvremote_stop">停止</string>
   <string name="tvremote_led_label">指示灯</string>
   <string name="tvremote_ok">OK</string>
-  <!-- Quick Settings Tile -->
   <string name="tile_connected">已连接</string>
   <string name="tile_disconnected">未连接</string>
-  <!-- Preset macro descriptions -->
   <string name="preset_clear_desc">清除终端屏幕</string>
   <string name="preset_compact_desc">压缩上下文以节省 token</string>
   <string name="preset_model_desc">切换当前使用的模型</string>
   <string name="preset_btw_desc">附带消息继续对话</string>
-  <!-- Theme mode -->
   <string name="settings_theme_mode">应用主题</string>
   <string name="settings_theme_system">跟随系统</string>
   <string name="settings_theme_light">浅色</string>
   <string name="settings_theme_dark">深色</string>
-  <!-- Settings Reorganized Sections -->
-  <!-- Settings five-category hierarchy -->
   <string name="settings_category_appearance">外观</string>
   <string name="settings_category_input_feedback">输入与反馈</string>
   <string name="settings_category_connection_audio">连接与音频</string>
@@ -249,7 +234,6 @@
   <string name="toast_local_network_denied">未授予局域网权限，无法发现电脑</string>
   <string name="dialog_confirm">确定</string>
 
-  <!-- Nexus Audio Stream Strings -->
   <string name="nearby_pcs">附近的电脑</string>
   <string name="nearby_android_devices">附近的安卓设备</string>
   <string name="android_sync_ready">可进行时间校正</string>
@@ -278,7 +262,6 @@
   <string name="android_device">Android 设备</string>
   <string name="generic_pc">电脑</string>
 
-  <!-- snackbar 消息 -->
   <string name="msg_connection_interrupted">%1$s 连接已中断</string>
   <string name="msg_reconnecting">正在尝试重新连接 %1$s…</string>
   <string name="msg_reconnect_failed">与 %1$s 的自动重连失败</string>
@@ -286,7 +269,6 @@
   <string name="msg_disconnected">%1$s 已断开连接</string>
   <string name="msg_connected">已连接 %1$s</string>
 
-  <!-- 授权 -->
   <string name="auth_title">连接请求</string>
   <string name="auth_message">%1$s 想要把电脑音频推送到本机播放。</string>
   <string name="auth_remember">以后自动同意该设备</string>
@@ -294,7 +276,6 @@
   <string name="auth_deny">拒绝</string>
   <string name="auth_always_allow">总是允许</string>
 
-  <!-- 同步校准 -->
   <string name="calibrating">同步校准中</string>
   <string name="calib_synced">已同步</string>
   <string name="calib_stats">时钟偏差 %1$d ms · 往返 %2$d ms</string>
@@ -307,14 +288,12 @@
   <string name="calib_phase_sync">已对齐时钟，等待统一播放时刻</string>
   <string name="calib_phase_done">已同步 · 回到正常播放</string>
 
-  <!-- 通知 -->
   <string name="receiver_channel">Nexus 接收服务</string>
   <string name="receiver_notification">正在接收电脑音频</string>
   <string name="receiver_notification_active">正在接收来自 %1$s 的电脑音频</string>
   <string name="auth_channel">连接请求</string>
   <string name="auth_notification_text">%1$s 想要把电脑音频推送到本机播放</string>
 
-  <!-- 麦克风回传 -->
   <string name="audio_mode_title">音频模式</string>
   <string name="audio_mode_speaker">扬声器</string>
   <string name="audio_mode_microphone">麦克风</string>
@@ -335,7 +314,6 @@
   <string name="mic_uplink_start_failed">无法启动麦克风</string>
   <string name="mic_uplink_failed">麦克风采集中断</string>
 
-  <!-- 设置 -->
   <string name="settings_bitrate_title">初始发送码率</string>
   <string name="settings_bitrate_desc">电脑端发起连接时使用的 Opus 码率，播放中保持不变</string>
   <string name="bitrate_recommended">推荐 · 覆盖大多数家庭网络</string>
@@ -346,9 +324,6 @@
   <string name="settings_trusted_title">已授权电脑</string>
   <string name="settings_trusted_empty">暂无已授权电脑。电脑主动连接时，可以选择“以后自动同意该设备”。</string>
 
-  <!-- 语言 -->
-
-  <!-- 首页重构与底栏自定义 -->
   <string name="tab_home">首页</string>
   <string name="tab_tv_remote">遥控器</string>
   <string name="bottom_bar_customization">底栏自定义</string>
@@ -370,26 +345,17 @@
   <string name="bottom_bar_desc_tv_remote">蓝牙 HID 电视与多媒体遥控器</string>
   <string name="bottom_bar_desc_settings">系统常规偏好与其它高级设置</string>
 
-  <!-- 语言设置 (统一多语言管理) -->
   <string name="language_settings">语言设置</string>
   <string name="language_settings_summary">选择应用界面显示语言</string>
   <string name="language_follow_system">跟随系统</string>
   <string name="language_chinese">简体中文</string>
   <string name="language_english">English</string>
 
-  <!-- 连接卡片状态补充 -->
-
-  <!-- 外设面板副标题 -->
   <string name="peripheral_keyboard_subtitle">全尺寸输入</string>
   <string name="peripheral_touchpad_subtitle">多指手势</string>
   <string name="peripheral_gamepad_subtitle">双摇杆控制</string>
   <string name="peripheral_tvremote_subtitle">多向导航与媒体</string>
 
-  <!-- 快捷指令卡片 -->
-
-  <!-- 快捷工具与偏好卡片 -->
-
-  <!-- 主题配色名称 -->
   <string name="theme_color_system">跟随系统</string>
   <string name="theme_color_indigo">经典靛蓝</string>
   <string name="theme_color_blue">睡莲蓝</string>
@@ -401,7 +367,6 @@
   <string name="theme_color_purple">鸢尾紫</string>
   <string name="theme_color_slate">云石灰</string>
 
-  <!-- 主题高级设置 -->
   <string name="settings_theme_color">主题色</string>
   <string name="settings_theme_dynamic_color">动态取色</string>
   <string name="settings_theme_dynamic_color_desc">从系统壁纸或背景图自动提取主题色</string>
@@ -451,15 +416,12 @@
   <string name="settings_color_spec_2025">Material 3 Expressive（2025）</string>
   <string name="tvremote_not_connected_hint">未连接设备，遥控器暂不可用。请先在首页连接目标设备。</string>
 
-  <!-- 通知与对话框 -->
   <string name="notification_connection_channel_desc">设备连接和断开通知</string>
   <string name="toast_macros_reset">已恢复默认快捷宏</string>
 
-  <!-- 设置关于板块卡片 -->
   <string name="about_section_sponsor_subtitle">请开发者喝冰雪碧，支持项目持续维护</string>
   <string name="about_section_sponsor_list_subtitle">感谢所有支持 Nexus 的朋友</string>
 
-  <!-- 应用信息页面 (功能、边界与关于) -->
   <string name="about_info_title">应用信息</string>
   <string name="about_group_support">支持 Nexus</string>
   <string name="about_group_acknowledgements">开源致谢</string>
@@ -476,7 +438,6 @@
   <string name="about_license_desc">GNU General Public License v3.0</string>
   <string name="about_github_repo_title">开源项目仓库</string>
 
-  <!-- 赞助与支持页面 -->
   <string name="sponsor_card_title">请作者喝杯冰雪碧 🥤</string>
   <string name="sponsor_card_desc">如果 Nexus 帮助了你，欢迎请作者喝杯冰雪碧！</string>
   <string name="sponsor_alipay">支付宝</string>
@@ -493,7 +454,6 @@
   <string name="sponsor_other_item4">向身边的朋友推荐 Nexus</string>
   <string name="sponsor_footer_thanks">感谢每一位支持项目持续发展的朋友！</string>
 
-  <!-- 赞助者名单页面 -->
   <string name="sponsor_list_copy_failed">复制失败：%1$s</string>
   <string name="sponsor_list_avatar_syncing">已更新名单，正在后台缓存头像…</string>
   <string name="sponsor_list_avatar_cached">头像已全部缓存，无需重复刷新</string>
@@ -512,9 +472,7 @@
   <string name="sponsor_list_empty">暂时还没有赞助者记录，期待你的名字出现在这里！</string>
   <string name="sponsor_list_avatar_cd">成员头像</string>
 
-  <!-- 崩溃日志 -->
   <string name="crash_auto_export_notice">软件连续异常退出，崩溃日志已自动备份至系统“下载”目录</string>
-  <!-- 横屏控制界面 -->
   <string name="gamepad_close">关闭</string>
   <string name="gamepad_mode">手柄模式</string>
   <string name="gamepad_no_host">未连接</string>

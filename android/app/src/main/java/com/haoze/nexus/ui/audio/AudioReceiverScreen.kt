@@ -88,8 +88,6 @@ fun AudioReceiverScreen(
         ConnectionBus.mode.value = SettingsRepository(context.applicationContext).mode.first()
     }
 
-    // 麦克风权限申请与前台服务动作放在页面内部，避免不同宿主
-    // （主壳层 / 独立 Activity）漏接回调导致开关点了没有反应。
     val micPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->

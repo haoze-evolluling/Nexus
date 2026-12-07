@@ -18,10 +18,6 @@ import com.haoze.nexus.ui.compose.CoreCommand
 import com.haoze.nexus.ui.compose.MacroEditorAlertDialog
 import com.haoze.nexus.ui.compose.NexusConfirmationDialog
 
-/**
- * Agent 页面的宿主组合项：在 [AgentScreen] 之上托管宏的增删改状态，
- * 使宏编辑能力不再依赖旧的 AgentActivity。
- */
 @Composable
 fun AgentPage(
     isConnected: Boolean,

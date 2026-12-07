@@ -14,9 +14,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 
-/**
- * Nexus 主题入口：Material3 Expressive + material-kolor 动态取色 + 背景层。
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NexusTheme(

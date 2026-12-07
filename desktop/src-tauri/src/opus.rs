@@ -1,5 +1,3 @@
-//! Thin safe wrapper around the vendored libopus encoder.
-
 use std::ffi::c_int;
 use std::os::raw::c_uchar;
 use std::ptr;
@@ -54,7 +52,6 @@ pub struct Encoder {
     frame_ms: u16,
 }
 
-// The encoder is only used behind the session mutex.
 unsafe impl Send for Encoder {}
 
 impl Encoder {
@@ -104,7 +101,6 @@ impl Encoder {
         Ok(())
     }
 
-    /// Encodes one stereo interleaved frame of `frame_samples` samples.
     pub fn encode(&mut self, pcm: &[i16]) -> Result<Vec<u8>, String> {
         let expected = protocol::frame_samples(self.frame_ms);
         if pcm.len() != expected {

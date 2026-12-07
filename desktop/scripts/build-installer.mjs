@@ -1,8 +1,3 @@
-// Builds the Inno Setup installer and collects the release artifacts.
-//
-// The first run downloads the official Inno Setup 7 installer (version-pinned
-// and SHA-256 checked) plus Microsoft's WebView2 Evergreen bootstrapper, then
-// installs Inno Setup per-user under desktop/.tools so the machine stays clean.
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { Readable } from 'node:stream';
@@ -164,7 +159,6 @@ function collectArtifacts() {
   mkdirSync(release, { recursive: true });
   copyFileSync(appExe, portableExe);
 
-  // Keep only this build's artifacts in release/.
   const keep = new Set([portableExe, setupExe]);
   for (const name of readdirSync(release)) {
     const file = join(release, name);

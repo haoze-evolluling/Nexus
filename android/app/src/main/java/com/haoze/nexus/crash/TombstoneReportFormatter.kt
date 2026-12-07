@@ -2,9 +2,6 @@ package com.haoze.nexus.crash
 
 import java.util.Locale
 
-/**
- * Formats structured [ParsedTombstone] crash contexts into readable diagnostics reports.
- */
 internal object TombstoneReportFormatter {
 
     fun format(tombstone: ParsedTombstone): String {
@@ -38,8 +35,6 @@ internal object TombstoneReportFormatter {
             }
         }
 
-        // Locate the crashing thread first (TID match, or the first
-        // thread that has frames)
         var crashingThread = tombstone.threads[tombstone.tid]
         if (crashingThread == null || crashingThread.frames.isEmpty()) {
             crashingThread = tombstone.threads.values.firstOrNull { it.frames.isNotEmpty() } ?: crashingThread ?: tombstone.threads.values.firstOrNull()
@@ -69,8 +64,6 @@ internal object TombstoneReportFormatter {
             }
         }
 
-        // Summarize the remaining active threads (no full stacks, just key
-        // info per thread, which keeps the report small)
         val otherThreads = tombstone.threads.values.filter { it != crashingThread && it.frames.isNotEmpty() }
         if (otherThreads.isNotEmpty()) {
             sb.append("\nOther Active Threads (${otherThreads.size}):\n")

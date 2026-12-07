@@ -9,10 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 
-/**
- * 在 Material3 默认字体基础上应用可选的高对比阴影。
- * Emphasized 样式来自 Material3 Expressive。
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun nexusTypography(config: ThemeConfig): Typography {

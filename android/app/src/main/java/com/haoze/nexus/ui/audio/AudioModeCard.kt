@@ -19,10 +19,6 @@ import androidx.compose.ui.unit.dp
 import com.haoze.nexus.R
 import com.haoze.nexus.audio.AudioMode
 
-/**
- * 扬声器 / 麦克风模式选择。两种模式使用同一条连接协议，但只启用一条
- * 音频管线：扬声器模式接收电脑声音，麦克风模式把手机麦克风回传电脑。
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AudioModeCard(

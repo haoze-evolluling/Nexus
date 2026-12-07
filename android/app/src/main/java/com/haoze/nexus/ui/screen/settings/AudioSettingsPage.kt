@@ -23,11 +23,6 @@ import kotlinx.coroutines.launch
 
 private val AudioBitrates = listOf(64, 96, 128, 192)
 
-/**
- * 无线音频设置：码率、帧长与已授权电脑。
- *
- * 原先散落在无线音频页的设置弹窗统一收拢到这里，功能页只保留连接与播放。
- */
 @Composable
 fun AudioSettingsPage(
     repository: SettingsRepository,

@@ -42,14 +42,12 @@ fun KeyCap(
 ) {
     val keyBorderColor = keyBgColor.darker()
 
-    // Proportional radii mapped directly from KBSim's 5px/3px on a 54px keysize
     val outerRadius = baseUnitWidth * 0.092f
     val innerRadius = baseUnitWidth * 0.055f
 
-    // Inset padding mapped directly from KBSim's keysize/9 and keysize/18
     val insetX = baseUnitWidth / 9f
     val insetTop = baseUnitWidth / 18f
-    val insetBottom = baseUnitWidth / 6f // keysize * 3 / 18
+    val insetBottom = baseUnitWidth / 6f
 
     val outerBorderColor = if (isDarkTheme) Color.Black.copy(alpha = 0.85f) else Color.Black.copy(alpha = 0.22f)
     val innerBorderColor = if (isDarkTheme) Color.Black.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.08f)
@@ -61,7 +59,6 @@ fun KeyCap(
             .testTag("key_$legend")
             .padding(1.dp)
     ) {
-        // Underglow if active
         if (glowColor != null && glowColor != Color.Transparent) {
             Box(
                 modifier = Modifier
@@ -72,7 +69,6 @@ fun KeyCap(
             )
         }
 
-        // 1. Key Border Base Bezel (KBSim .keyborder)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -80,7 +76,6 @@ fun KeyCap(
                 .border(1.dp, outerBorderColor, RoundedCornerShape(outerRadius))
         )
 
-        // 2. Key Top Bevel (KBSim .keytop, inset and styled)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -101,7 +96,6 @@ fun KeyCap(
             val shiftFontSize = (baseUnitWidth.value * 0.17f).coerceIn(5f, 9f).sp
 
             if (shiftedLegend.isNotEmpty()) {
-                // Stack legends inside a column so the secondary text sits exactly slightly above the primary with perfect alignment
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -137,7 +131,6 @@ fun KeyCap(
                     )
                 }
             } else {
-                // Alphabetical or single legend, centered
                 Text(
                     text = legend,
                     fontSize = if (legend.length > 3) (mainFontSize.value * 0.82f).sp else mainFontSize,
@@ -151,7 +144,6 @@ fun KeyCap(
     }
 }
 
-// Extension function to darken mechanical key highlights on pressing
 fun Color.darker(): Color {
     return Color(
         red = (this.red * 0.82f).coerceIn(0f, 1f),

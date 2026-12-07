@@ -37,10 +37,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.haoze.nexus.R
 
-/**
- * 共享的圆形 3D 键帽：凹槽、按下位移/缩放与立体描边。
- * 中心键与 Logo 键仅尺寸和键面内容不同。
- */
 @Composable
 private fun GamepadCircularButton(
     wellSize: Dp,
@@ -69,7 +65,6 @@ private fun GamepadCircularButton(
         modifier = Modifier.size(wellSize),
         contentAlignment = Alignment.Center
     ) {
-        // Button well
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -78,7 +73,6 @@ private fun GamepadCircularButton(
                 .border(0.8.dp, skin.shadow.copy(alpha = 0.25f), CircleShape)
         )
 
-        // Button cap (flat disk)
         Box(
             modifier = Modifier
                 .size(capSize)
@@ -103,18 +97,15 @@ private fun GamepadCircularButton(
                 val edgeOffset = if (isPressed) 0.3f.dp.toPx() else unpressedEdgeOffset.toPx()
                 val faceOffset = if (isPressed) 0f else maxOffset
 
-                // Calculate radii to fit perfectly within the clip boundaries
                 val edgeR = r - edgeOffset / 2f - 0.5.dp.toPx()
                 val faceR = r - maxOffset - 0.5.dp.toPx()
 
-                // 3D side edge
                 drawCircle(
                     color = skin.edge,
                     radius = edgeR,
                     center = Offset(r, r + edgeOffset / 2f)
                 )
 
-                // Top face
                 val faceColor = if (isPressed) skin.facePressed else baseColor
                 drawCircle(
                     brush = Brush.verticalGradient(
@@ -124,7 +115,6 @@ private fun GamepadCircularButton(
                     center = Offset(r, r - faceOffset)
                 )
 
-                // Bevel highlight (vertical gradient brush for better shading)
                 drawCircle(
                     brush = Brush.verticalGradient(
                         colors = if (isPressed) {
@@ -139,7 +129,6 @@ private fun GamepadCircularButton(
                 )
             }
 
-            // Offset the content to match the 3D displacement
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -174,14 +163,12 @@ internal fun GamepadCenterButton(
                 val h = size.height
                 val strokeW = 1.5.dp.toPx()
 
-                // Back window
                 drawRect(
                     color = skin.highlight.copy(alpha = 0.75f),
                     topLeft = Offset(w * 0.25f, 0f),
                     size = Size(w * 0.75f, h * 0.75f),
                     style = Stroke(strokeW)
                 )
-                // Front window
                 drawRect(
                     color = skin.highlight.copy(alpha = 0.75f),
                     topLeft = Offset(0f, h * 0.25f),

@@ -41,7 +41,6 @@ function AppFrame() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  // 这三页之外的数据在启动时已加载；只有设置页会用到授权列表的最新状态。
   useEffect(() => {
     if (tab !== 'settings') return;
     void preferences.refreshIdentity();

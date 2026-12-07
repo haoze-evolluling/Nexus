@@ -11,11 +11,6 @@ import type {
   VirtualMicStatus,
 } from '../../types';
 
-/**
- * 手机麦克风在电脑端的输出。麦克风模式要求把音频写进带录音端的虚拟
- * 声卡（Steam Streaming Microphone / VB-Cable 等），其他软件才能把它
- * 当作麦克风；物理扬声器只能监听，无法被会议软件选中。
- */
 export function MicOutputSettings() {
   const { t } = useI18n();
   const [devices, setDevices] = useState<MicOutputDevice[]>([]);
@@ -86,7 +81,6 @@ export function MicOutputSettings() {
       if (virtual.available) {
         await load();
       } else {
-        // 退出码 3010 或端点尚未出现：重启后再配置一次即可。
         setInstallNote(t('settings.mic.installReboot'));
       }
     } catch {

@@ -4,12 +4,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 
-/**
- * 蓝牙可靠性内核使用的可替换调度器。
- *
- * 生产环境落到主线程 Handler；单元测试用虚拟时钟驱动，避免真实等待。
- * 所有蓝牙状态事务都假设自己运行在调度器线程上，因此无需额外加锁。
- */
 internal interface HidScheduler {
     fun now(): Long
 

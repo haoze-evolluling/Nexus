@@ -19,10 +19,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
-/**
- * Foreground service that hosts the low-latency UDP audio receiver,
- * managing session handshakes, Opus decoding, clock sync, and peer calibration.
- */
 class AudioReceiverService : Service() {
 
     private companion object {
@@ -47,7 +43,6 @@ class AudioReceiverService : Service() {
     private var socket: DatagramSocket? = null
     private var worker: Thread? = null
 
-    // Modular helper components
     private val notificationManager by lazy { AudioReceiverNotificationManager(this) }
     private val mediaSessionManager by lazy { AudioMediaSessionManager(this, TAG) }
     private val nsdRegistrar by lazy { AudioNsdRegistrar(this) }
@@ -64,8 +59,6 @@ class AudioReceiverService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Android 17 起没有局域网权限时接收与广播都无法工作，直接结束服务，
-        // 等待用户在“无线音频”页明确授权后再启动。
         if (!AudioPermissions.hasLocalNetworkPermission(this)) {
             Log.w(TAG, "local network permission missing; receiver service stopped")
             stopSelf()
@@ -90,8 +83,6 @@ class AudioReceiverService : Service() {
         ConnectionBus.mode.value = initialMode
         val initialSettings = runBlocking { repository.settings.first() }
         cachedSettings = initialSettings
-        // Seed the advertised snapshot before the collectors start so their
-        // first emission does not trigger a redundant re-registration.
         advertisedSettings = initialSettings
         advertisedMode = initialMode
         serviceScope.launch {
@@ -106,8 +97,6 @@ class AudioReceiverService : Service() {
                 if (mode == cachedMode) return@collect
                 cachedMode = mode
                 ConnectionBus.mode.value = mode
-                // 切回扬声器时立即释放麦克风；切到麦克风模式后由接收循环
-                // 在连接建立时按需启动，避免未连接就占用麦克风。
                 if (!mode.isMicrophone) micManager.stop()
                 runCatching { updateAudioForegroundTypes(mode, notificationManager) }
                 scheduleNsdUpdate(cachedSettings, mode)
@@ -117,9 +106,6 @@ class AudioReceiverService : Service() {
             PcTrustRepository(applicationContext).trusted.collect { cachedTrustedPcs = it.keys }
         }
         mediaSessionManager.ensureMediaSession()
-        // Publish the media session-backed notification before doing network
-        // work so Android treats this as an active lock-screen playback
-        // service from the moment it is started.
         updateAudioForegroundTypes(cachedMode, notificationManager)
         if (micAction != null) {
             if (micAction && cachedMode.isMicrophone) micManager.start() else micManager.stop()
@@ -135,8 +121,6 @@ class AudioReceiverService : Service() {
         if (worker?.isAlive != true) {
             worker = thread(name = "nexus-udp") { receiveLoop() }
         }
-        // Keep the receiver discoverable after the process is reclaimed while the
-        // screen is locked; trusted peers can then reconnect without reopening UI.
         return START_STICKY
     }
 
@@ -146,7 +130,6 @@ class AudioReceiverService : Service() {
         micTransport.detach()
         reconnectManager.cancelAll()
         sessionController.activePc?.let { pc ->
-            // 让电脑端立即断开会话，而不是等反馈超时。
             sessionController.sendBye(pc, socket, selfIdBlocking())
         }
         ConnectionBus.activePc.value = null
@@ -172,11 +155,6 @@ class AudioReceiverService : Service() {
     private fun selfIdBlocking(): String =
         runBlocking { SettingsRepository(applicationContext).settings.first().deviceId }
 
-    /**
-     * mDNS can only be refreshed by unregister + register. Debounce bursts of
-     * settings changes (dragging a slider) and skip identical emissions so the
-     * desktop does not see device:lost/device:found churn mid-handshake.
-     */
     private fun scheduleNsdUpdate(settings: AudioSettings, mode: AudioMode) {
         if (settings == advertisedSettings && mode == advertisedMode) return
         advertisedSettings = settings
@@ -246,15 +224,11 @@ class AudioReceiverService : Service() {
             micManager.onSessionReset()
         }
 
-        // 反馈的队列值表示超出同步预算的多余积压，而非总缓冲：
-        // 桌面端以 queue>1 为拥塞信号，直接上报总缓冲会被误判持续降码率。
         fun queueExcess(): Int {
             val expectedBacklog = (player.latencyBudgetNs / lastFrameMsNs).toInt()
             return (buffer.queuedPackets() + player.backlogFrames() - expectedBacklog).coerceAtLeast(0)
         }
 
-        // 校准阶段：音频已到但时钟未收敛=计算中；收敛后等待/开始写入=同步；
-        // 已写入 AudioTrack=完成。桌面端据此驱动多设备同步校准动画。
         fun currentSyncState(): Int = when {
             player.playedFrames > 0L -> SyncState.PLAYING
             clockSync.hasStableEstimate -> SyncState.ALIGNED
@@ -285,7 +259,6 @@ class AudioReceiverService : Service() {
             if (ConnectionBus.calibration.value != next) ConnectionBus.calibration.value = next
         }
 
-        // 保留电脑端会话及其时钟映射，只丢弃本机在双方约定边界上排队的音频。
         fun completePeerResetIfRequested() {
             if (!peerCalibrationController.peerResetRequested) return
             buffer.clear()
@@ -324,7 +297,6 @@ class AudioReceiverService : Service() {
                     heartbeatPcId = currentPcId
                     lastHeartbeatNs = System.nanoTime()
                 }
-                // 麦克风模式下连接建立后自动开始上行；扬声器模式绝不采集。
                 if (currentPcId.isEmpty()) {
                     micAutoStartPc = ""
                 } else if (cachedMode.isMicrophone && currentPcId != micAutoStartPc) {
@@ -334,7 +306,6 @@ class AudioReceiverService : Service() {
                     }
                 }
 
-                // 采纳连接器登记的发送方（手机主动连接电脑的场景）。
                 ConnectionBus.queuedSender?.let { queued ->
                     ConnectionBus.queuedSender = null
                     sessionController.adoptPc(queued, socket, selfIdBlocking()) {
@@ -342,7 +313,6 @@ class AudioReceiverService : Service() {
                     }
                 }
 
-                // 处理用户授权决定。
                 while (true) {
                     val decision = ConnectionBus.decisions.poll() ?: break
                     sessionController.applyDecision(
@@ -365,7 +335,6 @@ class AudioReceiverService : Service() {
                 )
                 peerCalibrationController.checkTimeouts(System.nanoTime())
 
-                // 处理用户主动断开。
                 while (true) {
                     val disconnectId = ConnectionBus.localDisconnects.poll() ?: break
                     reconnectManager.cancelAutoReconnect(disconnectId)
@@ -379,7 +348,6 @@ class AudioReceiverService : Service() {
 
                 sessionController.expirePrompts()
 
-                // 周期性时钟同步：多设备对齐播放的基础。
                 val syncTarget = sessionController.activePc
                 if (syncTarget != null && syncTarget.port != 0 &&
                     System.nanoTime() - lastTimeSyncSentNs > timeSyncIntervalNs(clockSync.hasEstimate)
@@ -403,7 +371,6 @@ class AudioReceiverService : Service() {
                     peerCalibrationController.checkTargetLocalReached(System.nanoTime())
                     completePeerResetIfRequested()
 
-                    // 无音频或心跳超过 3.5s：网络中断或电脑进入休眠，触发自动重连
                     if (sessionController.activePc != null && System.nanoTime() - lastHeartbeatNs > HEARTBEAT_TIMEOUT_NS) {
                         val gone = sessionController.activePc
                         val targetPc = gone?.let {
@@ -411,7 +378,6 @@ class AudioReceiverService : Service() {
                         } ?: sessionController.lastConnectedPc
 
                         resetAudioSession()
-                        // 异常中断切勿发送 sendBye，否则会主动杀死电脑端的推流会话
                         gone?.let {
                             ConnectionBus.transition(it.deviceId, ConnectionEvent.HEARTBEAT_TIMEOUT)
                             ConnectionBus.notify(R.string.msg_connection_interrupted, it.name)
@@ -433,8 +399,6 @@ class AudioReceiverService : Service() {
                 val control = SettingsControl.decode(datagram.data, datagram.length)
                 if (control != null && (control.session == 0L || control.session == activeSession) && sessionController.fromActivePc(datagram.address, datagram.port)) {
                     serviceScope.launch {
-                        // Echo the version on the newly discovered data port too;
-                        // this completes bootstrapping when the PC initiated it.
                         settingsSync.onRemoteSettings(control, datagram.address, datagram.port)
                         repository.applyIfNewer(control.toAudioSettings())
                     }
@@ -447,10 +411,7 @@ class AudioReceiverService : Service() {
                     if (fromPc && (activeSession == 0L || heartbeat.session == activeSession)) {
                         if (activeSession == 0L) activeSession = heartbeat.session
                         lastHeartbeatNs = System.nanoTime()
-                        // 麦克风模式没有下行音频，心跳是手机获知电脑发送端口的
-                        // 唯一来源；拿到后上行链路才能真正开始发送。
                         micTransport.update(datagram.address, datagram.port)
-                        // 仅在端点或版本变化时重发，避免每个心跳都重复 3 份配置包。
                         settingsSync.onLocalSettings(
                             sessionController.activePc,
                             cachedSettings,
@@ -508,7 +469,6 @@ class AudioReceiverService : Service() {
                 }
 
                 received++
-                // 音频门控：只播放已授权发送方的数据。
                 val authorized = sessionController.fromActivePc(datagram.address, datagram.port)
                 if (!authorized) {
                     unauthorizedDrops++
@@ -557,8 +517,6 @@ class AudioReceiverService : Service() {
                 receivedCount++
                 decoded++
                 if (cachedMode.isMicrophone) {
-                    // 麦克风模式不播放下行音频；清空缓冲，避免旧桌面端仍推流时
-                    // 在后台无谓解码和占用播放器队列。
                     buffer.clear()
                 } else {
                     buffer.offer(packet)

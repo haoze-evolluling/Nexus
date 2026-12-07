@@ -13,16 +13,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 
-/**
- * ViewModel that manages the BluetoothHidService lifecycle and exposes
- * connection state, senders, and device info as observable LiveData.
- *
- * This eliminates the need for Fragments to reach through Activity → Service
- * chains, and ensures state survives configuration changes.
- */
 class BluetoothViewModel(application: Application) : AndroidViewModel(application) {
-
-    // ---- Observable state ----
 
     private val _connectionState = MutableLiveData(false)
     val connectionState: LiveData<Boolean> = _connectionState
@@ -63,9 +54,6 @@ class BluetoothViewModel(application: Application) : AndroidViewModel(applicatio
     private val _profileSwitching = MutableLiveData(false)
     val profileSwitching: LiveData<Boolean> = _profileSwitching
 
-    // ---- Service binding ----
-
-    // 仅在绑定期间持有，解除绑定后于 onCleared 中置空
     @SuppressLint("StaticFieldLeak")
     private var hidService: BluetoothHidService? = null
     private var isBound = false
@@ -103,10 +91,6 @@ class BluetoothViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    /**
-     * Start and bind to the BluetoothHidService.
-     * Call this once from Activity.onCreate().
-     */
     fun startAndBindService() {
         val context = getApplication<Application>()
         val intent = Intent(context, BluetoothHidService::class.java)
@@ -144,8 +128,6 @@ class BluetoothViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    // ---- Public API ----
-
     fun isConnected(): Boolean = hidService?.isConnected() == true
 
     fun getConnectedDeviceName(): String? = hidService?.getConnectedDeviceName()
@@ -176,10 +158,6 @@ class BluetoothViewModel(application: Application) : AndroidViewModel(applicatio
         _connectionFailure.value = null
     }
 
-    /**
-     * 切换对外呈现的 HID 身份（游戏手柄 ⇄ 键鼠组合）。
-     * @return true 表示已触发切换；false 表示服务尚未就绪或已是目标身份。
-     */
     fun setInputProfile(profile: HidProfile): Boolean =
         hidService?.setInputProfile(profile) ?: false
 
@@ -197,8 +175,6 @@ class BluetoothViewModel(application: Application) : AndroidViewModel(applicatio
         val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
         return adapter?.isEnabled == true
     }
-
-    // ---- Lifecycle ----
 
     override fun onCleared() {
         hidService?.removeOnConnectionStateChangedListener(connectionStateListener)

@@ -12,7 +12,6 @@ import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 
-/** 全局页面过渡动画风格，与 BakaSU 的预测性返回动画选项一一对应。 */
 enum class NexusNavAnimationStyle(val storageValue: String) {
     SCALE("scale"),
     MIUIX("miuix"),
@@ -25,7 +24,6 @@ enum class NexusNavAnimationStyle(val storageValue: String) {
     }
 }
 
-/** 缩放返回动画的退出方向。 */
 fun predictiveBackExitDirectionFromStorage(value: String?): PredictiveBackExitDirection =
     when (value) {
         "always_right" -> PredictiveBackExitDirection.ALWAYS_RIGHT
@@ -39,7 +37,6 @@ fun PredictiveBackExitDirection.storageValue(): String = when (this) {
     PredictiveBackExitDirection.ALWAYS_LEFT -> "always_left"
 }
 
-/** 按用户选择构建导航过渡。 */
 fun nexusNavTransition(
     style: NexusNavAnimationStyle,
     exitDirection: PredictiveBackExitDirection,
@@ -50,12 +47,6 @@ fun nexusNavTransition(
     NexusNavAnimationStyle.NONE -> NoPredictiveBackTransition
 }
 
-/**
- * 统一的导航层视觉效果：动画期间裁切圆角并压暗底层页面。
- *
- * 与 BakaSU 不同，这里不填充 [NavDisplayEffects.backdropColor]：
- * Nexus 的背景图由主题层绘制在导航宿主之外，透视出来才是正确的自定义背景。
- */
 @Composable
 fun rememberNexusNavEffects(style: NexusNavAnimationStyle): NavDisplayEffects {
     val systemRadius = rememberNavSystemCornerRadius()
@@ -72,7 +63,6 @@ fun rememberNexusNavEffects(style: NexusNavAnimationStyle): NavDisplayEffects {
     }
 }
 
-/** 侧滑返回方向：LTR 为左到右，RTL 反之。 */
 @Composable
 fun rememberSwipeBackDirection(enabled: Boolean): NavSwipeDirection {
     if (!enabled) return NavSwipeDirection.None

@@ -8,8 +8,6 @@ rust-version = "1.77"
 
 [lib]
 name = "nexus_desktop_lib"
-# Desktop-only build: an rlib is enough. Building a cdylib on the GNU toolchain
-# exports the whole dependency graph and overflows the PE export ordinal space.
 crate-type = ["rlib"]
 
 [build-dependencies]

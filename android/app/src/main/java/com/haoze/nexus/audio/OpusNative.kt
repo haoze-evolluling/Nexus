@@ -1,7 +1,6 @@
 ﻿package com.haoze.nexus.audio
 
 object OpusNative {
-    /** libopus application 常量：语音场景启用高通与语音调优。 */
     const val APPLICATION_VOIP = 2048
     const val APPLICATION_AUDIO = 2049
 

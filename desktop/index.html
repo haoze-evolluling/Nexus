@@ -6,7 +6,6 @@
     <meta name="color-scheme" content="light dark" />
     <title>Nexus</title>
     <style>
-      /* Covers the first paint before the app CSS and palette are applied. */
       html,
       body {
         margin: 0;
@@ -37,9 +36,7 @@
           root.style.setProperty('--md-surface-container', bg);
           var meta = document.querySelector('meta[name="color-scheme"]');
           if (meta) meta.setAttribute('content', dark ? 'dark' : 'light');
-        } catch (error) {
-          /* The media query above is the fallback. */
-        }
+        } catch (error) {}
       })();
     </script>
   </head>

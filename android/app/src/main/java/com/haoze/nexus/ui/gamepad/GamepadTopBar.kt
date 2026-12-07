@@ -72,7 +72,6 @@ internal fun GamepadTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Close
             Row(
                 modifier = Modifier
                     .height(28.dp)
@@ -88,7 +87,6 @@ internal fun GamepadTopBar(
                 Text(stringResource(R.string.gamepad_close), color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
 
-            // Mode cycle
             Row(
                 modifier = Modifier
                     .height(28.dp)
@@ -104,7 +102,6 @@ internal fun GamepadTopBar(
                 Text(stringResource(R.string.gamepad_mode), color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
 
-            // Connection status
             Box(Modifier.size(6.dp).clip(CircleShape).background(if (isConnected) Color(0xFF39FF14) else Color(0xFFFF9800)))
             Text(deviceName ?: stringResource(R.string.gamepad_no_host), color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.SansSerif)
             Text(
@@ -123,7 +120,6 @@ internal fun GamepadTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Reset Defaults (only shown when edit mode is active and there are layout changes)
             if (isEditMode && isModified) {
                 Row(
                     modifier = Modifier
@@ -141,7 +137,6 @@ internal fun GamepadTopBar(
                 }
             }
 
-            // Edit Layout toggle
             Row(
                 modifier = Modifier
                     .height(28.dp)
@@ -171,7 +166,6 @@ internal fun GamepadTopBar(
                 )
             }
 
-            // D-Pad output mode selector
             Row(
                 modifier = Modifier
                     .height(28.dp)
@@ -187,7 +181,6 @@ internal fun GamepadTopBar(
                 Text(outputModeLabel, color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
 
-            // Console layout selector
             Row(
                 modifier = Modifier
                     .height(28.dp)
@@ -203,7 +196,6 @@ internal fun GamepadTopBar(
                 Text(currentConsoleName, color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
 
-            // Vibration toggle
             Box(
                 modifier = Modifier
                     .size(28.dp)

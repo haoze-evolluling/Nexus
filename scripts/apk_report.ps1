@@ -1,5 +1,3 @@
-# APK 原生库报告：列出包内包含 native .so 的 ABI 及 .so 数量。
-# 用法：powershell -NoProfile -ExecutionPolicy Bypass -File scripts\apk_report.ps1 <apk-path>
 param(
     [Parameter(Mandatory = $true, Position = 0)]
     [string]$ApkPath

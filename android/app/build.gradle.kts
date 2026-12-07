@@ -8,8 +8,6 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// 版本号唯一真源：只需修改 appVersionName，versionCode 会自动按
-// major * 10000 + minor * 100 + patch 推导（例如 1.2.0 -> 10200）。
 val appVersionName = "1.3.2"
 val appVersionCode = appVersionName
     .substringBefore('-')
@@ -92,7 +90,6 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // 发布包只支持 arm64，剔除其他 ABI 的原生库以缩减安装包体积
             ndk {
                 abiFilters += "arm64-v8a"
             }
@@ -126,7 +123,6 @@ android {
             )
         }
     }
-    // 运行时通过 createConfigurationContext 切换语言，需保证所有语言资源都打进基础包
     bundle {
         language {
             enableSplit = false
@@ -136,7 +132,6 @@ android {
 
 val apkVersionName = android.defaultConfig.versionName ?: "unknown"
 
-// 项目规则：单个代码文件不得超过 1000 行
 val verifyKotlinLineCount = tasks.register("verifyKotlinLineCount") {
     doLast {
         val offenders = fileTree("src/main/java") { include("**/*.kt") }

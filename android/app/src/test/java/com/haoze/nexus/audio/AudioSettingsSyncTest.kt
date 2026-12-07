@@ -133,7 +133,6 @@ class AudioSettingsSyncTest {
         sync.onRemoteSettings(control, address, 12345)
         assertEquals(1, sent.size)
         assertEquals(control, SettingsControl.decode(sent[0].bytes, sent[0].bytes.size))
-        // A local write of the same settings must not change the version author.
         sync.onLocalSettings(pc, control.toAudioSettings())
         assertEquals(1, sent.size)
         sync.resetConnection()

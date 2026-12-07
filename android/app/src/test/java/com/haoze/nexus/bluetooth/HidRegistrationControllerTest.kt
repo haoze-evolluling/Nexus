@@ -170,7 +170,6 @@ class HidRegistrationControllerTest {
         facade.confirmRegistered()
         controller.onCallback(facade.lastAttemptId, true)
 
-        // 注销命令被接受但固件没有回调，且状态仍显示已注册。
         facade.unregisterAccepted = true
         controller.start(forceReset = true)
         scheduler.advanceBy(3_000)

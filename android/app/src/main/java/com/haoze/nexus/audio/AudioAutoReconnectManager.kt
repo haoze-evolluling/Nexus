@@ -9,9 +9,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.net.InetAddress
 
-/**
- * Manages exponential backoff auto-reconnection attempts to a disconnected PC.
- */
 class AudioAutoReconnectManager(
     private val context: Context,
     private val scope: CoroutineScope,

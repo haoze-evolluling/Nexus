@@ -7,35 +7,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/**
- * 手柄 3D 控件皮肤：所有层次均从当前 [MaterialTheme.colorScheme] 派生，
- * 深浅主题共用一套语义，几何尺寸与触摸逻辑保持不变。
- */
 @Immutable
 data class GamepadSkin(
-    /** 按键凹槽底面。 */
     val well: Color,
-    /** 凹槽最深处 / 渐变暗端。 */
     val wellDark: Color,
-    /** 凹槽渐变亮端。 */
     val wellLight: Color,
-    /** 键帽静止表面。 */
     val face: Color,
-    /** 键帽按下表面。 */
     val facePressed: Color,
-    /** 键帽侧壁。 */
     val edge: Color,
-    /** 立体渐变亮端。 */
     val ridgeLight: Color,
-    /** 立体渐变暗端。 */
     val ridgeDark: Color,
-    /** 高光/描边基准色（onSurface）。 */
     val highlight: Color,
-    /** 阴影基准色。 */
     val shadow: Color,
-    /** 激活态（L3/R3 等）强调色。 */
     val accent: Color,
-    /** 激活态内容色。 */
     val onAccent: Color,
 )
 

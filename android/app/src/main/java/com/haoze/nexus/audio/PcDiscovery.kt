@@ -13,7 +13,6 @@ import java.net.NetworkInterface
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** 局域网内一台可连接的 Nexus 电脑。 */
 data class PcDevice(
     val deviceId: String,
     val name: String,
@@ -22,7 +21,6 @@ data class PcDevice(
     val seenAtMs: Long = System.currentTimeMillis(),
 )
 
-/** 局域网内可用于 Nexus 时钟校准的另一台 Android 设备。 */
 data class AndroidDevice(
     val deviceId: String,
     val name: String,
@@ -31,10 +29,6 @@ data class AndroidDevice(
     val seenAtMs: Long = System.currentTimeMillis(),
 )
 
-/**
- * 浏览局域网中的 Nexus 电脑（role=pc），通过 StateFlow 发布设备列表。
- * NsdManager 同一时刻只允许一个 resolve，因此用队列串行解析。
- */
 class PcDiscovery(private val context: Context) {
     private companion object {
         const val TAG = "NexusPcDiscovery"
@@ -54,7 +48,6 @@ class PcDiscovery(private val context: Context) {
 
     fun start() {
         if (listener != null) return
-        // 未授权时不要发起发现：API 37 会因此弹出系统“选择要连接的设备”选择器。
         if (!AudioPermissions.hasLocalNetworkPermission(context)) {
             Log.i(TAG, "local network permission not granted; discovery skipped")
             return
@@ -83,7 +76,6 @@ class PcDiscovery(private val context: Context) {
         listener = discoveryListener
         try {
             if (Build.VERSION.SDK_INT >= 37) {
-                // FLAG_NO_PICKER：没有权限时直接失败，而不是静默弹出系统设备选择器。
                 val request = DiscoveryRequest.Builder(SERVICE_TYPE)
                     .setFlags(DiscoveryRequest.FLAG_NO_PICKER)
                     .build()
@@ -111,7 +103,6 @@ class PcDiscovery(private val context: Context) {
             if (resolving) return
             resolving = true
         }
-        // NSD callbacks share one thread on some builds; never block it.
         kotlin.concurrent.thread(name = "nexus-nsd-resolve") { drainResolveQueue() }
     }
 
@@ -132,7 +123,6 @@ class PcDiscovery(private val context: Context) {
         }
     }
 
-    /** API 34+：用回调式解析替换已弃用的 resolveService，并在拿到结果后注销回调。 */
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private fun resolveServiceInfo(info: NsdServiceInfo) {
         val latch = java.util.concurrent.CountDownLatch(1)
@@ -161,7 +151,6 @@ class PcDiscovery(private val context: Context) {
         latch.await()
     }
 
-    /** API 28–33 回退路径，旧版系统没有回调式解析接口。 */
     @Suppress("DEPRECATION")
     private fun resolveServiceLegacy(info: NsdServiceInfo) {
         val latch = java.util.concurrent.CountDownLatch(1)
@@ -191,7 +180,6 @@ class PcDiscovery(private val context: Context) {
         val name = info.serviceName.removePrefix("Nexus-").ifBlank { deviceId.take(8) }
         val mode = AudioMode.fromPreference(attrs["mode"]?.decodeToString())
         if (role == "speaker") {
-            // 麦克风模式的设备不参与扬声器校准，避免把它当成另一只音箱。
             if (mode.isMicrophone) return
             val device = AndroidDevice(deviceId, name, host, info.port)
             _androidDevices.value = (_androidDevices.value.filterNot { it.deviceId == deviceId } + device).sortedBy { it.name.lowercase() }

@@ -55,10 +55,6 @@ private const val KEY_SENSITIVITY = "touchpad_sensitivity"
 private const val KEY_CURSOR_SPEED = "cursor_speed"
 private const val KEY_SCROLL_DIRECTION_NATURAL = "scroll_direction_natural"
 
-/**
- * 触控板页面：单指移动/轻点、双指滚动/轻点、三指轻点，
- * 以及轻点后再次轻点并拖拽。未连接时整体半透明并禁用交互。
- */
 @Composable
 fun TouchpadScreen(
     isConnected: Boolean,
@@ -72,7 +68,6 @@ fun TouchpadScreen(
     val prefs = remember { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
     val entranceState = rememberScreenEntranceTransition()
 
-    // 灵敏度 1-10 可实时调节；光标速度与自然滚动方向仅在启动时读取
     var sensitivity by remember {
         mutableIntStateOf(prefs.getInt(KEY_SENSITIVITY, 5).coerceIn(1, 10))
     }
@@ -88,14 +83,12 @@ fun TouchpadScreen(
             .background(colorScheme.surfaceContainerLowest)
             .safeDrawingPadding()
     ) {
-        // 顶部对齐、高 360dp 的横向整条
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(360.dp)
                 .padding(start = 6.dp, top = 6.dp, end = 12.dp, bottom = 36.dp)
         ) {
-            // 触控区域
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -146,7 +139,6 @@ fun TouchpadScreen(
                 }
             }
 
-            // 底部一栏
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -191,10 +183,6 @@ fun TouchpadScreen(
     }
 }
 
-/**
- * 底部一栏的描边按钮，视觉对应 bg_outline_button.xml：
- * surfaceContainer 填充、outlineVariant 描边、12dp 圆角、onSurfaceVariant 文字。
- */
 @Composable
 private fun TouchpadPanelButton(
     text: String,

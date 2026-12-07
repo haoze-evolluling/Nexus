@@ -24,7 +24,6 @@ import com.haoze.nexus.ui.design.settings.SettingsBaseWidget
 import com.haoze.nexus.ui.design.settings.SettingsChooseWidget
 import com.haoze.nexus.ui.design.settings.SettingsSwitchWidget
 
-/** 设备与连接：HID 设备类型、自动连接与连接相关行为。 */
 @Composable
 fun ConnectionSettingsPage(
     inputProfile: HidProfile,

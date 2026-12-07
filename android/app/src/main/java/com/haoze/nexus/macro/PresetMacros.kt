@@ -3,14 +3,8 @@ package com.haoze.nexus.macro
 import android.content.Context
 import com.haoze.nexus.R
 
-/**
- * Preset macros for Claude Code CLI.
- */
 object PresetMacros {
 
-    /**
-     * Get the list of preset macros.
-     */
     fun getPresets(context: Context): List<Macro> {
         return listOf(
             Macro(

@@ -1,14 +1,7 @@
 package com.haoze.nexus.ui.keyboard
 
-/** 与键盘页面共用的字符布局偏好键。 */
 const val KEYBOARD_CHARACTER_LAYOUT_PREFERENCE = "keyboard_character_layout"
 
-/**
- * 键盘字符布局：只改变键帽图例与发送的 HID 键码，不改变 KLE 几何结构。
- *
- * 除俄语外，布局都映射到 US HID 键码，要求主机端使用对应语言布局；
- * 俄语保留物理键位，要求主机端切换到 ЙЦУКЕН。
- */
 enum class KeyboardCharacterLayout(
     val preferenceValue: String,
     val displayName: String,
@@ -35,7 +28,6 @@ private data class KeyLegend(
     val outputKeyCode: Int? = outputKeyCodeForLegend(normal),
 )
 
-/** 对解析后的 KLE 行应用字符布局覆盖；US QWERTY 保持原样。 */
 internal fun List<List<KeyLayoutInfo>>.withCharacterLayout(
     characterLayout: KeyboardCharacterLayout,
 ): List<List<KeyLayoutInfo>> {

@@ -4,10 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import com.haoze.nexus.R
 
-/**
- * 旧版主题色风格。新主题以 [seedColor] 作为 material-kolor 的种子色，
- * 保留这些条目用于兼容已存储的 `theme_color_style` 配置。
- */
 enum class ThemeColorStyle(
     val storageValue: String,
     val displayName: String,
@@ -37,7 +33,7 @@ enum class ThemeColorStyle(
     companion object {
         fun fromStorageValue(value: String?): ThemeColorStyle =
             when (value) {
-                "red" -> PINK // 历史红色平滑回退至暮霞粉
+                "red" -> PINK
                 else -> entries.firstOrNull { it.storageValue == value } ?: SYSTEM
             }
     }

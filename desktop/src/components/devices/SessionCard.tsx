@@ -15,10 +15,6 @@ const STEPS = [
   { at: 3, key: 'phase.play' },
 ];
 
-/**
- * 当前会话卡：连接数、音频参数与同步状态合成一块。
- * 校准进行中时在同一张卡里展开步骤与各设备偏差，避免两块信息重复。
- */
 export function SessionCard({
   devices,
   calibration,

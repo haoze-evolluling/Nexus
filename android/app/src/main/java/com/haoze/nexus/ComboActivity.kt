@@ -6,10 +6,6 @@ import com.haoze.nexus.sound.KeyboardSoundSynthesizer
 import com.haoze.nexus.ui.combo.ComboScreen
 import com.haoze.nexus.ui.design.theme.NexusTheme
 
-/**
- * 竖屏组合页宿主：上方触控板、下方手机输入法风格键盘。
- * 触控板手势经 MouseSender 直发 HID，键盘按键经 KeyboardSender 发送。
- */
 class ComboActivity : InputActivity() {
 
     private val soundSynthesizer: KeyboardSoundSynthesizer by lazy { KeyboardSoundSynthesizer(this) }

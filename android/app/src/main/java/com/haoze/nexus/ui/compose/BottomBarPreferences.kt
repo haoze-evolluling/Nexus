@@ -3,9 +3,6 @@ package com.haoze.nexus.ui.compose
 import android.content.Context
 import androidx.core.content.edit
 
-/**
- * 底栏自定义偏好存储管理工具类。
- */
 object BottomBarPreferences {
     private const val PREFS_NAME = "settings_prefs"
     private const val KEY_BOTTOM_BAR_DESTINATIONS = "bottom_bar_destinations"

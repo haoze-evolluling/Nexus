@@ -13,11 +13,9 @@ data class NexusVoicePacket(
     val sequence: Long,
     val opus: ByteArray,
     val flags: Int = 0,
-    /** 帧首样本在发送端流时钟下的捕获时间（纳秒），用于多设备同步播放。 */
     val timestampNs: Long = 0L,
 )
 
-/** 校准阶段（随反馈上报，驱动两端同步校准 UI）。 */
 object SyncState {
     const val UNKNOWN = 0
     const val CALIBRATING = 1
@@ -60,7 +58,6 @@ data class SettingsControl(
         val b = ByteBuffer.allocate(40).order(ByteOrder.BIG_ENDIAN)
         b.put("NXCS".toByteArray()).put(NexusProtocol.version.toByte()).put(2.toByte()).putShort((session and 0xffffL).toInt().toShort())
         b.putInt(bitrateKbps * 1000).putShort(frameMs.toShort())
-        // 14..16 原为保留字段，现承载 session 高 16 位，使 32 位会话可完整往返。
         b.putShort(((session ushr 16) and 0xffffL).toInt().toShort()).putLong(updatedAtMs)
         val id = deviceId.toByteArray().copyOf(16)
         b.put(id)
@@ -90,7 +87,6 @@ data class SettingsControl(
     }
 }
 
-/** NTP 风格的时钟同步报文（NXTS）。t4 由请求方本地记录，不经网络传输。 */
 data class TimeSyncControl(val kind: Int, val t1: Long, val t2: Long, val t3: Long) {
     fun encode(): ByteArray {
         val b = ByteBuffer.allocate(SIZE).order(ByteOrder.BIG_ENDIAN)
@@ -118,8 +114,6 @@ data class TimeSyncControl(val kind: Int, val t1: Long, val t2: Long, val t3: Lo
     }
 }
 
-/** Android-to-Android playback calibration control. It deliberately has its
- * own magic so desktop senders never need to understand or relay it. */
 data class PeerCalibrationControl(
     val kind: Int,
     val operation: Long,

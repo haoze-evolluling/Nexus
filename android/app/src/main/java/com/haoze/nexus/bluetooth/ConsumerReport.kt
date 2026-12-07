@@ -1,10 +1,5 @@
 ﻿package com.haoze.nexus.bluetooth
 
-/**
- * Inline class wrapping a 3-byte HID Consumer Control report.
- * Report format: [reportId(1) + usageLow(1) + usageHigh(1)]
- * Report ID = 3 in the combined descriptor.
- */
 @JvmInline
 value class ConsumerReport(
     val bytes: ByteArray = ByteArray(3)
@@ -14,9 +9,6 @@ value class ConsumerReport(
         bytes[0] = ID.toByte()
     }
 
-    /**
-     * 16-bit consumer usage code (little-endian in the report).
-     */
     var usage: Int
         get() = (bytes[1].toInt() and 0xFF) or ((bytes[2].toInt() and 0xFF) shl 8)
         set(value) {
@@ -31,10 +23,8 @@ value class ConsumerReport(
     }
 
     companion object {
-        /** Report ID = 3 for consumer control in combined descriptor */
         const val ID = 3
 
-        // Common Consumer usages (HID Usage Tables, Usage Page 0x0C)
         const val USAGE_POWER = 0x30
         const val USAGE_AC_HOME = 0x223
         const val USAGE_MUTE = 0xE2

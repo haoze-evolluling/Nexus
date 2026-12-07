@@ -1,10 +1,3 @@
-//! Inbound phone-microphone stream: Opus decoding, jitter buffering and
-//! WASAPI rendering to a user-selected output endpoint.
-//!
-//! The desktop only decodes here; encoding happens on the phone. Audio rides
-//! the same authorised UDP socket as the downlink, so no extra port or
-//! handshake is involved.
-
 use std::collections::VecDeque;
 use std::ffi::c_int;
 use std::os::raw::c_uchar;
@@ -31,9 +24,6 @@ use crate::types::DeviceStatus;
 
 const SAMPLE_RATE: u32 = 48_000;
 const TARGET_BUFFER_SAMPLES: usize = 48_000 * 40 / 1000;
-/// Hard latency ceiling; above this the oldest audio is dropped so clock
-/// drift between the phone capture and the PC render endpoint cannot grow
-/// into a permanent delay.
 const SOFT_MAX_SAMPLES: usize = TARGET_BUFFER_SAMPLES + 48_000 * 100 / 1000;
 const DEFAULT_VOLUME: u16 = 800;
 const RENDER_BUFFER_MS: i64 = 50;
@@ -65,7 +55,6 @@ fn frame_len(frame_ms: u16) -> usize {
     (SAMPLE_RATE as usize * frame_ms as usize / 1000).max(1)
 }
 
-// The decoder is only used behind the session's mutex.
 unsafe impl Send for Decoder {}
 
 impl Decoder {
@@ -131,7 +120,6 @@ impl Drop for Decoder {
     }
 }
 
-/// Events handed from the per-receiver socket thread to the mic pipeline.
 pub enum MicEvent {
     Start { session: u32 },
     Stop,
@@ -168,7 +156,6 @@ struct MicInner {
     last_seq: AtomicU32,
     has_seq: AtomicBool,
     last_packet_ms: AtomicU64,
-    /// Smoothed RMS level, 0-1000, for the desktop meter.
     level: AtomicU32,
     output: Arc<MicOutput>,
     stop: AtomicBool,
@@ -203,8 +190,6 @@ impl MicUplink {
         })
     }
 
-    /// Handles one uplink event. Returns true when the visible state changed,
-    /// so the caller can emit a fresh `stream:status` without spamming.
     pub fn handle(&self, event: MicEvent) -> bool {
         match event {
             MicEvent::Start { session } => {
@@ -273,8 +258,6 @@ impl MicUplink {
         self.inner.level.load(Ordering::SeqCst).min(1000) as u16
     }
 
-    /// Copies the live uplink state onto `status` and reports whether any
-    /// visible field changed, so callers can skip duplicate status events.
     pub fn apply_to_status(&self, status: &mut DeviceStatus) -> bool {
         let active = self.is_active();
         let volume = self.volume();
@@ -338,7 +321,6 @@ impl MicUplink {
         drop(slot);
         let level = pcm_level(&pcm_frames);
         let previous = self.inner.level.load(Ordering::SeqCst);
-        // Light smoothing keeps the meter readable without hiding speech.
         let smoothed = if level > previous {
             (previous + level * 2) / 3
         } else {
@@ -349,7 +331,6 @@ impl MicUplink {
             for pcm in pcm_frames {
                 buffer.samples.extend(pcm);
             }
-            // Clock drift correction: keep at most ~140 ms queued.
             while buffer.samples.len() > SOFT_MAX_SAMPLES {
                 buffer.samples.pop_front();
             }
@@ -392,9 +373,6 @@ impl Drop for MicUplink {
 
 fn render_loop(inner: Arc<MicInner>) {
     let com_ready = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).is_ok() };
-    // The driver may have been installed after the app started; resolve the
-    // automatic virtual-mic choice once for each new uplink instead of
-    // silently falling back to the physical default output.
     if inner.output.get().is_none() {
         if let Some(id) = crate::mic_output::best_virtual_id() {
             inner.output.set(Some(id));
@@ -459,8 +437,6 @@ impl RenderClient {
             if available == 0 {
                 return Ok(());
             }
-            // Write at most 10 ms per pass so the endpoint buffer stays short
-            // and the jitter buffer, not WASAPI, owns the added latency.
             let frames = available.min(480);
             let data = self.render.GetBuffer(frames).map_err(|e| e.to_string())?;
             let out = std::slice::from_raw_parts_mut(data as *mut i16, frames as usize);

@@ -1,9 +1,3 @@
-//! Persistent desktop identity and trusted-receiver list.
-//!
-//! The JSON shape stays compatible with the previous Wails build
-//! (`%APPDATA%\\Nexus\\desktop.json`), so an existing install keeps its
-//! identity and authorisations after the migration.
-
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;

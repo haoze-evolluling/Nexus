@@ -46,10 +46,6 @@ function ReceiverGrid({
   );
 }
 
-/**
- * 接收端页：正在播放的设备排在最前，会话状态与它们同属一组；
- * 附近但未连接的设备另起一组，两组不再混在同一张网格里。
- */
 export function DevicesPage({ devices, preferences }: DevicesPageProps) {
   const { t, tb } = useI18n();
 

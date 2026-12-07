@@ -8,9 +8,6 @@ import java.net.DatagramSocket
 import java.net.InetAddress
 import java.util.UUID
 
-/**
- * Manages active PC session state, incoming connection authorization prompts, and handshakes.
- */
 class AudioSessionController(
     private val context: Context,
     private val notificationManager: AudioReceiverNotificationManager
@@ -56,14 +53,12 @@ class AudioSessionController(
 
         when (conn.kind) {
             ConnControl.KIND_REQUEST -> {
-                // 模式是手机端选择的单一用途，电脑请求的方向必须一致。
                 if (AudioMode.fromWire(conn.mode) != ConnectionBus.mode.value) {
                     deny()
                     return
                 }
                 val current = activePc
                 if (current != null && current.deviceId != conn.deviceId) {
-                    // A second PC cannot replace a live session implicitly.
                     deny()
                     return
                 }
@@ -105,7 +100,7 @@ class AudioSessionController(
                     ConnectionBus.transition(conn.deviceId, ConnectionEvent.REMOTE_BYE)
                 }
             }
-            ConnControl.KIND_RESPONSE -> {} // 响应发给发起连接的临时 socket，不会到这里
+            ConnControl.KIND_RESPONSE -> {}
         }
     }
 
@@ -139,7 +134,6 @@ class AudioSessionController(
         val expired = pendingPrompts.values.filter { now - it.prompt.createdAtMs > PROMPT_EXPIRY_MS }
         for (record in expired) pendingPrompts.remove(record.prompt.requestId)
         if (expired.isNotEmpty()) {
-            // 只清理确实过期的请求；重传产生的新请求弹窗不能被旧记录的过期连带关闭。
             val current = ConnectionBus.authPrompt.value
             if (current == null || expired.any { it.prompt.requestId == current.requestId }) {
                 ConnectionBus.authPrompt.value = null
@@ -192,8 +186,6 @@ class AudioSessionController(
     ) {
         try {
             val response = ConnControl(ConnControl.KIND_RESPONSE, selfId, allow = allow, nonce = nonce).encode()
-            // NXCR 使用 UDP，单次授权响应丢失会让对端反复重建会话。
-            // 少量冗余响应配合 nonce 去重，不引入新的握手报文。
             repeat(3) {
                 socket?.send(DatagramPacket(response, response.size, address, port))
                 if (it < 2) Thread.sleep(10)

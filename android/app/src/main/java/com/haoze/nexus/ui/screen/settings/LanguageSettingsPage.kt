@@ -12,7 +12,6 @@ import com.haoze.nexus.ui.AppLanguageMode
 import com.haoze.nexus.ui.design.settings.SegmentedColumn
 import com.haoze.nexus.ui.design.settings.SettingsChooseWidget
 
-/** 语言：应用界面显示语言。 */
 @Composable
 fun LanguageSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
     val context = LocalContext.current

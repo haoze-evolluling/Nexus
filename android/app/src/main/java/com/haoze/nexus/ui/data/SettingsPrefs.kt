@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 
-/** 与业务设置共用的 `settings_prefs`。 */
 object SettingsPrefs {
     const val NAME = "settings_prefs"
 
@@ -18,7 +17,6 @@ object SettingsPrefs {
         context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 }
 
-/** 读取布尔设置并在本地切换后写回。 */
 @Composable
 fun rememberBooleanPref(
     key: String,
@@ -31,7 +29,6 @@ fun rememberBooleanPref(
     }
 }
 
-/** 读取整型设置。 */
 @Composable
 fun rememberIntPref(
     key: String,

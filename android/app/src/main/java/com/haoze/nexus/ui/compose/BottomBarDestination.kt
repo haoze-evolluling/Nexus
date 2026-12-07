@@ -10,9 +10,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.haoze.nexus.R
 import org.json.JSONArray
 
-/**
- * 可配置在底部悬浮导航栏中的目标页面定义。
- */
 enum class BottomBarDestination(
     val id: String,
     val titleRes: Int,

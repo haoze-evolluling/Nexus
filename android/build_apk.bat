@@ -2,19 +2,13 @@
 setlocal EnableDelayedExpansion
 title Android APK Build Tool
 
-:: Switch to the directory containing this script (project root)
 cd /d "%~dp0"
 
-:: Verify current directory is an Android Gradle project root
 if not exist "gradlew.bat" goto ERR_NO_GRADLEW
 
-:: Read versionName from the module so artifact reports stay in sync with Gradle.
 set "APP_VERSION_NAME=unknown"
 for /f "tokens=3 delims= " %%A in ('findstr /c:"versionName = " "app\build.gradle.kts" 2^>nul') do set "APP_VERSION_NAME=%%~A"
 
-:: ====================================================================
-:: Step 1: Select Build Type (Debug / Release)
-:: ====================================================================
 :CHOOSE_BUILD_TYPE
 cls
 echo ================================================================
@@ -87,9 +81,6 @@ set "BUILD_TYPE_NAME=Release"
 set "GRADLE_TASK=assembleRelease"
 goto START_BUILD
 
-:: ====================================================================
-:: Step 2: Run Gradle Build
-:: ====================================================================
 :START_BUILD
 echo.
 echo ================================================================
@@ -101,18 +92,13 @@ echo.
 call gradlew.bat %GRADLE_TASK%
 if errorlevel 1 goto ERR_BUILD_FAILED
 
-:: ====================================================================
-:: Locate Output APK File
-:: ====================================================================
 set "FOUND_APK="
 
-REM 1. Check default standard path: app\build\outputs\apk\<buildType>\app-<buildType>.apk
 if exist "app\build\outputs\apk\%BUILD_TYPE%\app-%BUILD_TYPE%.apk" (
     set "FOUND_APK=%CD%\app\build\outputs\apk\%BUILD_TYPE%\app-%BUILD_TYPE%.apk"
     goto APK_LOCATED
 )
 
-REM 2. Search for the latest matching APK in any build\outputs\apk directory
 for /f "delims=" %%F in ('dir /b /s /o:-d *.apk 2^>nul') do (
     call :CHECK_APK_CANDIDATE "%%F"
     if defined FOUND_APK goto APK_LOCATED
@@ -128,7 +114,6 @@ echo [INFO] Located APK: %FOUND_APK%
 for %%F in ("%FOUND_APK%") do echo [INFO] Size: %%~zF bytes
 echo [INFO] Version: %APP_VERSION_NAME%
 
-:: Versioned archive from copy*ApkWithVersion in app\build.gradle.kts.
 set "VERSIONED_APK=%CD%\app\build\outputs\apk\versioned\%BUILD_TYPE%\Nexus-%BUILD_TYPE%-v%APP_VERSION_NAME%.apk"
 if exist "!VERSIONED_APK!" (
     echo [INFO] Versioned APK: !VERSIONED_APK!
@@ -143,7 +128,6 @@ if exist "%~dp0..\scripts\apk_report.ps1" (
     echo        [WARN] scripts\apk_report.ps1 not found, skipping ABI report.
 )
 
-:: Signer certificate fingerprint (newest build-tools\*\apksigner.bat).
 set "BUILD_TOOLS=%LOCALAPPDATA%\Android\Sdk\build-tools"
 if exist "%BUILD_TOOLS%" (
     for /f "delims=" %%D in ('dir /b /o:-n "%BUILD_TOOLS%" 2^>nul') do (
@@ -159,9 +143,6 @@ echo ================================================================
 echo.
 goto SUCCESS_EXIT
 
-:: ====================================================================
-:: Helper: Validate candidate APK file
-:: ====================================================================
 :CHECK_APK_CANDIDATE
 set "CURRENT_FILE=%~1"
 echo "%CURRENT_FILE%" | findstr /i "\\build\\outputs\\apk\\" >nul || exit /b
@@ -170,9 +151,6 @@ echo "%CURRENT_FILE%" | findstr /i "androidTest unaligned -test" >nul && exit /b
 set "FOUND_APK=%CURRENT_FILE%"
 exit /b
 
-:: ====================================================================
-:: Error Handlers
-:: ====================================================================
 :ERR_NO_GRADLEW
 echo.
 echo ================================================================
@@ -198,9 +176,6 @@ echo Action: Check build.gradle output directories and naming configuration.
 echo ================================================================
 goto ERROR_EXIT
 
-:: ====================================================================
-:: Exit Handlers
-:: ====================================================================
 :SUCCESS_EXIT
 echo.
 echo ================================================================

@@ -1,5 +1,3 @@
-//! Discovery and trusted-device management.
-
 use std::sync::Arc;
 
 use crate::app::AppState;

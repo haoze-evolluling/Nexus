@@ -62,12 +62,6 @@ private const val COMBO_KEY_SOUND = "key_sound_enabled"
 private val ConnectedColor = Color(0xFF34C759)
 private val DisconnectedColor = Color(0xFFFF9800)
 
-/**
- * 竖屏组合模式：上方触控板、下方手机输入法风格键盘，两者可同时操作。
- *
- * 触控板手势、灵敏度与滚动方向沿用触控板页面的偏好设置；
- * 键盘通过 HID 按下/释放语义发送，未连接时仍保留本地键音与触感。
- */
 @Composable
 fun ComboScreen(
     isConnected: Boolean,
@@ -107,7 +101,6 @@ fun ComboScreen(
             .background(scheme.surfaceContainerLowest)
             .safeDrawingPadding()
     ) {
-        // 10 列按键的可用宽度决定键高，保证竖屏下键盘紧凑且可点按
         val keyHeight = ((maxWidth - 12.dp) / 10f * 1.12f).coerceIn(40.dp, 52.dp)
 
         Column(modifier = Modifier.fillMaxSize()) {

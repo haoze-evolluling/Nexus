@@ -1,5 +1,3 @@
-//! Tauri command surface exposed by the desktop backend.
-
 use std::sync::Arc;
 
 use tauri::State;
@@ -82,8 +80,6 @@ pub fn get_virtual_mic_status(state: State<'_, Arc<AppState>>) -> VirtualMicStat
     state_of(&state).virtual_mic_status()
 }
 
-/// Install or repair the bundled Steam Streaming audio driver. This raises a
-/// UAC prompt and may take a while, so it runs off the UI thread.
 #[tauri::command]
 pub async fn install_virtual_mic(state: State<'_, Arc<AppState>>) -> Result<VirtualMicStatus, String> {
     let app = state_of(&state);
@@ -96,8 +92,6 @@ pub async fn install_virtual_mic(state: State<'_, Arc<AppState>>) -> Result<Virt
     .map_err(|e| e.to_string())?
 }
 
-/// Remove the bundled Steam Streaming audio driver on explicit user request.
-/// The Nexus uninstaller intentionally leaves system drivers in place.
 #[tauri::command]
 pub async fn uninstall_virtual_mic(
     state: State<'_, Arc<AppState>>,

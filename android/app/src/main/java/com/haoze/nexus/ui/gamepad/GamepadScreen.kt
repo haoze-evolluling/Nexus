@@ -33,8 +33,6 @@ import com.haoze.nexus.ui.component.animation.rememberScreenEntranceTransition
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
-// ── Main View ──
-
 @Composable
 fun GamepadScreen(
     isConnected: Boolean,
@@ -142,7 +140,6 @@ fun GamepadScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
 
-            // ── Top Settings Bar ──
             GamepadTopBar(
                 entranceState = entranceState,
                 isConnected = isConnected,
@@ -181,7 +178,6 @@ fun GamepadScreen(
                 }
             )
 
-            // ── Main Controls Body ──
             Box(
                 modifier = Modifier
                     .weight(1f)

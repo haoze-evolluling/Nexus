@@ -23,11 +23,6 @@ import com.haoze.nexus.ui.design.settings.SegmentedColumn
 import com.haoze.nexus.ui.design.settings.SettingsJumpPageWidget
 import com.haoze.nexus.ui.navigation.NexusRoute
 
-/**
- * 设置页：只承载一级分类入口，不放置任何具体设置项。
- *
- * 五个一级分类按功能域划分，每个分类进入独立页面后再列出二级子分类。
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsPage(

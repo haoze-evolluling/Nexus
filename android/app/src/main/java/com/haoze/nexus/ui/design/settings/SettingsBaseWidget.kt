@@ -66,12 +66,8 @@ import androidx.compose.ui.unit.dp
 import com.haoze.nexus.ui.design.settings.material3internal.rememberAnimatedShape
 import com.haoze.nexus.ui.design.theme.LocalCardConfig
 
-/** SegmentedColumn 内每一项当前使用的 Shape。 */
 val LocalSegmentedItemShape = compositionLocalOf<Shape> { RoundedCornerShape(16.dp) }
 
-/**
- * 设置/列表基础行：图标 + 标题 + 描述 + 尾部内容，支持点击、禁用、错误与选中态。
- */
 @Composable
 fun SettingsBaseWidget(
     modifier: Modifier = Modifier,

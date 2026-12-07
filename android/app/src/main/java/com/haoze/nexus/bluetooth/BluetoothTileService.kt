@@ -12,14 +12,6 @@ import android.service.quicksettings.TileService
 import androidx.core.content.ContextCompat
 import com.haoze.nexus.R
 
-/**
- * Quick Settings tile for one-tap Bluetooth connect/disconnect.
- *
- * Click behaviour:
- *   - Connected → disconnect
- *   - Not connected, has last device → connect
- *   - Not connected, no last device → open app
- */
 class BluetoothTileService : TileService() {
 
     private var hidService: BluetoothHidService? = null

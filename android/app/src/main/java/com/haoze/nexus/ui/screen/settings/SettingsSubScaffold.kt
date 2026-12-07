@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haoze.nexus.ui.design.component.NexusPageScaffold
 
-/** 设置子页统一脚手架：标题栏、返回与滚动行为保持一致。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SettingsSubScaffold(

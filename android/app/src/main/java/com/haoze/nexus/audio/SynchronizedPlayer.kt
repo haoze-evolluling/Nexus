@@ -7,15 +7,6 @@ import kotlin.concurrent.thread
 import kotlin.math.abs
 import kotlin.math.min
 
-/**
- * 按目标播放时间调度解码帧的播放器，实现多设备间同步外放。
- *
- * 每帧的目标播放时刻 = mapToLocal(tsNs) + latencyBudgetNs（本机单调时钟）。
- * 启动阶段等待首帧目标时刻再开始写入 AudioTrack，使多台设备在相同的
- * 目标时刻开始出声；此后依靠阻塞写自身节流。本机声卡与发送端时钟的
- * 长期漂移通过微调 playbackRate（±0.2% 内，听感无差别）平滑吸收，
- * 校准过程不产生跳音或爆音。
- */
 class SynchronizedPlayer(
     private var track: AudioTrack,
     private val trackFactory: (() -> AudioTrack)? = null,
@@ -30,14 +21,12 @@ class SynchronizedPlayer(
     @Volatile private var mapToLocal: ((Long) -> Long?)? = null
     private var worker: Thread? = null
 
-    // 漂移控制状态仅播放线程访问（playedFrames 除外，供接收线程只读）。
     private var latenessEmaNs = 0.0
     private var playbackRate = NOMINAL_RATE
     private var nextRateCheckNs = 0L
     var droppedLateFrames = 0L
         private set
 
-    /** 已写入 AudioTrack 的帧数；接收线程读取以判定校准是否完成。 */
     @Volatile var playedFrames = 0L
         private set
 
@@ -46,12 +35,10 @@ class SynchronizedPlayer(
         worker = thread(name = "nexus-player") { runLoop() }
     }
 
-    /** 安装时钟映射（发送端流时钟 → 本机时钟）；时钟未收敛时返回 null。 */
     fun setClock(fn: (Long) -> Long?) {
         mapToLocal = fn
     }
 
-    /** 接收线程投递解码帧；队列满返回 false（发送端远快于播放时丢弃）。 */
     fun offer(pcm: ByteArray, tsNs: Long): Boolean = queue.offer(Frame(pcm, tsNs))
 
     fun backlogFrames(): Int = queue.size
@@ -61,7 +48,6 @@ class SynchronizedPlayer(
         worker?.interrupt()
     }
 
-    /** Drop frames from the previous connection while keeping the worker alive. */
     fun resetForSession() {
         queue.clear()
         playedFrames = 0L
@@ -84,7 +70,6 @@ class SynchronizedPlayer(
             }
             val mapper = mapToLocal
             if (mapper == null) {
-                // 时钟尚未收敛：短暂等待，队列上限兜底防止无限积压。
                 sleepQuiet(20)
                 continue
             }
@@ -101,7 +86,6 @@ class SynchronizedPlayer(
             }
             queue.poll()
             if (waitNs < -LATE_DROP_NS) {
-                // 严重迟到（网络中断后恢复等）：丢弃追齐时间线。
                 droppedLateFrames++
                 continue
             }
@@ -128,10 +112,6 @@ class SynchronizedPlayer(
         }
     }
 
-    /**
-     * 周期校准：持续偏晚说明本机声卡消耗慢于发送端时间线，微升速率；
-     * 回到容差内则恢复标称 48 kHz。步长与上限都很小，听感无差别。
-     */
     private fun adjustRateIfNeeded() {
         val now = nowNs()
         if (now < nextRateCheckNs) return

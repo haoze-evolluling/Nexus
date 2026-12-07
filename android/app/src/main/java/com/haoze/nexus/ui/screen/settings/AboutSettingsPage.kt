@@ -29,7 +29,6 @@ private const val BAKASU_REPOSITORY_URL = "https://github.com/Baka-SU/BakaSU"
 private const val MICYOU_REPOSITORY_URL = "https://github.com/MicYou-Dev/MicYou"
 private const val GPL_LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 
-/** 应用信息：应用名称与当前版本。 */
 @Composable
 fun AboutInfoSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
     SettingsSubScaffold(
@@ -60,7 +59,6 @@ fun AboutInfoSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
     }
 }
 
-/** 支持与致谢：赞助入口、开源项目与许可信息。 */
 @Composable
 fun AboutSupportSettingsPage(
     onNavigate: (NexusRoute) -> Unit,

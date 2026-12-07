@@ -1,6 +1,3 @@
-//! Per-receiver UDP audio sender: handshake, heartbeats, time-sync replies
-//! and receiver feedback handling.
-
 use std::net::{ToSocketAddrs, UdpSocket};
 use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender as MpscSender};
@@ -81,8 +78,6 @@ impl Sender {
             on_settings: Mutex::new(None),
             clock: Mutex::new(None),
             heartbeat_seq: AtomicU32::new(0),
-            // Send the first heartbeat immediately: in microphone mode the
-            // phone has no downlink audio to learn this port from.
             last_heartbeat: Mutex::new(now - HEARTBEAT_INTERVAL),
         });
 
@@ -149,8 +144,6 @@ impl Sender {
             .unwrap_or_default()
     }
 
-    /// Asks the receiver for permission, retransmitting until it answers or
-    /// the timeout elapses. Returns true only on an allow with our nonce.
     pub fn request_connection(
         &self,
         self_id: &str,
@@ -389,7 +382,6 @@ fn feedback_loop(inner: Arc<Inner>) {
     }
 }
 
-/// Invokes a registered callback if one is installed.
 fn fire<T>(slot: &Mutex<Option<Callback<T>>>, value: T) {
     if let Ok(callback) = slot.lock() {
         if let Some(callback) = callback.as_ref() {

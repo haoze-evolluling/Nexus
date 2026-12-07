@@ -19,10 +19,6 @@ internal fun interface AudioSpriteConverter {
     fun convert(source: File, outputDirectory: File, slices: List<AudioSpriteSlice>): Map<String, File>
 }
 
-/**
- * 把 Mechvibes 单文件音频精灵按 config.json 的时间区间切成独立 WAV，
- * 这样 SoundPool 可以低延迟地按按键直接播放，而不必每次拖动播放头。
- */
 internal class AndroidAudioSpriteConverter : AudioSpriteConverter {
     private data class DecodedPcm(
         val bytes: ByteArray,
@@ -187,7 +183,6 @@ internal class AndroidAudioSpriteConverter : AudioSpriteConverter {
     }
 }
 
-/** 将 PCM16 片段包装成标准 RIFF/WAVE 字节，便于 SoundPool 直接加载。 */
 internal fun pcm16WavBytes(
     pcm: ByteArray,
     offset: Int,

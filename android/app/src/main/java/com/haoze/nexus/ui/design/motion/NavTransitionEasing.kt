@@ -5,10 +5,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import kotlin.math.roundToInt
 
-/**
- * BakaSU 导航动效使用的缓动曲线：起步迅速、尾段极缓，
- * 由两段三次贝塞尔在 0.166 处拼接而成。
- */
 internal val FastOutExtraSlowIn: Easing = run {
     val knotX = 0.166666f
     val knotY = 0.4f
@@ -28,18 +24,15 @@ internal val FastOutExtraSlowIn: Easing = run {
     }
 }
 
-/** 返回手势的跟手曲线。 */
 internal val BackGestureEasing: Easing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
 
 internal fun topProgress(depth: Float): Float = (1f + depth).coerceIn(0f, 1f)
 
 internal fun coverProgress(depth: Float): Float = depth.coerceIn(0f, 1f)
 
-/** 把缩放吸附到整像素，避免圆角页面的抗锯齿边缘在移动时闪烁。 */
 internal fun snapScaleToPixelExtent(scale: Float, extent: Float): Float =
     if (extent > 0f) (scale * extent).roundToInt() / extent else scale
 
-/** 把位移吸附到整像素边缘，保持缩放轴心处的视觉位置不变。 */
 internal fun snapTranslationToPixelEdge(
     translation: Float,
     scale: Float,

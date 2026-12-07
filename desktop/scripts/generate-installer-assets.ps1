@@ -1,7 +1,4 @@
-﻿# Generates the branded left-hand images used by the Inno Setup wizard.
-# Inno picks wizard-light.png in light mode and wizard.png in dark mode.
-# Run after the app icon changes: npm run installer:assets
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -42,7 +39,6 @@ function New-WizardPanel {
   $bg = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, $bgTop, $bgBottom, 90)
   $g.FillRectangle($bg, $rect)
 
-  # Soft green glow behind the mark.
   $glowPath = New-Object System.Drawing.Drawing2D.GraphicsPath
   $glowPath.AddEllipse(44, 54, 240, 240)
   $glow = New-Object System.Drawing.Drawing2D.PathGradientBrush($glowPath)
@@ -50,7 +46,6 @@ function New-WizardPanel {
   $glow.SurroundColors = @([System.Drawing.Color]::FromArgb(0, 92, 182, 123))
   $g.FillPath($glow, $glowPath)
 
-  # App icon (512 px source, drawn at 128 px).
   $icon = [System.Drawing.Image]::FromFile($iconPath)
   $g.DrawImage($icon, (New-Object System.Drawing.Rectangle(100, 96, 128, 128)))
   $icon.Dispose()
@@ -81,7 +76,6 @@ function New-WizardPanel {
   $g.DrawString('局域网音频传输', $subFont, $sub,
     (New-Object System.Drawing.RectangleF(0, 312, $w, 28)), $center)
 
-  # Connection motif echoing the app's link glyph.
   $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 92, 182, 123), 2)
   $g.DrawLine($pen, 134, 392, 194, 392)
   $g.FillEllipse($green, 126, 388, 8, 8)

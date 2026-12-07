@@ -1,5 +1,3 @@
-//! UDP listener for receiver-initiated connection control (NXCR).
-
 use std::net::{SocketAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -78,8 +76,6 @@ impl Gateway {
             ..Default::default()
         })
         .ok_or_else(|| crate::types::msg("err_respond"))?;
-        // A request is retransmitted until a response arrives. Send redundant
-        // replies so one lost datagram does not turn into a new reconnect cycle.
         for attempt in 0..3 {
             self.socket
                 .send_to(&bytes, peer.addr)

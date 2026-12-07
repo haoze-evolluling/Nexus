@@ -12,10 +12,6 @@ import com.haoze.nexus.R
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-/**
- * Coordinates Bluetooth HID lifecycle: serialized registration, serialized connection
- * transactions, callback generation isolation, sender attachment, and recovery.
- */
 class HidConnectionCoordinator(
     private val context: Context,
     private val mainHandler: Handler,
@@ -100,7 +96,6 @@ class HidConnectionCoordinator(
 
                 override fun onRegistered(attempt: Int) {
                     finishProfileSwitch()
-                    // 主机可能先于注册回调完成连接；此时不能把 Connected 覆盖回 Registered。
                     val alreadyConnected = state is HidState.Connected
                     if (!alreadyConnected) {
                         state = HidState.Registered(
@@ -385,7 +380,6 @@ class HidConnectionCoordinator(
 
     private fun handleDisconnected(device: BluetoothDevice? = null) {
         val current = state as? HidState.Connected
-        // 切换主机时，旧主机的 DISCONNECTED 回调可能晚于新主机的 CONNECTED 到达。
         if (device != null && current != null && current.device.address != device.address) return
         val wasConnected = current != null
         if (wasConnected) {

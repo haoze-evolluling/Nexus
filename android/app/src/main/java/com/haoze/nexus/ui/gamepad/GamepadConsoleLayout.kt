@@ -22,11 +22,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * 手柄机身布局变体。
- * [XBOX] 左摇杆在十字键上方（偏置布局）；[PLAYSTATION] 十字键在左摇杆上方（对称布局）。
- * 两者仅左列顺序、个别间距与键面风格不同，其余骨架共用。
- */
 internal enum class GamepadLayoutStyle { XBOX, PLAYSTATION }
 
 @Composable
@@ -53,7 +48,6 @@ internal fun GamepadConsoleLayout(
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left column: XBOX = stick above dpad, PlayStation = dpad above stick
         Column(
             modifier = Modifier
                 .weight(0.3f)
@@ -74,7 +68,6 @@ internal fun GamepadConsoleLayout(
             }
         }
 
-        // Center column: triggers/bumpers, logo, center buttons
         Column(
             modifier = Modifier
                 .weight(0.4f)
@@ -104,7 +97,6 @@ internal fun GamepadConsoleLayout(
             Spacer(Modifier.weight(1f))
         }
 
-        // Right column: face buttons above right stick
         Column(
             modifier = Modifier
                 .weight(0.3f)
@@ -253,7 +245,6 @@ private fun TriggerBumperRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top
     ) {
-        // Left stack: trigger above bumper
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             EditableComponentWrapper(
                 isEditMode = isEditMode,
@@ -292,7 +283,6 @@ private fun TriggerBumperRow(
             }
         }
 
-        // Right stack: trigger above bumper
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             EditableComponentWrapper(
                 isEditMode = isEditMode,

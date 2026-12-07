@@ -11,7 +11,6 @@ import type {
   StatusInfo,
 } from '../types';
 
-/** 返回去掉 key 的新对象，让 React 感知到状态变化。 */
 function without<T>(record: Record<string, T>, key: string): Record<string, T> {
   const next = { ...record };
   delete next[key];
@@ -38,7 +37,6 @@ export function useDevices(
   const connectedRef = useRef(connected);
   connectedRef.current = connected;
 
-  /** Shows one error both as the page banner and as a toast. */
   const report = useCallback((info: StatusInfo, text: string) => {
     setNotice(info);
     i18nRef.current.notify(text, 'error');
@@ -222,7 +220,6 @@ export function useDevices(
 
   const clearNotice = useCallback(() => setNotice(null), []);
 
-  /** Optimistically patches one connected device's status. */
   const patchConnected = useCallback(
     (deviceId: string, patch: Partial<DeviceStatus>) => {
       setConnected((prev) =>

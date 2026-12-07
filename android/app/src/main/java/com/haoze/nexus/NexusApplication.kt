@@ -24,11 +24,9 @@ class NexusApplication : Application() {
 
         CrashCollector.appStartElapsedRealtime = SystemClock.elapsedRealtime()
 
-        // Install the global uncaught-exception crash handler.
         CrashHandler.install(this)
         CrashBreadcrumbs.record("APP", "Application.onCreate() initialized")
 
-        // Asynchronously check for and extract any uncaught native crash from previous runs (Android 11+).
         Thread({
             CrashLogManager.checkAndCollectNativeCrashes(this)
         }, "NativeCrashCollector").start()
@@ -37,7 +35,6 @@ class NexusApplication : Application() {
         ThemeController.init(this)
         NexusThemeHolder.initialize(this)
 
-        // Track activity lifecycles to maintain foreground status and record crash breadcrumbs.
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
                 CrashBreadcrumbs.record("LIFECYCLE", "${activity.javaClass.simpleName} created")
@@ -85,7 +82,6 @@ class NexusApplication : Application() {
             val currentKey = prefs.getString(KEY_HID_PROFILE, null)
             prefs.edit {
                 putBoolean(KEY_PROFILE_MIGRATED_TO_KEYBOARD_MOUSE, true)
-                // 若原来是手柄或未显式配置（旧版本默认即为手柄），升级后自动调整为键鼠组合
                 if (currentKey == null || currentKey == HidProfile.GAMEPAD.storageKey) {
                     putString(KEY_HID_PROFILE, HidProfile.KEYBOARD_MOUSE.storageKey)
                 }

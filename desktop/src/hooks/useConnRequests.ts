@@ -41,7 +41,6 @@ export function useConnRequests(onError?: (message: string) => void) {
           });
         }
       } catch {
-        // Older backend or browser preview: nothing to recover.
       }
     })();
 

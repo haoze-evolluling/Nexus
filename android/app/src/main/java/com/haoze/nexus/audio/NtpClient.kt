@@ -10,7 +10,6 @@ object NtpClient {
     const val DEFAULT_SERVER = "ntp.aliyun.com"
     private const val NTP_EPOCH_SECONDS = 2_208_988_800L
 
-    /** Returns local wall-clock minus NTP server time, or null on failure. */
     fun queryOffsetMs(server: String = DEFAULT_SERVER, timeoutMs: Int = 1_000): Long? = runCatching {
         DatagramSocket().use { socket ->
             socket.soTimeout = timeoutMs

@@ -1,8 +1,5 @@
 package com.haoze.nexus.bluetooth
 
-/**
- * 虚拟时钟调度器：测试里不产生真实等待，并保证任务按时间、提交顺序执行。
- */
 internal class ManualHidScheduler : HidScheduler {
 
     private data class Task(

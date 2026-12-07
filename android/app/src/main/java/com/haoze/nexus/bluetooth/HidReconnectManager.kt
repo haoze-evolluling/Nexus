@@ -3,10 +3,6 @@ package com.haoze.nexus.bluetooth
 import android.os.Handler
 import android.util.Log
 
-/**
- * Manages host reconnect attempts, backoff timing, and throttling for [BluetoothHidService].
- * Registration retries live in [HidRegistrationController].
- */
 class HidReconnectManager {
 
     companion object {
@@ -43,7 +39,6 @@ class HidReconnectManager {
             return false
         }
 
-        // Exponential backoff: 2s, 4s, 8s, 16s, 30s (capped)
         val delay = minOf(
             RECONNECT_BASE_DELAY_MS * (1L shl reconnectRetryCount),
             RECONNECT_MAX_DELAY_MS
@@ -54,10 +49,6 @@ class HidReconnectManager {
         return true
     }
 
-    /**
-     * Checks if enough time has elapsed since the last reconnect attempt.
-     * Updates [lastReconnectAttempt] if permitted.
-     */
     fun checkAndRecordReconnectAttempt(): Boolean {
         val now = System.currentTimeMillis()
         if (now - lastReconnectAttempt < RECONNECT_THROTTLE_MS) return false

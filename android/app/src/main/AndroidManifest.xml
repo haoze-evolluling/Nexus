@@ -2,10 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- miuix-blur 声明 minSdk 33，但底栏已在运行时按系统版本降级，参考项目同样强制覆盖 -->
     <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
-    <!-- Bluetooth permissions -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
@@ -17,7 +15,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- 游戏手柄页 triggerVibration 使用 Vibrator 服务（Bluke 原版同样声明了此权限） -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -25,7 +22,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Android 17 (API 37) Local network discovery & communication permission -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
@@ -44,7 +40,6 @@
         android:theme="@style/Theme.Nexus"
         tools:targetApi="33">
 
-        <!-- Main activity: launcher entry, keyboard UI -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -94,19 +89,16 @@
             android:configChanges="orientation|screenSize|uiMode"
             android:windowLayoutInDisplayCutoutMode="shortEdges" />
 
-        <!-- Bluetooth HID Service -->
         <service
             android:name=".bluetooth.BluetoothHidService"
             android:foregroundServiceType="connectedDevice"
             android:exported="false" />
 
-        <!-- Audio Receiver Foreground Service -->
         <service
             android:name=".audio.AudioReceiverService"
             android:foregroundServiceType="mediaPlayback|microphone"
             android:exported="false" />
 
-        <!-- Bluetooth Quick Settings Tile -->
         <service
             android:name=".bluetooth.BluetoothTileService"
             android:icon="@drawable/ic_launcher_foreground"

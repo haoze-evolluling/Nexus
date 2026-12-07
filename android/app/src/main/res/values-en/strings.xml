@@ -191,7 +191,6 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
-    <!-- Settings five-category hierarchy -->
     <string name="settings_category_appearance">Appearance</string>
     <string name="settings_category_input_feedback">Input &amp; Feedback</string>
     <string name="settings_category_connection_audio">Connection &amp; Audio</string>
@@ -460,9 +459,7 @@
     <string name="sponsor_list_empty">No sponsors yet. We look forward to seeing your name here!</string>
     <string name="sponsor_list_avatar_cd">Member Avatar</string>
 
-    <!-- Crash Logs -->
     <string name="crash_auto_export_notice">The app experienced consecutive abnormal exits. Crash logs have been automatically backed up to Downloads.</string>
-    <!-- Landscape control screens -->
     <string name="gamepad_close">Close</string>
     <string name="gamepad_mode">Gamepad Mode</string>
     <string name="gamepad_no_host">No Host</string>

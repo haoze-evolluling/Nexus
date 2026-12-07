@@ -1,4 +1,3 @@
-/** 简体中文文案。键即类型来源，en.ts 必须覆盖全部键。 */
 export const zh = {
   'app.name': 'Nexus',
   'app.tagline': '桌面发送端',

@@ -14,7 +14,6 @@ interface AudioQualitySettingsProps {
   devices: DevicesApi;
 }
 
-/** 连接时使用的初始音质参数；已连接时帧时长受接收端能力限制。 */
 export function AudioQualitySettings({
   preferences,
   devices,

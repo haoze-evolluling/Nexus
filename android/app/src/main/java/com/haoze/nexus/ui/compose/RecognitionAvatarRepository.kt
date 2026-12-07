@@ -24,7 +24,6 @@ sealed interface RecognitionAvatarState {
     data object Failed : RecognitionAvatarState
 }
 
-/** Persists acknowledgement avatars outside the APK and shares concurrent downloads by file name. */
 object RecognitionAvatarRepository {
     private val downloadMutex = Mutex()
 
@@ -93,7 +92,6 @@ object RecognitionAvatarRepository {
         }
     }
 
-    /** 删除已缓存的致谢头像，下次展示时重新下载。 */
     fun clearCache(context: Context): Boolean {
         val directory = avatarDirectory(context)
         return !directory.exists() || directory.deleteRecursively()

@@ -63,7 +63,6 @@ internal fun GamepadBumperButton(
         RoundedCornerShape(topStart = 4.dp, topEnd = 12.dp, bottomStart = 8.dp, bottomEnd = 4.dp)
     }
 
-    // Outer well container (widened to 120.dp)
     Box(
         modifier = Modifier
             .width(120.dp)
@@ -72,11 +71,10 @@ internal fun GamepadBumperButton(
             .border(1.2.dp, skin.shadow.copy(alpha = 0.5f), outerShape),
         contentAlignment = Alignment.Center
     ) {
-        // Inner button cap
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(2.dp) // Well padding
+                .padding(2.dp)
                 .offset { IntOffset(0, pressOffsetY.roundToPx()) }
                 .graphicsLayer {
                     scaleY = pressScale
@@ -148,7 +146,6 @@ internal fun GamepadTriggerButton(
         RoundedCornerShape(topStart = 4.dp, topEnd = 8.dp, bottomStart = 6.dp, bottomEnd = 12.dp)
     }
 
-    // Outer well container (widened to 120.dp)
     Box(
         modifier = Modifier
             .width(120.dp)
@@ -157,11 +154,10 @@ internal fun GamepadTriggerButton(
             .border(1.2.dp, skin.shadow.copy(alpha = 0.5f), outerShape),
         contentAlignment = Alignment.Center
     ) {
-        // Inner button cap
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(2.dp) // Well padding
+                .padding(2.dp)
                 .offset { IntOffset(0, pressOffsetY.roundToPx()) }
                 .graphicsLayer {
                     scaleY = pressScale

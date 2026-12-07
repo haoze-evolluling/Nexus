@@ -10,7 +10,6 @@ class NexusRouteSerializationTest {
 
     @Test
     fun allRoutesRoundTripThroughJson() {
-        // 自动枚举全部路由，新增路由无需同步维护测试清单。
         val routes = NexusRoute::class.sealedSubclasses.map { routeClass ->
             requireNotNull(routeClass.objectInstance) {
                 "路由需声明为 data object 才能被自动枚举：${routeClass.qualifiedName}"

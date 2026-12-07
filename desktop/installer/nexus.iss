@@ -1,14 +1,4 @@
-﻿; Nexus desktop installer.
-;
-; Per-user install: no elevation, no WebView2 download at startup, native Inno
-; wizard that follows the Windows light/dark setting automatically.
-;
-; Build with: npm run build:installer
-; The build script reads desktop/package.json (the single version source) and
-; passes /DAppVersion and /DAppVersion4. The fallbacks below are only used by
-; manual ISCC runs.
-
-#ifndef AppVersion
+﻿#ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
 #ifndef AppVersion4
@@ -84,15 +74,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "..\src-tauri\target\release\nexus-desktop.exe"; DestDir: "{app}"; DestName: "Nexus.exe"; Flags: ignoreversion
-; Virtual-microphone driver package; installed on demand from Settings.
 Source: "..\src-tauri\resources\steam-audio\*"; DestDir: "{app}\resources\steam-audio"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\src-tauri\resources\LICENSE-SteamAudio.txt"; DestDir: "{app}\resources"; Flags: ignoreversion
-; Stored compressed in Setup and extracted only when the runtime is missing.
 Source: "..\.tools\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: dontcopy
 
 [InstallDelete]
-; Remove the uninstaller left by the previous NSIS-based installer so a single
-; entry remains in Settings > Apps.
 Type: files; Name: "{app}\uninstall.exe"; Check: HasLegacyNsis
 Type: files; Name: "{userprograms}\Nexus\Nexus.lnk"; Check: HasLegacyNsis
 Type: dirifempty; Name: "{userprograms}\Nexus"; Check: HasLegacyNsis

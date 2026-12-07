@@ -10,7 +10,6 @@ import com.haoze.nexus.ui.compose.BottomBarDestination
 import com.haoze.nexus.ui.compose.CoreCommand
 import com.haoze.nexus.ui.compose.TvRemoteAction
 
-/** 主壳层渲染所需的状态。 */
 data class NexusAppState(
     val isConnected: Boolean,
     val connectedDeviceName: String?,
@@ -29,7 +28,6 @@ data class NexusAppState(
     val lastConnectedDeviceAddress: String?,
 )
 
-/** 主壳层向业务层回传的动作。 */
 data class NexusAppActions(
     val onInputProfileChanged: (HidProfile) -> Unit,
     val onShowDeviceList: () -> Unit,

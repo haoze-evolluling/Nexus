@@ -23,17 +23,10 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
-/**
- * Collects full diagnostic information at the moment of a crash. Covers the
- * exception stack trace, the crashing thread, a snapshot of all live threads,
- * device and OS parameters, resource usage (memory/storage/battery/network),
- * runtime state, pre-crash breadcrumbs, and recent logcat output.
- */
 object CrashCollector {
 
     var appStartElapsedRealtime: Long = SystemClock.elapsedRealtime()
 
-    // 崩溃诊断需要真实剩余空间，而非系统可回收后的可分配空间
     @SuppressLint("UsableSpace")
     fun collectReport(
         context: Context,
@@ -57,7 +50,6 @@ object CrashCollector {
         sb.append("Timestamp (UTC)  : ").append(utcFormat.format(Date(now))).append("\n")
         sb.append("Epoch Millis     : ").append(now).append("\n\n")
 
-        // 1. App Info
         appendSection(sb, "APPLICATION INFORMATION") {
             val pm = context.packageManager
             val packageInfo: PackageInfo? = runCatching { pm.getPackageInfo(context.packageName, 0) }.getOrNull()
@@ -87,12 +79,9 @@ object CrashCollector {
             }
         }
 
-        // 2. Device & OS Info
         appendSection(sb, "DEVICE & OPERATING SYSTEM") { appendDeviceInfo() }
 
-        // 3. System & Runtime Status
         appendSection(sb, "RUNTIME & RESOURCE STATUS") {
-            // JVM Memory
             val runtime = Runtime.getRuntime()
             val maxMem = runtime.maxMemory()
             val totalMem = runtime.totalMemory()
@@ -103,7 +92,6 @@ object CrashCollector {
             append("JVM Heap Used    : ").append(formatBytes(usedMem)).append("\n")
             append("JVM Heap Free    : ").append(formatBytes(freeMem)).append("\n")
 
-            // System Memory
             val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
             val memInfo = ActivityManager.MemoryInfo()
             if (am != null) {
@@ -114,7 +102,6 @@ object CrashCollector {
                 append("Sys Low Memory   : ").append(memInfo.lowMemory).append("\n")
             }
 
-            // Storage
             val filesDir = context.filesDir
             append("Internal Storage : Free ")
                 .append(formatBytes(filesDir.usableSpace))
@@ -122,7 +109,6 @@ object CrashCollector {
                 .append(formatBytes(filesDir.totalSpace))
                 .append("\n")
 
-            // Battery
             runCatching {
                 val batteryFilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
                 val batteryIntent = context.registerReceiver(null, batteryFilter)
@@ -145,11 +131,9 @@ object CrashCollector {
                 }
             }
 
-            // Power save mode
             val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
             append("Power Save Mode  : ").append(pm?.isPowerSaveMode ?: false).append("\n")
 
-            // Network: the manifest declares ACCESS_NETWORK_STATE; no runtime prompt is needed.
             @SuppressLint("MissingPermission")
             fun appendNetworkStatus() {
                 val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
@@ -171,7 +155,6 @@ object CrashCollector {
             runCatching { appendNetworkStatus() }
         }
 
-        // 4. Crashing Thread
         appendSection(sb, "CRASHING THREAD") {
             append("ID               : ").append(threadIdOf(thread)).append("\n")
             append("Name             : ").append(thread.name).append("\n")
@@ -182,7 +165,6 @@ object CrashCollector {
             append("Interrupted      : ").append(thread.isInterrupted).append("\n")
         }
 
-        // 5. Exception & Stack Trace
         appendSection(sb, "EXCEPTION DETAILS & STACK TRACE") {
             append("Exception Class  : ").append(throwable.javaClass.name).append("\n")
             append("Message          : ").append(throwable.message ?: "(null)").append("\n")
@@ -204,7 +186,6 @@ object CrashCollector {
             }
         }
 
-        // 6. All Active Threads Dump
         appendSection(sb, "ALL LIVE THREADS DUMP") {
             val allTraces = Thread.getAllStackTraces()
             append("Total Active Threads: ").append(allTraces.size).append("\n\n")
@@ -229,9 +210,6 @@ object CrashCollector {
                 } else if (stack.isEmpty()) {
                     append("  (No stack trace)\n")
                 } else {
-                    // Idle thread-pool wait states only get their top frame
-                    // recorded, which collapses the huge volume of otherwise
-                    // identical duplicate stacks.
                     val topFrame = stack.firstOrNull()?.toString().orEmpty()
                     val isIdlePoolThread = (t.state == Thread.State.WAITING || t.state == Thread.State.TIMED_WAITING) &&
                             (topFrame.contains("Unsafe.park") || topFrame.contains("Object.wait") ||
@@ -253,12 +231,10 @@ object CrashCollector {
             }
         }
 
-        // 7. Crash Breadcrumbs
         appendSection(sb, "CRASH BREADCRUMBS (RECENT EVENTS)") {
             append(CrashBreadcrumbs.formatAll()).append("\n")
         }
 
-        // 8. Recent Logcat
         appendSection(sb, "RECENT LOGCAT (LAST 60 LINES)") {
             val logcat = captureLogcat()
             append(logcat).append("\n")
@@ -292,7 +268,6 @@ object CrashCollector {
         sb.append("Timestamp (UTC)  : ").append(utcFormat.format(Date(crashTimestamp))).append("\n")
         sb.append("Epoch Millis     : ").append(crashTimestamp).append("\n\n")
 
-        // 1. Application Information
         appendSection(sb, "APPLICATION INFORMATION") {
             val pm = context.packageManager
             val packageInfo: PackageInfo? = runCatching { pm.getPackageInfo(context.packageName, 0) }.getOrNull()
@@ -318,10 +293,8 @@ object CrashCollector {
             append("Description      : ").append(exitInfo.description ?: "(None)").append("\n")
         }
 
-        // 2. Device & OS Info
         appendSection(sb, "DEVICE & OPERATING SYSTEM") { appendDeviceInfo() }
 
-        // 3. Tombstone & Native Trace
         appendSection(sb, "NATIVE CRASH TOMBSTONE & TRACE") {
             if (tombstoneTrace.isNotBlank()) {
                 append(tombstoneTrace.trimEnd()).append("\n")
@@ -370,8 +343,6 @@ object CrashCollector {
         return list
     }
 
-    // threadId() is only available on API 36+; older versions must still read
-    // the deprecated-but-not-removed id property.
     private fun threadIdOf(thread: Thread): Long =
         if (Build.VERSION.SDK_INT >= 36) {
             thread.threadId()
@@ -408,7 +379,6 @@ object CrashCollector {
             val process = Runtime.getRuntime().exec(
                 arrayOf("logcat", "-d", "-v", "time", "-t", "60")
             )
-            // Wait up to 1 second
             val finished = process.waitFor(1000, TimeUnit.MILLISECONDS)
             if (!finished) {
                 process.destroy()

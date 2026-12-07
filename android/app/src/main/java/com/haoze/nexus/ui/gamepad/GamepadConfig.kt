@@ -2,8 +2,6 @@ package com.haoze.nexus.ui.gamepad
 
 import androidx.compose.ui.graphics.Color
 
-// ── Console configuration ──
-
 data class ButtonDef(
     val label: String,
     val mappingId: Int,

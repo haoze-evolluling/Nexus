@@ -1,5 +1,3 @@
-/* App shell: docked sidebar + window title bar + scrolling workspace. */
-
 .app {
   position: relative;
   display: flex;
@@ -9,8 +7,6 @@
   color: var(--md-on-surface);
   isolation: isolate;
 }
-
-/* ---------- Sidebar ---------- */
 
 .sidebar {
   display: flex;
@@ -175,8 +171,6 @@
   color: var(--md-on-surface-variant);
 }
 
-/* ---------- Window title bar ---------- */
-
 .workspace {
   display: flex;
   flex-direction: column;
@@ -236,8 +230,6 @@
   color: #ffffff;
 }
 
-/* ---------- Content ---------- */
-
 .main {
   flex: 1;
   min-height: 0;
@@ -253,15 +245,11 @@
   animation: page-in var(--motion-slow) var(--ease-decelerate) both;
 }
 
-/* Audio, Settings and About use a narrower column; narrow the whole page so
-   the header and the cards stay aligned on the same left edge. */
 .page--audio,
 .page--settings,
 .page--about {
   max-width: calc(var(--page-narrow) + 2 * var(--page-pad-x));
 }
-
-/* ---------- Window resize handles ---------- */
 
 .resize-handle {
   position: fixed;
@@ -335,8 +323,6 @@
 .app[data-maximized='true'] .resize-handle {
   display: none;
 }
-
-/* ---------- Motion ---------- */
 
 @keyframes page-in {
   from {

@@ -67,19 +67,15 @@ internal fun GamepadFaceButton(
         label = "pressScale"
     )
 
-    // Base color of the disk itself, derived from the current color scheme
     val baseColor = skin.face
     
-    // Label/Symbol color (A, B, X, Y or △, ◯, ✕, ☐)
     val labelColor = button.color
 
-    // Gap clearance reduced to 1.5.dp (well size 48.dp, cap size 45.dp)
     Box(
         modifier = modifier
             .size(48.dp),
         contentAlignment = Alignment.Center
     ) {
-        // 1. Button Well (physical hole in casing with shadow)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -88,7 +84,6 @@ internal fun GamepadFaceButton(
                 .border(0.8.dp, skin.shadow.copy(alpha = 0.25f), CircleShape)
         )
 
-        // 2. Button Cap (presses down into the well)
         Box(
             modifier = Modifier
                 .size(45.dp)
@@ -112,18 +107,15 @@ internal fun GamepadFaceButton(
                 val edgeOffset = if (isPressed) 0.3f.dp.toPx() else 1.8f.dp.toPx()
                 val faceOffset = if (isPressed) 0f else maxOffset
 
-                // Calculate radii to fit perfectly within the clip boundaries
                 val edgeR = r - edgeOffset / 2f - 0.5.dp.toPx()
                 val faceR = r - maxOffset - 0.5.dp.toPx()
 
-                // Draw 3D side edge of the disk (darker than the face)
                 drawCircle(
                     color = skin.edge,
                     radius = edgeR,
                     center = Offset(r, r + edgeOffset / 2f)
                 )
 
-                // Top face of the disk (themed to the background, soft vertical gradient)
                 val faceColor = if (isPressed) skin.facePressed else baseColor
                 drawCircle(
                     brush = Brush.verticalGradient(
@@ -133,7 +125,6 @@ internal fun GamepadFaceButton(
                     center = Offset(r, r - faceOffset)
                 )
 
-                // Flat face bevel edge highlight
                 drawCircle(
                     color = skin.highlight.copy(alpha = if (isPressed) 0.05f else 0.15f),
                     radius = faceR - 0.5.dp.toPx(),
@@ -141,7 +132,6 @@ internal fun GamepadFaceButton(
                     style = Stroke(width = 0.8.dp.toPx())
                 )
 
-                // Bezel shadow
                 drawCircle(
                     color = skin.shadow.copy(alpha = if (isPressed) 0.10f else 0.25f),
                     radius = faceR,
@@ -150,7 +140,6 @@ internal fun GamepadFaceButton(
                 )
             }
 
-            // Offset the content slightly to match the unpressed/pressed 3D displacement
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -221,13 +210,12 @@ internal fun FaceButtonsDiamond(
     val spacing = 40.dp
     val density = LocalDensity.current.density
 
-    // Track active pressed button mapping IDs via proximity multi-touch
     val activePressedButtons = remember { mutableStateListOf<Int>() }
 
     val updateProximityPresses = { pointerPositions: List<Offset>, containerSizePx: Float ->
         val centerPx = containerSizePx / 2f
         val spacingPx = 40f * density
-        val touchRadiusPx = 35f * density // Proximity radius covering multi-button thumb presses
+        val touchRadiusPx = 35f * density
 
         val topCenter = Offset(centerPx, centerPx - spacingPx)
         val rightCenter = Offset(centerPx + spacingPx, centerPx)
@@ -253,7 +241,6 @@ internal fun FaceButtonsDiamond(
             }
         }
 
-        // Press newly touched buttons
         for (mappingId in newlyActive) {
             if (!activePressedButtons.contains(mappingId)) {
                 activePressedButtons.add(mappingId)
@@ -261,7 +248,6 @@ internal fun FaceButtonsDiamond(
             }
         }
 
-        // Release buttons no longer under any active finger
         val toRemove = mutableListOf<Int>()
         for (mappingId in activePressedButtons) {
             if (!newlyActive.contains(mappingId)) {

@@ -38,10 +38,6 @@ import com.haoze.nexus.ui.design.settings.SegmentedColumn
 import com.haoze.nexus.ui.design.settings.SettingsBaseWidget
 import kotlinx.coroutines.delay
 
-/**
- * 设备列表页：沿用 BakaSU 设计体系的分段卡片与大标题顶栏，
- * 取代旧版弹窗，承载已配对设备的选择、连接与断开。
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DeviceListPage(
@@ -61,7 +57,6 @@ fun DeviceListPage(
 
     LaunchedEffect(connectingAddress) {
         if (connectingAddress != null) {
-            // 服务端会先完成有界重试并回报失败；这里只保留一个兜底超时。
             delay(30_000L)
             onConnectionTimeout()
         }
@@ -143,7 +138,7 @@ fun DeviceListPage(
     }
 }
 
-@SuppressLint("MissingPermission") // 设备列表仅在蓝牙连接权限授予后展示。
+@SuppressLint("MissingPermission")
 @Composable
 private fun DeviceRow(
     device: BluetoothDevice,

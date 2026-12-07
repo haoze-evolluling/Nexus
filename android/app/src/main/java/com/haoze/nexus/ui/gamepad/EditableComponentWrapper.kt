@@ -76,7 +76,6 @@ internal fun EditableComponentWrapper(
         content()
         
         if (isEditMode) {
-            // 1. Overlay container with border that intercepts gestures for moving and pinch zoom
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -92,11 +91,9 @@ internal fun EditableComponentWrapper(
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), shape = RoundedCornerShape(8.dp))
                     .pointerInput(Unit) {
                         detectTransformGestures { _, pan, zoom, _ ->
-                            // 1. Update scale via pinch zoom
                             val newScale = (currentScale * zoom).coerceIn(0.6f, 1.8f)
                             currentOnScaleChange(newScale)
                             
-                            // 2. Update offset with scale factor correction and topbar constraint
                             val minY = 38f + 4f - layoutTopInWindowPx / density
                             val newX = currentOffsetX + (pan.x * currentScale) / density
                             val newY = (currentOffsetY + (pan.y * currentScale) / density).coerceAtLeast(minY)
@@ -105,7 +102,6 @@ internal fun EditableComponentWrapper(
                     }
             )
             
-            // 2. Drag resize handle in bottom-right corner (Alternative scaling option)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)

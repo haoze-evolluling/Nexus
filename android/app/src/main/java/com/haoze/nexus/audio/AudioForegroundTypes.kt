@@ -7,11 +7,6 @@ import android.os.Build
 import android.util.Log
 import androidx.core.app.ServiceCompat
 
-/**
- * 前台服务类型必须覆盖当前实际用途：麦克风采集从 Android 14 起要求
- * microphone 类型，否则系统会拒绝后台录音。扬声器模式只声明媒体播放，
- * 避免未连接时也占用麦克风权限。
- */
 @SuppressLint("InlinedApi")
 internal fun Service.updateAudioForegroundTypes(
     mode: AudioMode,
@@ -19,7 +14,6 @@ internal fun Service.updateAudioForegroundTypes(
 ) {
     val allowMic = mode.isMicrophone && AudioPermissions.hasRecordAudioPermission(this)
     if (!startWithTypes(allowMic, notificationManager) && allowMic) {
-        // 麦克风类型被系统拒绝时至少保持媒体播放类型，避免服务被回收。
         startWithTypes(false, notificationManager)
     }
 }

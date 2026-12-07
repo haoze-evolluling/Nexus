@@ -35,13 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haoze.nexus.ui.keyboard.KeyboardLayouts
 
-/**
- * 手机输入法风格的竖屏键盘。
- *
- * 修饰键采用“粘滞”语义：轻点 Ctrl 后再按 C 即发送 Ctrl+C；
- * 需要 Shift 的符号（! @ { ? 等）在按下时自动附带左 Shift。
- * 按键按 HID 按下/释放语义发送，按住退格与方向键可沿用主机端连发。
- */
 @Composable
 fun PhoneKeyboardView(
     keyHeight: Dp,
@@ -69,7 +62,6 @@ fun PhoneKeyboardView(
             ComboKeyKind.MODIFIER -> toggleModifier(spec.code)
             ComboKeyKind.LAYER -> {
                 spec.target?.let { layer = it }
-                // 切换层时清除粘滞修饰键，避免符号层标签与实际发送不一致
                 latchedModifiers.clear()
             }
             ComboKeyKind.CHARACTER, ComboKeyKind.FUNCTION -> {
@@ -115,7 +107,6 @@ fun PhoneKeyboardView(
     ) {
         rows.forEachIndexed { index, row ->
             if (index > 0) {
-                // 工具行与字母区之间留出更大间距，便于盲按区分
                 Spacer(Modifier.height(if (index == 1) 8.dp else 4.dp))
             }
             Row(

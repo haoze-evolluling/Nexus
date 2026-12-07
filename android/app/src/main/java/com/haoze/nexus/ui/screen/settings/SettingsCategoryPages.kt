@@ -24,10 +24,6 @@ import com.haoze.nexus.ui.design.settings.SegmentedColumn
 import com.haoze.nexus.ui.design.settings.SettingsJumpPageWidget
 import com.haoze.nexus.ui.navigation.NexusRoute
 
-/**
- * 五个一级分类页：只列出二级子分类入口，具体设置项放在各自子页面。
- */
-
 @Composable
 fun AppearanceSettingsPage(
     onNavigate: (NexusRoute) -> Unit,

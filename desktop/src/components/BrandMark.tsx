@@ -3,10 +3,6 @@ interface BrandMarkProps {
   className?: string;
 }
 
-/**
- * 与 Android 启动图标同源的双环链接图形：
- * 深色圆角底 + Nexus 绿。桌面端用 SVG 重绘，避免位图缩放损失。
- */
 export function BrandMark({ size = 22, className = '' }: BrandMarkProps) {
   return (
     <span

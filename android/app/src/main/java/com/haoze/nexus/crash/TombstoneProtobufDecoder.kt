@@ -8,9 +8,6 @@ import com.haoze.nexus.crash.TombstoneWireReader.readFixed64
 import com.haoze.nexus.crash.TombstoneWireReader.readVarint
 import java.nio.charset.StandardCharsets
 
-/**
- * Pure-Kotlin binary Protobuf decoder for Android 12+ (API 31+) tombstone.proto payloads.
- */
 internal object TombstoneProtobufDecoder {
 
     fun parse(bytes: ByteArray): ParsedTombstone {
@@ -62,9 +59,7 @@ internal object TombstoneProtobufDecoder {
                         11 -> result.abortMessage = String(bytes, pos, len, StandardCharsets.UTF_8)
                         12 -> parseCause(bytes, pos, len, result)
                         15 -> parseThreadEntry(bytes, pos, len, result)
-                        // Skip fields 16 (memory_dump), 17 (logcat), and 18
-                        // (open_fds) outright — they carry hundreds of KB of junk
-                        else -> { /* skip */ }
+                        else -> {   }
                     }
                     pos += len
                 }
@@ -72,7 +67,6 @@ internal object TombstoneProtobufDecoder {
                     pos += 4
                 }
                 else -> {
-                    // Unknown wire type: bail out safely
                     break
                 }
             }
@@ -153,8 +147,6 @@ internal object TombstoneProtobufDecoder {
     }
 
     private fun parseThreadEntry(bytes: ByteArray, offset: Int, length: Int, target: ParsedTombstone) {
-        // Support both protobuf layouts: map<uint32, Thread> (field 1 = tid,
-        // field 2 = Thread) and repeated Thread
         var pos = offset
         val end = offset + length
         var threadKey = 0
@@ -176,9 +168,6 @@ internal object TombstoneProtobufDecoder {
                     val lenVar = readVarint(bytes, pos) ?: break
                     pos = lenVar.nextOffset
                     val len = lenVar.value.toInt()
-                    // If this message directly contains field 4
-                    // (BacktraceFrame) or field 3 (Register) at the top level,
-                    // the entry itself is a Thread
                     if (field == 3 || field == 4) {
                         isDirectThread = true
                     }

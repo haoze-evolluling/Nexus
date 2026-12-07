@@ -2,28 +2,18 @@ package com.haoze.nexus.ui.combo
 
 import com.haoze.nexus.ui.keyboard.KeyboardLayouts
 
-/** 竖屏组合模式的键盘层。 */
 enum class ComboLayer { LETTERS, NUMBERS, SYMBOLS }
 
 enum class ComboKeyKind {
-    /** 字母/符号键，受 Shift 锁定状态影响。 */
     CHARACTER,
 
-    /** Esc/Tab/退格/回车/方向键/空格等功能键。 */
     FUNCTION,
 
-    /** Shift/Ctrl/Alt/Win 等粘滞修饰键。 */
     MODIFIER,
 
-    /** 切换数字与符号层。 */
     LAYER,
 }
 
-/**
- * 手机输入法风格的单枚按键。
- *
- * @param shift 该字符在 US 布局上需要 Shift 才能输入（如 !、@、{、?）。
- */
 data class ComboKeySpec(
     val label: String,
     val code: Int = 0,
@@ -33,11 +23,6 @@ data class ComboKeySpec(
     val target: ComboLayer? = null,
 )
 
-/**
- * 竖屏组合键盘的布局表：字母层、数字层与符号层。
- * 字母键发送基础 HID 键码，大小写由粘滞 Shift 完成；
- * 需要 Shift 的符号在按下时自动附带左 Shift。
- */
 object ComboKeyboardLayouts {
 
     private val toolRow: List<ComboKeySpec> = listOf(

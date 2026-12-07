@@ -1,8 +1,3 @@
-//! Per-receiver session and process-wide streaming state.
-//!
-//! Kept separate from `app.rs` so the lifecycle and pipeline code stays
-//! readable (and each file well under the project's size limit).
-
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
@@ -26,7 +21,6 @@ pub struct Calib {
 
 pub struct Session {
     pub device: Device,
-    /// `protocol::MODE_SPEAKER` or `protocol::MODE_MICROPHONE`.
     pub mode: u8,
     pub sender: Arc<Sender>,
     pub encoder: Mutex<Encoder>,
@@ -58,7 +52,6 @@ pub struct Inner {
 }
 
 impl Inner {
-    /// Only speaker sessions need the shared loopback capture.
     pub fn has_speaker_sessions(&self) -> bool {
         self.sessions
             .values()

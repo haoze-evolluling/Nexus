@@ -1,9 +1,3 @@
-// Keeps derived version fields in sync with desktop/package.json.
-//
-// package.json is the single source of truth for the desktop version:
-// - tauri.conf.json reads it directly via "version": "../package.json".
-// - Cargo.toml cannot reference another file, so its [package] version is
-//   updated here before Tauri invokes Cargo.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

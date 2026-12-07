@@ -1,8 +1,5 @@
 package com.haoze.nexus.bluetooth
 
-/**
- * 物理链路状态。以 BluetoothHidDevice 的真实状态为准，不依赖回调是否按时到达。
- */
 internal enum class HostLinkState {
     DISCONNECTED,
     CONNECTING,
@@ -41,15 +38,6 @@ internal interface HidConnectionFacade {
     fun disconnect(address: String): Boolean
 }
 
-/**
- * 串行化的连接事务。
- *
- * - 同一时刻只允许一个连接/断开事务接触蓝牙栈，避免两个 connect 命令互相覆盖。
- * - 连接成功以 [HidConnectionFacade.state] 的真实状态为准，并做短间隔轮询兜底：
- *   部分 OEM 固件会更新状态但不派发回调，单纯等待回调会永久卡在 CONNECTING。
- * - 连接失败会按次数重试；切主机前先等待旧主机真正断开。
- * - 新的手动连接请求会取代尚未开始的旧请求，并中止正在等待的旧事务。
- */
 internal class HidConnectionTransaction(
     private val facade: HidConnectionFacade,
     private val scheduler: HidScheduler,
@@ -75,7 +63,6 @@ internal class HidConnectionTransaction(
     fun requestConnect(request: HidConnectRequest) = scheduler.post {
         if (closed) return@post
         if (request.isAutomatic) {
-            // 自动重连不得打断用户操作，也不得排在手动请求前面。
             if (active != null || pending != null) return@post
         } else if (active is Operation.Connect) {
             cancelActive = true
@@ -257,7 +244,6 @@ internal class HidConnectionTransaction(
                     return@disconnectSequentially
                 }
                 when (facade.state(request.address)) {
-                    // 旧的 connect 命令仍在蓝牙栈里执行时，加入现有握手，不要重复下发。
                     HostLinkState.CONNECTING -> awaitTarget(n)
                     HostLinkState.CONNECTED -> complete(HidConnectionResult.CONNECTED)
                     else -> {

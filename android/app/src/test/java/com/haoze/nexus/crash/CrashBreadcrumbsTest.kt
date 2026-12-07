@@ -29,15 +29,12 @@ class CrashBreadcrumbsTest {
 
     @Test
     fun ringBufferCapacityDoesNotExceedMax() {
-        // Record more than MAX_BREADCRUMBS (150)
         for (i in 1..200) {
             CrashBreadcrumbs.record("BURST", "Burst message $i")
         }
         val breadcrumbs = CrashBreadcrumbs.getBreadcrumbs()
         assertEquals(150, breadcrumbs.size)
-        // Last message must be message 200
         assertEquals("Burst message 200", breadcrumbs.last().message)
-        // First message in buffer must be message 51
         assertEquals("Burst message 51", breadcrumbs.first().message)
     }
 }

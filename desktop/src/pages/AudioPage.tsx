@@ -13,7 +13,6 @@ interface AudioPageProps {
   devices: DevicesApi;
 }
 
-/** 音频页：音质与手机麦克风去向，独立于通用设置，便于连接前快速调整。 */
 export function AudioPage({ preferences, devices }: AudioPageProps) {
   const { t } = useI18n();
 

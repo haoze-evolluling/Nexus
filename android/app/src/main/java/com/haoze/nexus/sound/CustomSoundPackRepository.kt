@@ -8,7 +8,6 @@ import java.io.InputStream
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
-/** 当前选中的导入音效包 id；为空表示使用内置合成音效。 */
 const val CUSTOM_SOUND_PACK_PREFERENCE = "custom_sound_pack_id"
 
 const val SETTINGS_PREFERENCES_NAME = "settings_prefs"
@@ -29,10 +28,6 @@ sealed interface SoundPackImportResult {
     data class Failure(val message: String) : SoundPackImportResult
 }
 
-/**
- * Mechvibes V2 音效包仓库：负责 ZIP 安全解压、config.json 解析、
- * 单文件音频精灵转换，以及 `filesDir/soundpacks` 下的安装/删除。
- */
 class CustomSoundPackRepository(
     private val context: Context,
 ) {
@@ -89,7 +84,6 @@ class CustomSoundPackRepository(
         return deleted
     }
 
-    /** 删除全部导入的音效包，并恢复使用内置合成音效。 */
     fun deleteAllPacks(): Boolean {
         val allDeleted = packsDirectory.listFiles().orEmpty().all { it.deleteRecursively() }
         select(null)
@@ -304,10 +298,6 @@ private val MECHVIBES_LETTER_KEY_CODES = intArrayOf(
     49, 24, 25, 16, 19, 31, 20, 22, 47, 17, 45, 21, 44,
 )
 
-/**
- * HID Usage 键码与 Mechvibes 键盘事件码的对应关系。
- * Mechvibes 使用 Windows 虚拟键码/扫描码组合，音效包 defines 以它们为键。
- */
 internal fun mechvibesKeyCodeForHid(hidCode: Int): Int? = when (hidCode) {
     in 0x04..0x1d -> MECHVIBES_LETTER_KEY_CODES[hidCode - 0x04]
 

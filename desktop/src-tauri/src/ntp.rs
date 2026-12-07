@@ -1,11 +1,8 @@
-//! Minimal SNTP client used by the settings page (ported from the Go build).
-
 use std::net::{ToSocketAddrs, UdpSocket};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const DEFAULT_SERVER: &str = "ntp.aliyun.com";
 
-/// Returns local clock minus server clock in milliseconds.
 pub fn query_offset_ms(server: &str, timeout: Duration) -> Result<i64, String> {
     let server = if server.trim().is_empty() {
         DEFAULT_SERVER

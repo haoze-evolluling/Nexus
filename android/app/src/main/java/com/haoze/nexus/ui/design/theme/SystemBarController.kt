@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 
-/** 透明系统栏 + 按明暗主题切换图标颜色。 */
 @Composable
 fun SystemBarController(darkMode: Boolean) {
     val context = LocalContext.current

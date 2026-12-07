@@ -6,16 +6,10 @@ import android.bluetooth.BluetoothHidDevice
 import android.os.Build
 import android.util.Log
 
-/**
- * Handles reflection and policy calls on [BluetoothAdapter] and [BluetoothHidDevice].
- */
 object HidDevicePolicyHelper {
 
     private const val TAG = "HidDevicePolicyHelper"
 
-    /**
-     * Attempts to set the Bluetooth adapter discoverable mode using reflection on setScanMode.
-     */
     fun setDiscoverable(adapter: BluetoothAdapter?) {
         try {
             val method = adapter?.javaClass?.getMethod(
@@ -30,9 +24,6 @@ object HidDevicePolicyHelper {
         }
     }
 
-    /**
-     * Sets connection policy to CONNECTION_POLICY_ALLOWED (1) on Android 13 (Tiramisu) or above.
-     */
     fun setConnectionPolicy(hidDevice: BluetoothHidDevice, device: BluetoothDevice) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             try {
@@ -41,16 +32,13 @@ object HidDevicePolicyHelper {
                     BluetoothDevice::class.java,
                     Int::class.javaPrimitiveType
                 )
-                method.invoke(hidDevice, device, 1) // CONNECTION_POLICY_ALLOWED
+                method.invoke(hidDevice, device, 1)
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to set connection policy: ${e.message}")
             }
         }
     }
 
-    /**
-     * Invokes sendReply on BluetoothHidDevice to respond to onGetReport requests.
-     */
     fun sendReportReply(
         hidDevice: BluetoothHidDevice,
         device: BluetoothDevice,

@@ -49,7 +49,6 @@ fun KeyboardView(
         val platePadding = 6.dp
         val outerBoxPadding = 6.dp
 
-        // Adjust constraints perfectly to take up absolutely maximum available space without dead zones
         val usableWidthDp = maxWidth - (outerBoxPadding * 2) - (platePadding * 2)
         val usableHeightDp = maxHeight - (outerBoxPadding * 2) - (platePadding * 2)
 
@@ -60,7 +59,6 @@ fun KeyboardView(
         val plateWidth = baseUnitWidth * totalLayoutWidthInUnits
         val plateHeight = baseUnitWidth * totalLayoutHeightInUnits
 
-        // Keyboard Case plate well holding absolutely-positioned keycaps (guarantees perfect grid alignments)
         Box(
             modifier = Modifier
                 .width(plateWidth + (platePadding * 2))
@@ -80,7 +78,6 @@ fun KeyboardView(
                 .padding(platePadding)
                 .pointerInput(baseUnitWidth, allKeys) {
                     awaitPointerEventScope {
-                        // Map of PointerId to List of KeyCodes currently being pressed by that pointer
                         val currentPointers = mutableMapOf<Long, List<Int>>()
 
                         while (true) {
@@ -94,14 +91,12 @@ fun KeyboardView(
                                     val pos = change.position
                                     val touchRadius = keySensitivity.dp.toPx()
 
-                                    // Find all keys that intersect the touch radius
                                     val intersectedKeys = allKeys.filter { key ->
                                         val keyLeft = baseUnitWidth.toPx() * key.x
                                         val keyRight = keyLeft + baseUnitWidth.toPx() * key.widthRatio
                                         val keyTop = baseUnitWidth.toPx() * key.y
                                         val keyBottom = keyTop + baseUnitWidth.toPx() * key.heightRatio
 
-                                        // Closest point on the rectangle to the touch center
                                         val closestX = pos.x.coerceIn(keyLeft, keyRight)
                                         val closestY = pos.y.coerceIn(keyTop, keyBottom)
 
@@ -116,7 +111,6 @@ fun KeyboardView(
                                 }
                             }
 
-                            // Synthesize differences to send onKeyPressChange
                             val oldAllPressed = currentPointers.values.flatten().toSet()
                             val newAllPressed = newPointerStates.values.flatten().toSet()
 

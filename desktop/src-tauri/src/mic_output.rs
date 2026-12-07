@@ -1,5 +1,3 @@
-//! Phone-microphone monitor output selection and endpoint enumeration.
-
 use std::sync::{Arc, Mutex};
 
 use windows::core::{GUID, PROPVARIANT, PWSTR};
@@ -13,8 +11,6 @@ use windows::Win32::System::Com::{
 use windows::Win32::System::Com::StructuredStorage::{PropVariantClear, PropVariantToStringAlloc};
 use windows::Win32::UI::Shell::PropertiesSystem::PROPERTYKEY;
 
-/// User-selected output endpoint shared by every active session. `None` means
-/// the system default render device.
 pub struct MicOutput {
     device_id: Mutex<Option<String>>,
 }
@@ -43,12 +39,9 @@ pub struct MicOutputDevice {
     pub id: String,
     pub name: String,
     pub is_default: bool,
-    /// True for endpoints whose capture side can act as a microphone cable.
     pub is_virtual: bool,
 }
 
-/// Endpoints that expose a matching recording endpoint, so applications can
-/// select them as a microphone. Valve's playback-only sibling is excluded.
 pub fn is_virtual_name(name: &str) -> bool {
     let lower = name.to_lowercase();
     if lower.contains("steam streaming speakers") {
@@ -63,7 +56,6 @@ pub fn is_virtual_name(name: &str) -> bool {
         || lower.contains("blackhole")
 }
 
-/// Best virtual endpoint for the phone microphone, preferring Valve's driver.
 pub fn best_virtual_id() -> Option<String> {
     let outputs = list_outputs().ok()?;
     outputs
@@ -91,7 +83,6 @@ pub fn is_virtual_id(id: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// Friendly name of a render endpoint, or empty when it no longer exists.
 pub fn output_name(id: &str) -> String {
     list_outputs()
         .unwrap_or_default()
@@ -161,7 +152,6 @@ unsafe fn device_name(device: &IMMDevice) -> Option<String> {
     name
 }
 
-/// Compact virtual-microphone status for the settings UI.
 pub fn virtual_mic_status(selected: Option<&str>) -> crate::types::VirtualMicStatus {
     let outputs = list_outputs().unwrap_or_default();
     let best = outputs.iter().find(|d| d.is_virtual);

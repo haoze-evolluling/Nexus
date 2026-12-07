@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 
 """
 大文件检测脚本 (KT & Go)：递归扫描项目中的 Kotlin (.kt) 和 Go (.go) 源文件，
@@ -13,13 +12,11 @@ import sys
 import unicodedata
 from typing import Dict, List, Set, Tuple
 
-# 确保在 Windows / 各类终端环境下 UTF-8 中文正常输出
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
-# 构建产物、版本控制、IDE缓存等
 DEFAULT_IGNORE_DIRS: Set[str] = {
     ".git",
     ".gradle",
@@ -71,7 +68,6 @@ def count_lines(file_path: str) -> int:
         with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
             return sum(1 for _ in f)
     except Exception:
-        # 二进制兜底统计
         with open(file_path, "rb") as f:
             return sum(1 for _ in f)
 
@@ -98,7 +94,6 @@ def scan_files(
     norm_root = os.path.abspath(root_dir)
 
     for dirpath, dirnames, filenames in os.walk(norm_root):
-        # 原地修改 dirnames 避免深入无关目录
         dirnames[:] = [d for d in dirnames if d not in ignore_dirs]
 
         for filename in filenames:
@@ -192,7 +187,6 @@ def is_standalone_console() -> bool:
     if sys.platform != "win32":
         return False
 
-    # 管道或输入重定向时（非交互式环境/CI），绝不暂停
     if not (hasattr(sys.stdin, "isatty") and sys.stdin.isatty()):
         return False
 
@@ -285,7 +279,6 @@ def main():
         if args.dir:
             root_dir = os.path.abspath(args.dir)
         else:
-            # 脚本位于 scripts/ 下，默认上级目录为项目根目录
             script_dir = os.path.dirname(os.path.abspath(__file__))
             root_dir = os.path.abspath(os.path.join(script_dir, ".."))
 

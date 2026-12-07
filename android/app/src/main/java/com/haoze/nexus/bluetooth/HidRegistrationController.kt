@@ -2,28 +2,15 @@ package com.haoze.nexus.bluetooth
 
 import kotlin.random.Random
 
-/**
- * 注册事务需要的最小框架接口，便于用纯 JVM 测试替身驱动状态机。
- */
 internal interface HidRegistrationFacade {
     val isRegistered: Boolean
     val isReady: Boolean
 
-    /** 发起 registerApp；回调对象必须携带 [attemptId]，供过期回调隔离。 */
     fun register(attemptId: Int): Boolean
 
     fun unregister(): Boolean
 }
 
-/**
- * 串行化的 HID 应用注册事务。
- *
- * 关键约束：
- * 1. 注册前先注销旧应用并等待确认，避免 Android 蓝牙栈里残留的注册让 registerApp 静默失败。
- * 2. 每次 registerApp 都创建新的回调对象并携带 attemptId，旧回调一律丢弃。
- * 3. 命令被拒绝与回调超时分开处理：前者可以判定固件不支持，后者只能继续重试。
- * 4. 所有状态变更都在调度器线程执行，回调线程只负责投递事件。
- */
 internal class HidRegistrationController(
     private val facade: HidRegistrationFacade,
     private val scheduler: HidScheduler,
@@ -90,10 +77,8 @@ internal class HidRegistrationController(
         phase = Phase.IDLE
     }
 
-    /** 供连接回调判断自己是否仍属于当前注册尝试。 */
     fun isCurrentAttempt(attemptId: Int): Boolean = attemptId == generation
 
-    /** 注册回调统一从这里进入；attemptId 与当前注册对象不匹配的回调会被丢弃。 */
     fun onCallback(attemptId: Int, registered: Boolean) = scheduler.post {
         if (stopped || attemptId != generation) return@post
         registrationPending = false
@@ -112,13 +97,11 @@ internal class HidRegistrationController(
             }
 
             Phase.RETRYING -> if (registered) {
-                // 命令虽被拒绝，但固件仍可能补发成功回调；接受真实的注册结果。
                 markRegistered()
             } else {
                 scheduleRegisterAfterBackoff()
             }
 
-            // 已经排好下一次注册，重复的旧回调不应再排一个。
             Phase.BACKOFF -> if (registered) markRegistered()
 
             Phase.REGISTERED -> if (!registered) {
@@ -129,7 +112,6 @@ internal class HidRegistrationController(
             }
 
             Phase.FAILED -> if (registered) {
-                // 超时后迟到的成功回调：不把已经可用的注册误判为失败。
                 markRegistered()
             }
 
@@ -151,7 +133,6 @@ internal class HidRegistrationController(
             return
         }
         if (!facade.isRegistered) {
-            // 本地状态未注册也可能残留旧的栈内注册；先发一次注销再注册，代价极低。
             runCatching { facade.unregister() }
             settleThenRegister()
             return
@@ -165,7 +146,6 @@ internal class HidRegistrationController(
             return
         }
         if (current == 0) {
-            // 没有已知的回调对象可等（例如服务重建后仍残留注册），直接进入注册尝试。
             settleThenRegister()
             return
         }
@@ -224,8 +204,6 @@ internal class HidRegistrationController(
         }
 
         phase = Phase.RETRYING
-        // 上一次 registerApp 已被接受但回调超时，栈里可能仍是已注册状态；
-        // 此时必须给注销确认留出时间，不能因为本地状态是 Registering 就立即重注册。
         val waitForUnregister = registrationPending || facade.isRegistered
         runCatching { facade.unregister() }
         if (!waitForUnregister && !facade.isRegistered) {

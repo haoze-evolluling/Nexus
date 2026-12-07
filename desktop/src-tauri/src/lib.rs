@@ -25,9 +25,6 @@ use tauri::Manager;
 
 use app::AppState;
 
-/// 窗口在部分 DPI 组合下会以工作区尺寸创建；显式恢复设计尺寸后再显示，
-/// 并在显示前把原生窗口与 WebView 背景设成当前主题的底色，避免深色模式
-/// 启动瞬间闪出浅色。
 fn restore_main_window(app: &tauri::AppHandle) {
     let Some(window) = app.get_webview_window("main") else {
         return;

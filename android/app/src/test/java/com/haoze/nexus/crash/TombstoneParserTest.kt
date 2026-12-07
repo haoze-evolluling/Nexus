@@ -41,7 +41,6 @@ class TombstoneParserTest {
 
     @Test
     fun wireReaderVarintDecoding() {
-        // Encode 300 in varint: 300 = 0x12C -> 0xAC 0x02
         val bytes = byteArrayOf(0xAC.toByte(), 0x02.toByte())
         val res = TombstoneWireReader.readVarint(bytes, 0)
         assertTrue(res != null)
@@ -54,7 +53,6 @@ class TombstoneParserTest {
         val textBytes = "pid: 1234, tid: 5678\n".toByteArray(Charsets.UTF_8)
         assertFalse(TombstoneWireReader.isLikelyProtobuf(textBytes))
 
-        // Tag 0x08 (field 1, wire type 0) is typical protobuf header
         val protoBytes = byteArrayOf(0x08.toByte(), 0x01.toByte())
         assertTrue(TombstoneWireReader.isLikelyProtobuf(protoBytes))
     }

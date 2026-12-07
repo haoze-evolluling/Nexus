@@ -7,10 +7,7 @@ interface IconProps {
   className?: string;
 }
 
-/**
- * 内联 SVG 图标，形状取自 Material Symbols Rounded（Apache 2.0）。
- * 不使用图标字体，避免随包分发数兆字体，同时保留与安卓端一致的图标语言。
- */
+// 内联 SVG 图标，形状取自 Material Symbols Rounded（Apache 2.0）。
 export function Icon({ name, size = 24, filled = false, className = '' }: IconProps) {
   const paths = ICON_PATHS[name];
   if (!paths) return null;

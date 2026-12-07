@@ -77,9 +77,6 @@ if errorlevel 1 goto fail
 set "ANDROID_DONE=1"
 goto summary
 
-:: --------------------------------------------------------------------
-:: Desktop: frontend + Tauri exe + Inno Setup installer
-:: --------------------------------------------------------------------
 :build_desktop
 echo [Nexus] === Desktop release ===
 pushd "desktop" || exit /b 1
@@ -98,9 +95,6 @@ exit /b 0
 popd
 exit /b 1
 
-:: --------------------------------------------------------------------
-:: Android: signed release APK (versioned copy produced by Gradle)
-:: --------------------------------------------------------------------
 :build_android
 echo.
 echo [Nexus] === Android release ===

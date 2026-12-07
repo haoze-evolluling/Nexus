@@ -2,9 +2,6 @@ package com.haoze.nexus.crash
 
 import java.nio.charset.StandardCharsets
 
-/**
- * Text recovery and plain-text tombstone sanitizing routines.
- */
 internal object TombstoneTextSanitizer {
 
     fun sanitizePlainTextTombstone(bytes: ByteArray): String {
@@ -12,8 +9,6 @@ internal object TombstoneTextSanitizer {
         val lines = text.lineSequence().take(200)
         val sb = StringBuilder(text.length.coerceAtMost(8192))
         for (line in lines) {
-            // Drop the huge, useless "memory map:" / "memory near " blocks so
-            // the output does not balloon
             if (line.startsWith("memory map:") || line.startsWith("memory near ")) {
                 sb.append("\n...(Excessive memory dumps truncated)...\n")
                 break
@@ -28,7 +23,6 @@ internal object TombstoneTextSanitizer {
         sb.append("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***\n")
         sb.append("(Binary Protobuf Tombstone - Parsed with Text Recovery)\n\n")
 
-        // Extract every meaningful run of ASCII/UTF-8 text in the buffer
         var i = 0
         while (i < bytes.size) {
             val start = i

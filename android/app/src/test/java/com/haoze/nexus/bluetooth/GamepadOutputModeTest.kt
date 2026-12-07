@@ -39,7 +39,6 @@ class GamepadOutputModeTest {
         )
 
         assertEquals(GamepadReport.HAT_NEUTRAL, report.hatSwitch)
-        // GUIDE 位于 bit 16，D-Pad 只覆盖 bit 12–15。
         assertTrue(report.buttonMask and (1 shl 16) != 0)
         assertTrue(report.buttonMask and (1 shl 12) != 0)
     }

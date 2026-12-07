@@ -28,7 +28,6 @@ import com.haoze.nexus.ui.design.settings.SettingsSwitchWidget
 import com.haoze.nexus.ui.keyboard.KEYBOARD_CHARACTER_LAYOUT_PREFERENCE
 import com.haoze.nexus.ui.keyboard.KeyboardCharacterLayout
 
-/** 键盘：字符布局。 */
 @Composable
 fun InputKeyboardSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
     val context = LocalContext.current
@@ -73,7 +72,6 @@ fun InputKeyboardSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
     }
 }
 
-/** 指针与滚动：移动灵敏度、光标速度与自然滚动。 */
 @Composable
 fun InputPointerSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
     val context = LocalContext.current
@@ -130,7 +128,6 @@ fun InputPointerSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
     }
 }
 
-/** 手柄：输出模式与振动反馈。 */
 @Composable
 fun InputGamepadSettingsPage(onBack: () -> Unit, bottomPadding: Dp) {
     val context = LocalContext.current

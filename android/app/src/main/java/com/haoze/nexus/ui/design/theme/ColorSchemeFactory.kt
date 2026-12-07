@@ -8,13 +8,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import com.materialkolor.dynamicColorScheme
 
-/**
- * 由 material-kolor 根据种子色生成完整 ColorScheme。
- *
- * - API 31+ 且开启动态取色：使用系统强调色。
- * - 开启「从背景取色」且有背景种子：使用背景种子。
- * - 其余情况：使用用户选择的种子色（API 28~30 亦走此分支）。
- */
 @Composable
 fun rememberNexusColorScheme(
     darkTheme: Boolean,

@@ -26,10 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.haoze.nexus.R
 
-/**
- * 麦克风模式的状态卡片。上行在连接建立后自动开启，因此这里只展示
- * 采集状态与权限/失败处理，不再提供容易与模式混淆的手动开关。
- */
 @Composable
 internal fun MicModeCard(
     active: Boolean,

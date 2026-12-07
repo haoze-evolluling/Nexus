@@ -1,7 +1,3 @@
-/* Nexus desktop design tokens.
-   Material 3 terms, generated at runtime from the Android seed colors.
-   The values below are the light default (Iris #6750A4) used before paint. */
-
 :root {
   --md-primary: #6750a4;
   --md-on-primary: #ffffff;

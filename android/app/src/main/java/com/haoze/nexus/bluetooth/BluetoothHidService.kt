@@ -15,11 +15,6 @@ import android.os.Looper
 import android.util.Log
 import com.haoze.nexus.R
 
-/**
- * Foreground service that manages Bluetooth HID device registration and connection.
- * Acts as the entry point and lifecycle manager, delegating state and communication
- * to [HidConnectionCoordinator], [HidEventManager], and [HidSenderHolder].
- */
 class BluetoothHidService : Service() {
 
     companion object {
@@ -29,8 +24,6 @@ class BluetoothHidService : Service() {
         private const val PROXY_RETRY_DELAY_MS = 600L
     }
 
-    // ---- Binder ----
-
     private val binder = LocalBinder()
 
     inner class LocalBinder : Binder() {
@@ -38,8 +31,6 @@ class BluetoothHidService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
-
-    // ---- Sub-components ----
 
     private val notificationManager by lazy { HidNotificationManager(this) }
     private val hidPreferences by lazy { HidPreferences(this) }
@@ -69,8 +60,6 @@ class BluetoothHidService : Service() {
         )
     }
 
-    // ---- Bluetooth state receiver ----
-
     private val bluetoothStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
@@ -92,8 +81,6 @@ class BluetoothHidService : Service() {
             }
         }
     }
-
-    // ---- Lifecycle ----
 
     override fun onCreate() {
         super.onCreate()
@@ -138,8 +125,6 @@ class BluetoothHidService : Service() {
         }
         eventManager.clear()
     }
-
-    // ---- Listeners registration ----
 
     fun addOnConnectionStateChangedListener(listener: (Boolean, String?) -> Unit) {
         eventManager.addOnConnectionStateChangedListener(listener)
@@ -205,30 +190,22 @@ class BluetoothHidService : Service() {
         eventManager.removeOnRegistrationFailedListener(listener)
     }
 
-    // ---- Public API ----
-
     fun getKeyboardSender(): KeyboardSender? = senderHolder.keyboardSender
     fun getMouseSender(): MouseSender? = senderHolder.mouseSender
     fun getTvRemoteSender(): TvRemoteSender? = senderHolder.tvRemoteSender
     fun getGamepadSender(): GamepadSender? = senderHolder.gamepadSender
     fun isConnected(): Boolean = coordinator.isConnected()
     fun isRegistered(): Boolean = coordinator.isRegistered()
-    // 未知不等于不支持：代理尚未就绪时不要误报，失败路径会显式通知 false。
     fun isHidSupported(): Boolean = isHidSupportedState ?: true
     fun hasLastConnectedDevice(): Boolean = coordinator.hasLastConnectedDevice()
 
-    /** 输入页面离开时释放仍按下的键、鼠标按键和摇杆。 */
     fun releaseAllInputs() = coordinator.releaseAllInputs()
 
     fun getConnectedDeviceName(): String? = coordinator.getConnectedDeviceName()
     fun getConnectedDeviceAddress(): String? = coordinator.getConnectedDeviceAddress()
 
-    /** 当前对外呈现的 HID 身份。 */
     fun getInputProfile(): HidProfile = coordinator.activeProfile
 
-    /**
-     * 切换对外呈现的 HID 身份（键鼠组合 ⇄ 游戏手柄）。
-     */
     fun setInputProfile(profile: HidProfile): Boolean = coordinator.setInputProfile(profile)
 
     fun getLastConnectedDeviceAddress(): String? = coordinator.getLastDeviceAddress()
@@ -242,8 +219,6 @@ class BluetoothHidService : Service() {
     fun dismissConnectionNotification() {
         notificationManager.dismissConnectionNotification()
     }
-
-    // ---- HID proxy initialization ----
 
     private fun initializeHidDevice() {
         Log.d(TAG, "Initializing HID device")
@@ -334,13 +309,6 @@ class BluetoothHidService : Service() {
         }
     }
 
-    /**
-     * 代理绑定连续失败。
-     *
-     * 只有“系统明确拒绝 getProfileProxy”且当前固件从未成功注册过时，才把
-     * “不支持 HID”结论抛给 UI；回调超时和曾经成功过的设备都保持不确定，
-     * 避免一次蓝牙栈异常就把设备永久判死。
-     */
     private fun onProxyUnavailable(rejected: Boolean) {
         if (isShuttingDown) return
         Log.e(TAG, "Bluetooth HID profile unavailable (rejected=$rejected)")

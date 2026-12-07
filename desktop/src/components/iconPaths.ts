@@ -1,5 +1,4 @@
 // Material Symbols Rounded (Apache 2.0), generated from Google Fonts icon SVGs.
-// Regenerate with a script rather than editing paths by hand.
 
 export interface IconPaths {
   regular: string[];

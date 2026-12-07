@@ -14,12 +14,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * Manages the lifecycle of local crash log files: persistence, rotation and
- * cleanup, reading, exporting, and clearing. When the app crashes 3 times in
- * a row without a manual export, the logs are automatically backed up to the
- * system Download directory.
- */
 object CrashLogManager {
     private const val TAG = "CrashLogManager"
     private const val DIR_NAME = "crash_logs"
@@ -33,7 +27,7 @@ object CrashLogManager {
     private const val KEY_LAST_RECORDED_NATIVE_EXIT_TIME = "last_recorded_native_exit_time"
 
     private const val CONSECUTIVE_THRESHOLD = 3
-    private const val CONSECUTIVE_EXPIRY_MS = 24 * 60 * 60 * 1000L // Window within which crashes count as consecutive
+    private const val CONSECUTIVE_EXPIRY_MS = 24 * 60 * 60 * 1000L
 
     fun getCrashDir(context: Context): File {
         val dir = File(context.filesDir, DIR_NAME)
@@ -43,10 +37,6 @@ object CrashLogManager {
         return dir
     }
 
-    /**
-     * Synchronously writes a crash report to a local file and forces the data
-     * to disk with an fsync.
-     */
     fun saveCrashReport(context: Context, reportContent: String): File? {
         return runCatching {
             val dir = getCrashDir(context)
@@ -56,11 +46,9 @@ object CrashLogManager {
             FileOutputStream(file).use { fos ->
                 fos.write(reportContent.toByteArray(Charsets.UTF_8))
                 fos.flush()
-                // Ensure the data is physically written to storage
                 runCatching { fos.fd.sync() }
             }
 
-            // Prune logs beyond the retention limit
             pruneOldLogs(dir)
 
             file
@@ -69,11 +57,6 @@ object CrashLogManager {
         }.getOrNull()
     }
 
-    /**
-     * Called every time a crash occurs: records the consecutive-crash count and,
-     * once the threshold is reached without a prior manual export, automatically
-     * backs the logs up to the system Download directory.
-     */
     fun onCrashOccurred(context: Context) {
         runCatching {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -88,7 +71,6 @@ object CrashLogManager {
                 currentCount + 1
             }
 
-            // 崩溃路径需要同步落盘，因此仍使用 commit 模式
             prefs.edit(commit = true) {
                 putInt(KEY_CONSECUTIVE_CRASH_COUNT, newCount)
                 putLong(KEY_LAST_CRASH_TIME, now)
@@ -96,7 +78,6 @@ object CrashLogManager {
 
             Log.i(TAG, "Crash occurrence recorded: count=$newCount, hasManuallyExported=$hasExported")
 
-            // Threshold reached and the user has not manually exported crash logs yet
             if (newCount >= CONSECUTIVE_THRESHOLD && !hasExported) {
                 val content = generateExportContent(context)
                 if (content.isNotBlank()) {
@@ -120,10 +101,6 @@ object CrashLogManager {
         }
     }
 
-    /**
-     * Marks that the user exported logs manually, resetting the consecutive
-     * crash counter.
-     */
     fun markManuallyExported(context: Context) {
         runCatching {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
@@ -133,9 +110,6 @@ object CrashLogManager {
         }
     }
 
-    /**
-     * Checks and consumes the "auto-backed-up to Downloads" notice flag.
-     */
     fun consumePendingAutoExportNotice(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val pending = prefs.getBoolean(KEY_PENDING_AUTO_EXPORT_NOTICE, false)
@@ -145,9 +119,6 @@ object CrashLogManager {
         return pending
     }
 
-    /**
-     * Exports the log content to the system Download directory.
-     */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
     private fun exportToDownloads(context: Context, fileName: String, content: String): Uri? {
         return runCatching {
@@ -181,9 +152,6 @@ object CrashLogManager {
         Uri.fromFile(file)
     }.getOrNull()
 
-    /**
-     * Returns all local crash log files sorted from newest to oldest.
-     */
     fun getCrashLogFiles(context: Context): List<File> {
         val dir = File(context.filesDir, DIR_NAME)
         if (!dir.exists()) return emptyList()
@@ -194,9 +162,6 @@ object CrashLogManager {
         return getCrashLogFiles(context).size
     }
 
-    /**
-     * Builds the diagnostic summary content used for exports.
-     */
     fun generateExportContent(context: Context): String {
         val files = getCrashLogFiles(context)
         if (files.isEmpty()) return ""
@@ -207,7 +172,6 @@ object CrashLogManager {
         sb.append("                 Exported: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())}\n")
         sb.append("================================================================================\n\n")
 
-        // Index table giving developers an at-a-glance overview of every crash
         sb.append("--------------------------------------------------------------------------------\n")
         sb.append("  EXECUTIVE SUMMARY\n")
         sb.append("--------------------------------------------------------------------------------\n")
@@ -257,12 +221,6 @@ object CrashLogManager {
         return sb.toString()
     }
 
-    /**
-     * Inspects the system's historical process exit records (Android 11+ /
-     * API 30+) for native crashes (REASON_CRASH_NATIVE) that the JVM never
-     * intercepted. Any crash not yet recorded has its tombstone/trace extracted
-     * and turned into a standard crash log on disk.
-     */
     fun checkAndCollectNativeCrashes(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
 
@@ -274,7 +232,6 @@ object CrashLogManager {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val lastRecordedTime = prefs.getLong(KEY_LAST_RECORDED_NATIVE_EXIT_TIME, 0L)
 
-            // Sort oldest to newest so crash logs are generated in chronological order
             val nativeCrashes = exitInfos
                 .filter { it.reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE && it.timestamp > lastRecordedTime }
                 .sortedBy { it.timestamp }
@@ -313,9 +270,6 @@ object CrashLogManager {
         }
     }
 
-    /**
-     * Clears all saved crash logs.
-     */
     fun clearCrashLogs(context: Context): Boolean {
         runCatching {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {

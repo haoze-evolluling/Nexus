@@ -1,5 +1,3 @@
-// Regenerates the desktop icon set from the brand source SVG via the Tauri CLI,
-// then keeps only the files the app and Windows bundler reference.
 import { execSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

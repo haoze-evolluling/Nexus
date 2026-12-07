@@ -39,10 +39,6 @@ function CloseGlyph() {
   );
 }
 
-/**
- * 窗口拖拽条：整条可拖动，右侧是窗口控制按钮。
- * 品牌与连接状态都在侧边栏里，页面标题由各页自己的页头承担。
- */
 export function TitleBar({ frame }: TitleBarProps) {
   const { t } = useI18n();
 

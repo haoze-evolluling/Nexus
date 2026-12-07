@@ -1,8 +1,3 @@
-//! mDNS discovery and advertisement for `_nexus._udp.local.`.
-//!
-//! Android receivers advertise role=speaker with codec/frame metadata; this
-//! desktop advertises role=pc so phones can initiate connections.
-
 use std::collections::HashMap;
 use std::net::IpAddr;
 

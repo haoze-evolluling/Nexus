@@ -12,10 +12,6 @@ import type {
 } from '../types';
 import type { EventMap } from './bridge';
 
-/**
- * 仅用于设计预览：浏览器里带 `?mock=1` 打开时提供一组假数据，
- * 方便截图与交互走查；Tauri 内或生产构建不会启用。
- */
 export function createMockBridge() {
   const listeners: Partial<Record<keyof EventMap, Set<(payload: unknown) => void>>> = {};
   let virtualInstalled = true;

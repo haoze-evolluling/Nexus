@@ -3,11 +3,6 @@ package com.haoze.nexus.audio
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * Android → PC microphone uplink. Audio reuses the NX01 header with mono Opus
- * and [FLAG_UPLINK]; NXMU control announces start/stop so the PC can react
- * before the first audio frame arrives.
- */
 object MicUplinkPacket {
     const val SAMPLE_RATE = 48_000
     const val CHANNELS = 1

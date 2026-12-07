@@ -1,12 +1,9 @@
-//! 系统托盘：关闭主窗口时隐藏到托盘继续常驻，只有托盘菜单的“退出”才会真正结束进程。
-
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Runtime};
 
-/// 记录应用是否正从托盘退出，避免关闭流程又把窗口藏起来。
 #[derive(Default)]
 pub struct TrayState {
     quitting: AtomicBool,
@@ -19,7 +16,6 @@ pub fn setup<R: Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
 
     let mut builder = TrayIconBuilder::new()
         .menu(&menu)
-        // 右键才弹出菜单，左键直接唤回窗口。
         .show_menu_on_left_click(false)
         .tooltip("Nexus")
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -60,7 +56,6 @@ fn quit_app<R: Runtime>(app: &AppHandle<R>) {
     app.exit(0);
 }
 
-/// 主窗口的关闭请求应转为隐藏到托盘；托盘“退出”引发的关闭则放行。
 pub fn should_hide_on_close<R: Runtime>(window: &tauri::Window<R>) -> bool {
     window.label() == "main"
         && window

@@ -1,6 +1,5 @@
 package com.haoze.nexus.audio
 
-/** Transport state machine shared by connector, receiver service and UI. */
 enum class ConnectionState { IDLE, CONNECTING, AWAITING_AUTHORIZATION, CONNECTED, DISCONNECTING, RECONNECTING, FAILED }
 enum class ConnectionEvent { CONNECT, REQUEST_RECEIVED, AUTHORIZED, DENIED, HANDSHAKE_TIMEOUT, HEARTBEAT_TIMEOUT, REMOTE_BYE, LOCAL_DISCONNECT, RETRY }
 

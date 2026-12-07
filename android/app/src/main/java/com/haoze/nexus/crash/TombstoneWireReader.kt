@@ -1,8 +1,5 @@
 package com.haoze.nexus.crash
 
-/**
- * Low-level binary Protobuf wire protocol decoder and detection utilities.
- */
 internal object TombstoneWireReader {
     const val WIRE_VARINT = 0
     const val WIRE_FIXED64 = 1
@@ -40,12 +37,8 @@ internal object TombstoneWireReader {
     fun isLikelyProtobuf(bytes: ByteArray): Boolean {
         if (bytes.isEmpty()) return false
         val firstByte = bytes[0].toInt() and 0xFF
-        // The tombstone.proto root message usually starts with field 1
-        // (arch, tag=0x08) or field 2 (build_fingerprint, tag=0x12)
         if (firstByte == 0x08 || firstByte == 0x12) return true
 
-        // Check whether the first 32 bytes contain non-printable binary
-        // control characters (standard whitespace \r, \n, \t excluded)
         val checkLen = minOf(bytes.size, 32)
         for (i in 0 until checkLen) {
             val b = bytes[i].toInt() and 0xFF

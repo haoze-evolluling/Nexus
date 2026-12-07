@@ -3,7 +3,6 @@
 class KeyboardSender(
     private val sink: HidReportSink,
 ) {
-    // Held-key state for press/release style sending (6-key rollover, Bluke semantics)
     private val activeKeys = ByteArray(6)
     private var activeModifiers = 0
 
@@ -21,10 +20,6 @@ class KeyboardSender(
         sink.sendReport(KeyboardReport.ID, HidReportLabels.KEYBOARD, report.bytes)
     }
 
-    /**
-     * Bluke-style press/release sending: tracks held modifiers (0xE0-0xE7) and up to
-     * six standard keys, emitting the full current report on every transition.
-     */
     @Synchronized
     fun sendKey(keyCode: Int, isPress: Boolean) {
         when {
@@ -52,7 +47,6 @@ class KeyboardSender(
         sendHeldKeysReport()
     }
 
-    /** 页面离开或应用退到后台时释放所有按键，避免主机侧留下“按住”状态。 */
     @Synchronized
     fun releaseAll() {
         activeModifiers = 0

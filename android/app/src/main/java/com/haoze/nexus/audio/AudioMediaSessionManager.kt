@@ -4,9 +4,6 @@ import android.content.Context
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 
-/**
- * Manages the Android [MediaSession] lifecycle and playback state for lock screen controls.
- */
 class AudioMediaSessionManager(private val context: Context, private val tag: String) {
 
     private var mediaSession: MediaSession? = null
@@ -26,11 +23,6 @@ class AudioMediaSessionManager(private val context: Context, private val tag: St
         playing = false
     }
 
-    /**
-     * 播放状态只在真正变化时下发。接收循环每收到一个音频包都会调用这里，
-     * 重复 setPlaybackState 会让系统媒体服务持续回调并刷屏，既耗电也会
-     * 抢占接收线程的调度时间。
-     */
     fun updatePlaybackState(playing: Boolean) {
         val session = mediaSession ?: return
         if (this.playing == playing) return

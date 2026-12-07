@@ -103,7 +103,6 @@ fun NexusMainScreen(
         if (index >= 0) selectPage(index) else fallback()
     }
 
-    // 系统返回、预测性返回与侧滑返回共用同一出口，保证设备列表状态同步。
     fun navigateBack() {
         if (navigator.current == NexusRoute.DeviceList) actions.onDismissDeviceList()
         navigator.pop()
@@ -111,7 +110,6 @@ fun NexusMainScreen(
 
     val currentPage = pagerState.currentPage
 
-    // 连接成功或业务层关闭设备列表时，自动退回主界面；旋转重建时也可恢复页面。
     LaunchedEffect(state.deviceListVisible) {
         if (state.deviceListVisible) {
             if (navigator.current != NexusRoute.DeviceList) {
@@ -265,7 +263,6 @@ private fun NexusSubRoute(
             modifier = modifier
         )
 
-        // 外观
         NexusRoute.Appearance -> AppearanceSettingsPage(
             onNavigate = { navigator.push(it) },
             onBack = back,
@@ -293,7 +290,6 @@ private fun NexusSubRoute(
 
         NexusRoute.BottomBar -> BottomBarSettingsPage(onBack = back, bottomPadding = bottomPadding)
 
-        // 输入与反馈
         NexusRoute.InputFeedback -> InputFeedbackSettingsPage(
             onNavigate = { navigator.push(it) },
             onBack = back,
@@ -306,7 +302,6 @@ private fun NexusSubRoute(
         NexusRoute.InputGamepad -> InputGamepadSettingsPage(onBack = back, bottomPadding = bottomPadding)
         NexusRoute.Feedback -> FeedbackSettingsPage(onBack = back, bottomPadding = bottomPadding)
 
-        // 连接与音频
         NexusRoute.ConnectionAudio -> ConnectionAudioSettingsPage(
             onNavigate = { navigator.push(it) },
             onBack = back,
@@ -328,7 +323,6 @@ private fun NexusSubRoute(
             bottomPadding = bottomPadding
         )
 
-        // 通用
         NexusRoute.General -> GeneralSettingsPage(
             onNavigate = { navigator.push(it) },
             onBack = back,
@@ -342,7 +336,6 @@ private fun NexusSubRoute(
             bottomPadding = bottomPadding
         )
 
-        // 关于
         NexusRoute.About -> AboutSettingsPage(
             onNavigate = { navigator.push(it) },
             onBack = back,

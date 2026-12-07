@@ -21,13 +21,6 @@ import com.materialkolor.score.Score
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * 应用背景层：默认 surfaceContainer，存在自定义背景时绘制裁切图片并叠加暗化。
- * 同时从背景图提取种子色供动态取色使用。
- *
- * 导航页面各自绘制一份该背景以实现图层不透明；这些副本传
- * [extractSeed] = false，避免重复取色。
- */
 @Composable
 fun BackgroundLayer(
     config: ThemeConfig,
@@ -98,6 +91,5 @@ fun BackgroundLayer(
     }
 }
 
-/** 无背景图时的纯色兜底，供预览或首帧使用。 */
 val DefaultBackgroundColor: Color
     @Composable get() = MaterialTheme.colorScheme.surfaceContainer

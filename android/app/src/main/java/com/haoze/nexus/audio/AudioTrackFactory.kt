@@ -5,9 +5,6 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.util.Log
 
-/**
- * Factory for creating [AudioTrack] instances configured for low-latency PCM playback.
- */
 object AudioTrackFactory {
     private const val TAG = "AudioTrackFactory"
 

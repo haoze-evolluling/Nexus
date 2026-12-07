@@ -10,9 +10,6 @@ import androidx.core.app.NotificationCompat
 import com.haoze.nexus.R
 import com.haoze.nexus.ui.audio.AudioReceiverActivity
 
-/**
- * Manages foreground service notification and incoming connection authorization notifications.
- */
 class AudioReceiverNotificationManager(private val context: Context) {
 
     companion object {

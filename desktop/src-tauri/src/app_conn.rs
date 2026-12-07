@@ -1,6 +1,3 @@
-//! Connection lifecycle: outbound handshakes, inbound authorisation,
-//! discovery wiring and shutdown.
-
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
@@ -66,9 +63,6 @@ impl AppState {
         if !device.codec.eq_ignore_ascii_case("opus") {
             return Err(msgf("err_codec", &device.codec));
         }
-        // Resolve the versioned settings before building the sender/encoder so
-        // all three agree. A live loopback capture fixes the frame length; the
-        // newest valid version wins otherwise, instead of failing the connect.
         let requested = AudioSettings {
             bitrate,
             frame_ms,
@@ -155,8 +149,6 @@ impl AppState {
         Self::install_callbacks(self, &session);
         let initial_settings = session.audio_settings();
 
-        // Only speaker sessions need the WASAPI loopback capture. A microphone
-        // session uses the same UDP session for the opposite direction.
         if mode == protocol::MODE_SPEAKER {
             if let Err(err) = self.ensure_capture(target.frame_ms) {
                 sender.close();
@@ -171,8 +163,6 @@ impl AppState {
         if let Some(previous) = previous {
             previous.sender.close();
         }
-        // The listener must be active before sending the first settings packet:
-        // the phone may answer immediately on the newly discovered UDP port.
         if audio_sync::valid(&initial_settings) {
             let _ = session.sender.send_settings(WireSettings {
                 bitrate: initial_settings.bitrate,
@@ -182,8 +172,6 @@ impl AppState {
                 ..WireSettings::default()
             });
         }
-        // A disconnect/monitor sweep may have stopped capture in the tiny
-        // window before this session was installed; restore it if so.
         if mode == protocol::MODE_SPEAKER
             && self.capture.lock().map(|c| c.is_none()).unwrap_or(false)
         {
@@ -198,9 +186,6 @@ impl AppState {
         let device_name = session.device.name.clone();
         let marker = session.sender.session_id();
 
-        // Resolve the session from the live map instead of capturing an
-        // Arc<Session>: the callback lives inside the sender, so holding a
-        // strong reference would form a cycle and leak every session.
         let weak = Arc::downgrade(state);
         let settings_id = device_id.clone();
         session
@@ -349,15 +334,10 @@ impl AppState {
             let same_endpoint =
                 session.device.host == peer.addr.ip().to_string() && session.mode == peer.mode;
             if same_endpoint && session.sender.conn_nonce() == peer.nonce {
-                // Retransmissions of one handshake must not rebuild the session.
-                // In particular, a delayed audio start must not reset it again.
                 let _ = self.respond(&peer, true);
                 return;
             }
             if same_endpoint && session.sender.feedback_idle() <= STALE_AFTER {
-                // The phone may have restarted its handshake while this sender is
-                // still healthy. Adopt the new nonce without changing the audio
-                // session or interrupting the receiver's heartbeat tracking.
                 session.sender.set_conn_nonce(peer.nonce);
                 let _ = self.respond(&peer, true);
                 return;
@@ -389,8 +369,6 @@ impl AppState {
             };
             if let Some(old_id) = duplicate_id {
                 if let Some(old) = inner.pending.get_mut(&old_id) {
-                    // Retransmissions keep the same modal open and only refresh
-                    // the peer's current address/nonce.
                     old.peer = peer;
                     return;
                 }
@@ -553,8 +531,6 @@ impl AppState {
     }
 }
 
-/// Resolves the session currently registered for `device_id`, ignoring
-/// callbacks from a sender that has since been replaced.
 fn live_session(
     weak: &Weak<AppState>,
     device_id: &str,

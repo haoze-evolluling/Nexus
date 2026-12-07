@@ -46,7 +46,6 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import kotlin.math.roundToInt
 
-/** 主题与色彩：显示模式、主题色、动态取色与配色规格。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ThemeSettingsPage(
@@ -188,7 +187,6 @@ fun ThemeSettingsPage(
     }
 }
 
-/** 背景与质感：背景图片、背景暗化与卡片透明度。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppearanceBackgroundPage(
@@ -283,7 +281,6 @@ fun AppearanceBackgroundPage(
     }
 }
 
-/** 界面与动效：页面过渡动画、返回手势与底栏样式。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppearanceMotionPage(

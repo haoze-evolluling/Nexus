@@ -4,12 +4,6 @@ import android.media.SoundPool
 import java.io.File
 import kotlin.random.Random
 
-/**
- * 把导入的 Mechvibes 音效包装进共享的 [SoundPool]。
- *
- * 由 [KeyboardSoundSynthesizer] 在后台线程调用 [load]，
- * 主线程只负责播放；自定义音效激活时内置合成音效不会被加载。
- */
 internal class CustomSoundPackPlayer {
     private var pool: SoundPool? = null
 
@@ -47,7 +41,6 @@ internal class CustomSoundPackPlayer {
         active = false
     }
 
-    /** @return true 表示自定义音效包正在接管播放（即使该键没有专属音效）。 */
     @Synchronized
     fun playPress(hidCode: Int): Boolean {
         if (!active) return false

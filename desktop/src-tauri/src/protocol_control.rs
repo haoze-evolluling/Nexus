@@ -1,13 +1,9 @@
-//! Control datagrams riding the audio UDP path: settings sync (NXCS),
-//! receiver feedback (NXCT), heartbeat (NXHB) and NTP-style time sync (NXTS).
-
 use super::protocol::VERSION;
 
 pub const SETTINGS_SIZE: usize = 40;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Settings {
-    /// Bits per second (the Android side divides by 1000 for display).
     pub bitrate: u32,
     pub frame_ms: u16,
     pub updated_at_ms: i64,
@@ -20,9 +16,6 @@ pub fn decode_settings(b: &[u8]) -> Option<Settings> {
         return None;
     }
     let id = std::str::from_utf8(&b[24..40]).ok()?.trim_end_matches('\0');
-    // v2 splits the session across the low half at 6..8 and the formerly
-    // reserved padding at 14..16. Packets from older senders leave 14..16
-    // zeroed, so they still decode to their 16-bit session.
     let session = if b[5] == 2 {
         let lo = u16::from_be_bytes(b[6..8].try_into().ok()?) as u32;
         let hi = u16::from_be_bytes(b[14..16].try_into().ok()?) as u32;
@@ -47,8 +40,6 @@ pub fn encode_settings(s: &Settings) -> Vec<u8> {
     b[6..8].copy_from_slice(&s.session.to_be_bytes()[2..]);
     b[8..12].copy_from_slice(&s.bitrate.to_be_bytes());
     b[12..14].copy_from_slice(&s.frame_ms.to_be_bytes());
-    // 14..16 was reserved padding; carry the session's high half so the phone
-    // can match it against the full 32-bit audio session.
     b[14..16].copy_from_slice(&s.session.to_be_bytes()[..2]);
     b[16..24].copy_from_slice(&(s.updated_at_ms as u64).to_be_bytes());
     let id = s.device_id.as_bytes();
@@ -69,8 +60,6 @@ pub const SYNC_PLAYING: u8 = 3;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Feedback {
-    // Sequence/queue counters are decoded for protocol completeness; the
-    // desktop currently only adapts on bitrate and calibration state.
     pub session: u32,
     #[allow(dead_code)]
     pub highest_seq: u32,
@@ -141,10 +130,6 @@ pub fn decode_heartbeat(b: &[u8]) -> Option<Heartbeat> {
         timestamp_ns: u64::from_be_bytes(b[16..24].try_into().ok()?),
     })
 }
-
-// ---------------------------------------------------------------------------
-// Phone microphone uplink control (NXMU)
-// ---------------------------------------------------------------------------
 
 pub const MIC_START: u8 = 1;
 pub const MIC_STOP: u8 = 2;

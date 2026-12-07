@@ -3,17 +3,12 @@ package com.haoze.nexus.audio
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * 连接控制报文（NXCR），与桌面端 internal/protocol/conn.go 保持一致。
- * 请求方携带稳定设备 ID 与名称；响应方返回允许/拒绝；断开用于即时通知对端。
- */
 data class ConnControl(
     val kind: Int,
     val deviceId: String,
     val name: String = "",
     val allow: Boolean = false,
     val nonce: Long = 0L,
-    /** 请求方希望使用的音频模式（0=扬声器，1=麦克风）。 */
     val mode: Int = 0,
 ) {
 
@@ -23,8 +18,6 @@ data class ConnControl(
         val nameBytes = truncateUtf8(name, MAX_NAME_LEN)
         val prefix = ByteBuffer.allocate(8).order(ByteOrder.BIG_ENDIAN).putLong(nonce).array()
         val body: ByteArray = when (kind) {
-            // 名称后追加 0 + 模式字节；旧版本解析到第一个 0 后会把尾部当作
-            // 名称的一部分，因此只对更新后的两端启用模式校验。
             KIND_REQUEST -> prefix + id + byteArrayOf(0) + nameBytes + byteArrayOf(0, mode.toByte())
             KIND_RESPONSE -> prefix + id + byteArrayOf(0, if (allow) ALLOW else DENY)
             KIND_BYE -> prefix + id
@@ -98,7 +91,6 @@ data class ConnControl(
             return bytes.isNotEmpty() && bytes.size <= MAX_DEVICE_ID_LEN
         }
 
-        /** 按字符边界截断 UTF-8 文本，避免切出无效字节序列。 */
         private fun truncateUtf8(text: String, maxBytes: Int): ByteArray {
             val bytes = text.toByteArray(Charsets.UTF_8)
             if (bytes.size <= maxBytes) return bytes

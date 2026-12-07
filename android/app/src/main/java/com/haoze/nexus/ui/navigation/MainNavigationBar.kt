@@ -37,10 +37,6 @@ import com.haoze.nexus.ui.design.theme.LocalCardConfig
 import com.haoze.nexus.ui.design.theme.LocalThemeConfig
 import com.haoze.nexus.ui.design.theme.NexusBottomBarStyle
 
-/**
- * 底部导航容器，复用参考项目的 BakaSU 风格实现：
- * 悬浮胶囊（[FloatingBottomBar]）或 Material3 Expressive 标准底栏。
- */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainNavigationBar(

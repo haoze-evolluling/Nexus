@@ -1,6 +1,3 @@
-//! Application state and the streaming pipeline that ties capture, encoding
-//! and per-receiver senders together.
-
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
@@ -40,8 +37,6 @@ pub struct AppState {
 impl AppState {
     pub fn new(handle: AppHandle) -> Arc<Self> {
         let config = ConfigStore::load_default();
-        // An unset selection means "auto": prefer a virtual cable so a phone in
-        // microphone mode works without an extra trip through Settings.
         let mic_output = MicOutput::new(
             config
                 .mic_output_id()
@@ -274,8 +269,6 @@ impl AppState {
             for id in drop_ids {
                 inner.sessions.remove(&id);
             }
-            // Capture is shared by speaker sessions only; a microphone-only
-            // setup must not keep the WASAPI loopback running.
             if !inner.has_speaker_sessions() && !dropped.is_empty() {
                 stop_capture = true;
             }
@@ -333,9 +326,6 @@ impl AppState {
         }
     }
 
-    /// Authorization prompts still waiting for the user. Callers read this at
-    /// startup so a request that arrived before a listener attached is not
-    /// lost.
     pub fn pending_requests(&self) -> Vec<ConnRequestInfo> {
         self.inner
             .lock()
@@ -372,8 +362,6 @@ impl AppState {
         Ok(())
     }
 
-    /// Applies a change to a connected microphone session and pushes the new
-    /// status; speaker sessions ignore the call.
     fn update_mic_session(
         &self,
         device_id: &str,
@@ -401,8 +389,6 @@ impl AppState {
     }
 
     pub fn set_mic_output(&self, device_id: Option<String>) -> Result<(), String> {
-        // `None` means auto: prefer a virtual cable so microphone mode works
-        // out of the box, falling back to the system default output.
         let effective = device_id
             .clone()
             .or_else(crate::mic_output::best_virtual_id);
@@ -441,15 +427,12 @@ impl AppState {
         crate::mic_output::virtual_mic_status(self.mic_output.get().as_deref())
     }
 
-    /// Re-resolve the auto selection after the virtual driver appears.
     pub fn refresh_mic_output(&self) {
         if self.config.mic_output_id().is_none() {
             self.mic_output.set(crate::mic_output::best_virtual_id());
         }
     }
 
-    /// Drop a persisted output that no longer exists after the driver is
-    /// removed, so microphone mode falls back to auto instead of a dead id.
     pub fn forget_removed_mic_output(&self) {
         let Some(stored) = self.config.mic_output_id() else {
             return;
@@ -475,8 +458,6 @@ impl AppState {
         self.apply_local_audio_settings(&settings);
     }
 
-    /// Stops the shared loopback capture and clears the frame clock once the
-    /// last speaker session has gone.
     fn stop_capture(&self) {
         if let Ok(mut slot) = self.capture.lock() {
             if let Some(capture) = slot.take() {
@@ -539,7 +520,6 @@ impl AppState {
     }
 }
 
-/// Applies the live microphone state to a fresh copy of the session status.
 pub(crate) fn mic_snapshot(session: &Session) -> Option<DeviceStatus> {
     session.status.lock().ok().map(|mut status| {
         session.mic.apply_to_status(&mut status);
@@ -547,8 +527,6 @@ pub(crate) fn mic_snapshot(session: &Session) -> Option<DeviceStatus> {
     })
 }
 
-/// Applies a channel route to a 16-bit stereo interleaved frame:
-/// left → duplicate L into both, right → duplicate R, otherwise pass through.
 fn filter_pcm<'a>(pcm: &'a [i16], route: &str) -> Cow<'a, [i16]> {
     if route != "left" && route != "right" {
         return Cow::Borrowed(pcm);

@@ -16,10 +16,6 @@ const ITEMS: Array<{ tab: Tab; icon: string; key: string }> = [
   { tab: 'about', icon: 'info', key: 'nav.about' },
 ];
 
-/**
- * 停靠式全高侧边栏：顶部品牌，中部导航，底部连接状态。
- * 状态只在这里出现一次，标题栏与页面不再重复展示连接数。
- */
 export function Sidebar({ tab, onTab, connectedCount }: SidebarProps) {
   const { t } = useI18n();
   const live = connectedCount > 0;

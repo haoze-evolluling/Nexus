@@ -1,6 +1,3 @@
-//! Nexus wire protocol v4: audio datagrams (NX01) and connection control
-//! datagrams (NXCR). Layouts mirror the Android receiver byte-for-byte.
-
 use std::net::SocketAddr;
 
 pub const MAGIC: &[u8; 4] = b"NX01";
@@ -12,19 +9,16 @@ pub const CHANNELS: u8 = 2;
 pub const RECEIVER_AUDIO_PORT: u16 = 40125;
 pub const DESKTOP_CONTROL_PORT: u16 = 40126;
 
-/// Interleaved 16-bit samples in one frame of stereo audio.
 pub fn frame_samples(frame_ms: u16) -> usize {
     (SAMPLE_RATE as usize * frame_ms as usize / 1000) * CHANNELS as usize
 }
 
 pub const FLAG_FEC: u8 = 1 << 0;
 pub const FLAG_DTX: u8 = 1 << 1;
-/// Marks an NX01 datagram as phone-microphone uplink. Receivers ignore it.
 pub const FLAG_UPLINK: u8 = 1 << 2;
 
 pub const MIC_CHANNELS: u8 = 1;
 
-/// Wireless-audio roles carried in NXCR connection requests.
 pub const MODE_SPEAKER: u8 = 0;
 pub const MODE_MICROPHONE: u8 = 1;
 
@@ -54,8 +48,6 @@ pub struct Header {
     pub sequence: u32,
     pub frame_ms: u16,
     pub flags: u8,
-    /// Capture time of the frame's first sample, in nanoseconds since the
-    /// shared capture epoch. Receivers use it for synchronised playback.
     pub timestamp_ns: u64,
 }
 
@@ -91,8 +83,6 @@ pub fn encode_audio(h: Header, opus: &[u8]) -> Option<Vec<u8>> {
     Some(b)
 }
 
-/// One decoded phone-microphone frame. The wire layout mirrors `NX01`, with
-/// mono Opus and [`FLAG_UPLINK`] set so the direction is explicit.
 #[derive(Clone, Debug, Default)]
 pub struct MicPacket {
     pub session: u32,
@@ -128,10 +118,6 @@ pub fn decode_mic_audio(b: &[u8]) -> Option<MicPacket> {
     })
 }
 
-// ---------------------------------------------------------------------------
-// Connection control (NXCR)
-// ---------------------------------------------------------------------------
-
 pub const CONN_REQUEST: u8 = 1;
 pub const CONN_RESPONSE: u8 = 2;
 pub const CONN_BYE: u8 = 3;
@@ -149,7 +135,6 @@ pub struct ConnControl {
     pub name: String,
     pub allow: bool,
     pub nonce: u64,
-    /// Requested wireless-audio mode: 0 = speaker, 1 = microphone.
     pub mode: u8,
 }
 
@@ -170,8 +155,6 @@ pub fn encode_conn(c: &ConnControl) -> Option<Vec<u8>> {
     body.extend_from_slice(c.device_id.as_bytes());
     match c.kind {
         CONN_REQUEST => {
-            // Name is NUL-terminated, then one mode byte. Older peers stop at
-            // the first NUL and keep working; updated peers can read the mode.
             body.push(0);
             body.extend_from_slice(name.as_bytes());
             body.push(0);
@@ -226,7 +209,6 @@ pub fn decode_conn(b: &[u8]) -> Option<ConnControl> {
                         .unwrap_or(MODE_SPEAKER);
                 }
                 None => {
-                    // Pre-mode request: the whole remainder is the name.
                     c.name = String::from_utf8(rest.to_vec()).ok()?;
                 }
             }
@@ -270,14 +252,12 @@ pub fn new_nonce() -> u64 {
     }
 }
 
-/// Identifies the remote side of a connection control datagram.
 #[derive(Clone, Debug)]
 pub struct Peer {
     pub device_id: String,
     pub name: String,
     pub addr: SocketAddr,
     pub nonce: u64,
-    /// Mode requested by the phone in its NXCR request.
     pub mode: u8,
 }
 

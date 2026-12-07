@@ -5,12 +5,6 @@ import android.util.Log
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.exitProcess
 
-/**
- * Global uncaught-exception handler. Registered via
- * [Thread.setDefaultUncaughtExceptionHandler]; on a crash it collects detailed
- * diagnostics to disk, then safely hands the exception over to the system's
- * original handler.
- */
 class CrashHandler private constructor(
     private val appContext: Context,
     private val defaultHandler: Thread.UncaughtExceptionHandler?
@@ -20,8 +14,6 @@ class CrashHandler private constructor(
 
     override fun uncaughtException(thread: Thread, throwable: Throwable) {
         if (!isHandling.compareAndSet(false, true)) {
-            // Guard against an infinite loop if crash collection itself throws
-            // another uncaught exception.
             defaultHandler?.uncaughtException(thread, throwable) ?: exitProcess(2)
             return
         }
@@ -44,8 +36,6 @@ class CrashHandler private constructor(
             val file = CrashLogManager.saveCrashReport(appContext, report)
             Log.e(TAG, "Nexus Crash detected! Report saved to: ${file?.absolutePath}")
 
-            // Track consecutive crashes and decide whether the automatic backup
-            // to the system Download directory should trigger.
             CrashLogManager.onCrashOccurred(appContext)
         } catch (e: Throwable) {
             Log.e(TAG, "Fatal error while capturing crash report", e)

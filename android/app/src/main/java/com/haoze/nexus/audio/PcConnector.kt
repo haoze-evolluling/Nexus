@@ -8,22 +8,16 @@ import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.security.SecureRandom
 
-/**
- * 与电脑端控制端口之间的连接协商。请求通过临时 UDP socket 发送，
- * 每 1.5 秒重传一次直至超时，桌面端会按设备去重。
- */
 class PcConnector {
 
     @Volatile private var activeSocket: DatagramSocket? = null
 
-    /** 取消阻塞中的握手，防止旧重连任务稍后覆盖新连接。 */
     fun cancel() {
         activeSocket?.close()
         activeSocket = null
     }
 
     sealed interface ConnectResult {
-        /** 对端同意，responderId 为电脑的设备标识。 */
         data class Accepted(val responderId: String, val nonce: Long, val verifiedHost: String = "") : ConnectResult
         data object Denied : ConnectResult
         data object Timeout : ConnectResult

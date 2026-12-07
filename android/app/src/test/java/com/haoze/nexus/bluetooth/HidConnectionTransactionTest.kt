@@ -116,7 +116,6 @@ class HidConnectionTransactionTest {
         scheduler.advanceBy(25_000)
 
         assertEquals(listOf(HidConnectionResult.TIMED_OUT), results)
-        // 第二次尝试加入现有 CONNECTING 握手，不应重复下发 connect。
         assertEquals(1, facade.connectCalls)
     }
 

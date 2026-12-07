@@ -6,7 +6,6 @@ import java.net.InetAddress
 
 data class AndroidClockSyncResult(val offsetMs: Long, val rttMs: Long)
 
-/** Performs a short NTP-style probe against another Nexus Android receiver. */
 object AndroidClockSync {
     private const val PROBES = 4
     private const val TIMEOUT_MS = 900
@@ -29,12 +28,9 @@ object AndroidClockSync {
                         estimator.onExchange(t1, control.t2, control.t3, System.nanoTime())
                     }
                 } catch (_: java.net.SocketTimeoutException) {
-                    // A lost probe is expected on Wi-Fi; remaining probes still form an estimate.
                 }
             }
         }
-        // Unlike the PC playback telemetry, peer calibration needs the actual
-        // mapping between two boot-relative clocks to schedule one instant.
         val offset = estimator.medianOffsetMs() ?: return null
         val rtt = estimator.lastRttMs() ?: return null
         return AndroidClockSyncResult(offset, rtt)

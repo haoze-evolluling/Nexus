@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 
-/** 带开关尾部的设置行。 */
 @Composable
 fun SettingsSwitchWidget(
     icon: ImageVector? = null,

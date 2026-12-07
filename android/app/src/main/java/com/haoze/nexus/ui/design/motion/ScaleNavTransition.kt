@@ -16,7 +16,6 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.nav.transition.navDirectionalTransition
 import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
 
-/** 缩放返回动画的退出方向。 */
 enum class PredictiveBackExitDirection {
     FOLLOW_GESTURE,
     ALWAYS_RIGHT,

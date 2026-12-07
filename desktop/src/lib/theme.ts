@@ -6,10 +6,6 @@ import {
   type DynamicScheme,
 } from '@material/material-color-utilities';
 
-/**
- * 安卓端 ThemeColorStyle 的种子色。桌面端沿用同一组色相，
- * 以 TonalSpot + 2021 取色规格生成完整的 Material 3 色板。
- */
 export const THEME_SEEDS = [
   { key: 'indigo', argb: 0xff3f51b5 },
   { key: 'blue', argb: 0xff00639c },

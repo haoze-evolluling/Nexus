@@ -5,9 +5,6 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.util.Log
 
-/**
- * Handles mDNS NSD service discovery registration for the audio speaker receiver.
- */
 class AudioNsdRegistrar(private val context: Context) {
 
     companion object {
@@ -19,10 +16,7 @@ class AudioNsdRegistrar(private val context: Context) {
     private var pending: Pair<AudioSettings, AudioMode>? = null
 
     fun register(settings: AudioSettings, mode: AudioMode = AudioMode.SPEAKER) {
-        // onStartCommand 在每次前台服务被拉起时都会触发（例如发起连接前的
-        // ensureReceiverRunning）；重复注册同名服务会与自身记录冲突导致广播异常。
         if (registration != null) return
-        // 广播服务始终需要 ACCESS_LOCAL_NETWORK；未授权时不要发起，否则会触发系统弹窗。
         if (!AudioPermissions.hasLocalNetworkPermission(context)) {
             Log.w(TAG, "skip advertising: local network permission not granted")
             return
@@ -59,8 +53,6 @@ class AudioNsdRegistrar(private val context: Context) {
 
             override fun onServiceUnregistered(i: NsdServiceInfo) {
                 registration = null
-                // 模式切换会先注销旧广播；等系统回调后再用新 mode 注册，
-                // 避免同名服务尚未释放就重复注册。
                 pending?.let { (settings, mode) ->
                     pending = null
                     register(settings, mode)
@@ -83,7 +75,6 @@ class AudioNsdRegistrar(private val context: Context) {
         }
     }
 
-    /** Re-advertise with a new audio mode after the old registration releases. */
     fun update(settings: AudioSettings, mode: AudioMode) {
         val active = registration
         if (active == null) {

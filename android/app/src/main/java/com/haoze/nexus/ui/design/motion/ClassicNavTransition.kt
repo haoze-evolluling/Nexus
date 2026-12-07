@@ -24,7 +24,6 @@ private val ClassicScaleMotion = NavMotion(
     ),
 )
 
-/** KernelSU 经典返回：底层页轻微放大回位，前景页整体淡出。 */
 private val ClassicScalePop: NavTransition = object : NavTransition {
     override val opaqueDepth: Float = 1f
 

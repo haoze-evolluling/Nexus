@@ -14,15 +14,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.haoze.nexus.bluetooth.BluetoothViewModel
 
-/**
- * 输入类页面（键盘/触控板/手柄）宿主基类：横屏、全出血绘制，
- * 内容由子类通过 setContent 构建的 Compose 界面填充。
- */
 abstract class InputActivity : AppLocalizedActivity() {
 
     protected val bluetoothViewModel: BluetoothViewModel by viewModels()
 
-    /** 连接状态供各输入页的 Compose 界面共享。 */
     protected var isConnectedState by mutableStateOf(false)
         private set
     protected var connectedDeviceNameState by mutableStateOf<String?>(null)
@@ -54,7 +49,6 @@ abstract class InputActivity : AppLocalizedActivity() {
     }
 
     override fun onPause() {
-        // 离开输入页时先释放按键/拖拽/摇杆，避免主机侧保留最后状态。
         bluetoothViewModel.releaseAllInputs()
         super.onPause()
     }
@@ -69,7 +63,6 @@ abstract class InputActivity : AppLocalizedActivity() {
         finish()
     }
 
-    // 未连接时同样保持键音与按键反馈，发送端会自行忽略。
     protected fun sendKeyToHost(keyCode: Int, isPress: Boolean) {
         bluetoothViewModel.getKeyboardSenderDirect()?.sendKey(keyCode, isPress)
     }

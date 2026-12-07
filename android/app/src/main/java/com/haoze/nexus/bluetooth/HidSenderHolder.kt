@@ -3,13 +3,6 @@ package com.haoze.nexus.bluetooth
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHidDevice
 
-/**
- * Holds and manages the lifecycle of HID input senders (keyboard, mouse, TV remote, gamepad).
- *
- * Senders are active only while connected to a host device. All report transmission is
- * serialized through one [HidReportDispatcher]; detaching the dispatcher invalidates
- * reports that were queued for a connection that has already ended.
- */
 class HidSenderHolder(
     onSendError: (String) -> Unit,
 ) {
@@ -43,7 +36,6 @@ class HidSenderHolder(
         gamepadSender = GamepadSender(dispatcher)
     }
 
-    /** 页面退出或连接断开时释放可能仍处于按下状态的输入。 */
     fun releaseAllInputs() {
         keyboardSender?.releaseAll()
         mouseSender?.releaseAll()

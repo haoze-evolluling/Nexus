@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import com.haoze.nexus.ui.design.settings.LocalSegmentedItemShape
 import com.haoze.nexus.ui.design.settings.SettingsBaseWidget
 
-/** 警告/提示卡片，默认使用 errorContainer。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WarningCard(

@@ -1,10 +1,3 @@
-//! WASAPI loopback capture of the default Windows render endpoint.
-//!
-//! The capture thread converts the endpoint mix format (float or 16-bit PCM,
-//! any channel count / sample rate) into 48 kHz stereo 16-bit frames matching
-//! the Nexus wire format. The approach follows the Windows loopback reference
-//! in the lan-audio project (MIT).
-
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::Arc;
@@ -59,8 +52,6 @@ impl Drop for Capture {
     }
 }
 
-/// Starts loopback capture. Blocks until the audio client is initialised, so
-/// format/device errors surface to the caller as a normal command error.
 pub fn start(frame_ms: u16, on_frame: FrameCallback) -> Result<Capture, String> {
     if frame_ms != 10 && frame_ms != 20 {
         return Err(msgf("err_frame", frame_ms));
@@ -264,16 +255,9 @@ fn pump(
     }
 }
 
-/// Converts the endpoint mix format to 48 kHz stereo 16-bit, carrying the
-/// fractional resampling position across packets so boundaries stay smooth.
-///
-/// Interpolation is 4-point Catmull-Rom rather than linear: the common
-/// 44.1 kHz endpoint would otherwise fold high frequencies into audible
-/// aliasing before Opus ever sees the signal.
 struct Resampler {
     step: f64,
     pos: f64,
-    /// The last four input frames, oldest first.
     history: [(f32, f32); 4],
 }
 
@@ -364,7 +348,6 @@ impl Resampler {
     }
 }
 
-/// Catmull-Rom interpolation between `p1` and `p2`.
 fn catmull_rom(p0: f32, p1: f32, p2: f32, p3: f32, t: f32) -> f32 {
     0.5 * ((2.0 * p1)
         + (-p0 + p2) * t

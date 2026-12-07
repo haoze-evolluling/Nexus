@@ -18,10 +18,6 @@ import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
 
 private const val NO_PREDICTIVE_POP_DURATION_MILLIS = 450
 
-/**
- * 关闭预测返回跟手预览：返回时页面从手势打断处平滑退出，
- * 取消时让被中断的进场动画继续完成，保持 BakaSU「无动画」选项的观感。
- */
 private val NoPredictivePop: NavTransition = navGraphicsTransition(
     opaqueDepth = 1f,
     motion = NavMotion(

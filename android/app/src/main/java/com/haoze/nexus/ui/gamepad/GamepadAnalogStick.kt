@@ -65,13 +65,11 @@ internal fun GamepadStickHoldButton(
     )
     val skin = LocalGamepadSkin.current
 
-    // Well size 30.dp, Cap size 26.dp (Hole / Inset shadow effect)
     Box(
         modifier = modifier
             .size(30.dp),
         contentAlignment = Alignment.Center
     ) {
-        // 1. Dark Button Well (Hole Inset)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -80,7 +78,6 @@ internal fun GamepadStickHoldButton(
                 .border(0.8.dp, skin.shadow.copy(alpha = 0.5f), CircleShape)
         )
 
-        // 2. 3D Circular Button Cap
         Box(
             modifier = Modifier
                 .size(26.dp)
@@ -104,14 +101,12 @@ internal fun GamepadStickHoldButton(
                 val edgeR = r - edgeOffset / 2f - 0.5.dp.toPx()
                 val faceR = r - maxOffset - 0.5.dp.toPx()
 
-                // 3D Side shadow edge
                 drawCircle(
                     color = skin.edge,
                     radius = edgeR,
                     center = Offset(r, r + edgeOffset / 2f)
                 )
 
-                // Top face gradient
                 drawCircle(
                     brush = Brush.verticalGradient(
                         colors = listOf(baseColor.gpLighter(0.10f), baseColor.gpDarker(0.12f))
@@ -120,7 +115,6 @@ internal fun GamepadStickHoldButton(
                     center = Offset(r, r - faceOffset)
                 )
 
-                // Top bevel highlight / active border
                 drawCircle(
                     color = if (isHeld) skin.onAccent else skin.highlight.copy(alpha = 0.15f),
                     radius = faceR - 0.5.dp.toPx(),
@@ -129,7 +123,6 @@ internal fun GamepadStickHoldButton(
                 )
             }
 
-            // Centered Text "L3" / "R3"
             Text(
                 text = label,
                 color = if (isHeld) skin.onAccent else skin.highlight.copy(alpha = 0.70f),
@@ -176,8 +169,8 @@ internal fun GamepadAnalogStick(
                 .size(90.dp)
                 .pointerInput(Unit) {
                     val centerPx = size.width / 2f
-                    val maxInputRadius = 32.dp.toPx()  // Wide linear touch response radius
-                    val maxVisualRadius = 22.dp.toPx() // Clean visual cap travel boundary
+                    val maxInputRadius = 32.dp.toPx()
+                    val maxVisualRadius = 22.dp.toPx()
                     val tapSlopPx = 8f
 
                     awaitEachGesture {
@@ -237,11 +230,9 @@ internal fun GamepadAnalogStick(
                 },
             contentAlignment = Alignment.Center
         ) {
-            // 1. Analog Stick Base Well (neumorphic molding & concentric rings)
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
 
-                // Neumorphic outer lip molding (top-left highlight, bottom-right shadow)
                 drawCircle(
                     brush = Brush.linearGradient(
                         colors = listOf(skin.ridgeLight, skin.well),
@@ -256,7 +247,6 @@ internal fun GamepadAnalogStick(
                     style = Stroke(width = 0.8.dp.toPx())
                 )
 
-                // Recessed well background
                 drawCircle(
                     brush = Brush.verticalGradient(
                         colors = listOf(skin.wellDark, skin.wellLight)
@@ -264,7 +254,6 @@ internal fun GamepadAnalogStick(
                     radius = w / 2f - 1.dp.toPx()
                 )
 
-                // Soft inner shadow ring inside the well for depth
                 drawCircle(
                     color = skin.shadow.copy(alpha = 0.45f),
                     radius = w / 2f - 2.dp.toPx(),
@@ -272,7 +261,6 @@ internal fun GamepadAnalogStick(
                 )
             }
 
-            // 2. Parallax 3D Shadow Layer (floats under the cap, shifts slightly less)
             Canvas(
                 modifier = Modifier
                     .offset { IntOffset((stickOffsetX * 0.6f).roundToInt(), (stickOffsetY * 0.6f).roundToInt()) }
@@ -288,14 +276,12 @@ internal fun GamepadAnalogStick(
                 )
             }
                 
-            // 3. Analog Stick Thumb (rendered on top, NOT clipped, with 3D tilt & press)
             Box(
                 modifier = Modifier
                     .offset { IntOffset(stickOffsetX.roundToInt(), stickOffsetY.roundToInt()) }
-                    .size(76.dp) // Large thumb cap (narrow gap to well)
+                    .size(76.dp)
                     .clip(CircleShape)
                     .graphicsLayer {
-                        // Quick press/sink scaling when clicked (no shape distortion when moving)
                         scaleX = stickScale
                         scaleY = stickScale
                     }
@@ -306,25 +292,21 @@ internal fun GamepadAnalogStick(
                     val cy = w / 2f
                     val r = w / 2f
                     
-                    // Outer base edge (very dark ring)
                     drawCircle(
                         color = skin.edge,
                         radius = r
                     )
 
-                    // Outer ring highlight/shadow
                     drawCircle(
                         color = skin.highlight.copy(alpha = 0.08f),
                         radius = r - 0.5.dp.toPx(),
                         style = Stroke(width = 1.dp.toPx())
                     )
                     
-                    // Shifting central elements for 3D parallax deflection and press look
                     val pressShift = if (isClicked) 1.2.dp.toPx() else 0f
                     val cupCx = cx + stickOffsetX * 0.12f
                     val cupCy = cy + stickOffsetY * 0.12f + pressShift
                     
-                    // Create paths for the knurled dome slope (between outer ring and inner cup)
                     val pathOuter = Path().apply {
                         addOval(Rect(center = Offset(cx, cy), radius = r - 1.dp.toPx()))
                     }
@@ -337,7 +319,6 @@ internal fun GamepadAnalogStick(
                         pathInner
                     )
                     
-                    // Fill the dome slope with a soft vertical gradient for a flatter look
                     drawPath(
                         path = ringPath,
                         brush = Brush.verticalGradient(
@@ -345,20 +326,17 @@ internal fun GamepadAnalogStick(
                         )
                     )
                     
-                    // Flatter recessed cup gradient (no radial concentration in center)
                     val cupRadius = r * 0.58f
                     val concaveBrush = Brush.verticalGradient(
                         colors = listOf(skin.wellDark, skin.wellLight)
                     )
                     
-                    // 3D Inner cup recessed background
                     drawCircle(
                         brush = concaveBrush,
                         radius = cupRadius,
                         center = Offset(cupCx, cupCy)
                     )
                     
-                    // Bevel ring border (simple dark separator)
                     drawCircle(
                         color = skin.edge,
                         radius = cupRadius,
@@ -366,7 +344,6 @@ internal fun GamepadAnalogStick(
                         style = Stroke(width = 1.2.dp.toPx())
                     )
                     
-                    // Bevel highlight (simple soft outline ring)
                     drawCircle(
                         color = skin.highlight.copy(alpha = 0.09f),
                         radius = cupRadius - 0.6.dp.toPx(),
@@ -377,7 +354,6 @@ internal fun GamepadAnalogStick(
             }
         }
 
-        // 2. L3 / R3 Hold Toggle positioned at TOP-LEFT of joystick
         if (onToggleHold != null) {
             GamepadStickHoldButton(
                 label = if (label == "L") "L3" else "R3",

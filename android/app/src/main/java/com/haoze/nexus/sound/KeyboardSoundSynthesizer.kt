@@ -36,18 +36,16 @@ class KeyboardSoundSynthesizer(private val context: Context) {
     @Volatile
     private var customPack: CustomSoundPack? = customPackRepository.selectedPack()
     
-    // Playback maps for compiled sounds (mapping variation index to SoundPool ID)
     private val pressSoundIds = mutableMapOf<Int, Int>()
     private val releaseSoundIds = mutableMapOf<Int, Int>()
     
-    // Playback maps for loaded asset sound IDs (e.g. "SPACE", "ENTER", "BACKSPACE", "GENERIC_R0" to "GENERIC_R4")
     private val loadedPressIds = mutableMapOf<String, Int>()
     private val loadedReleaseIds = mutableMapOf<String, Int>()
     
     private var isMuted = false
     private var currentSwitchType = SwitchType.CHERRY_MX_BROWN
     private val sampleRate = 44100
-    private val variationsCount = 3 // 3 different press variants to avoid repetitiveness
+    private val variationsCount = 3
     
     init {
         createSoundPool()
@@ -64,7 +62,7 @@ class KeyboardSoundSynthesizer(private val context: Context) {
             .build()
             
         val pool = SoundPool.Builder()
-            .setMaxStreams(24) // Increase max streams to support fast typing roll-overs
+            .setMaxStreams(24)
             .setAudioAttributes(attrs)
             .build()
 
@@ -81,7 +79,6 @@ class KeyboardSoundSynthesizer(private val context: Context) {
     }
 
     fun changeSwitchType(switchType: SwitchType) {
-        // 自定义音效包激活时，第一次切换回内置音效需要重新编译。
         if (customPack == null && currentSwitchType == switchType) return
         currentSwitchType = switchType
         customPack = null
@@ -91,7 +88,6 @@ class KeyboardSoundSynthesizer(private val context: Context) {
 
     fun getCurrentSwitch(): SwitchType = currentSwitchType
 
-    /** 切换到导入的 Mechvibes 音效包；传 null 恢复内置合成音效。 */
     fun useCustomPack(pack: CustomSoundPack?) {
         customPack = pack
         customPackRepository.select(pack?.id)
@@ -119,9 +115,9 @@ class KeyboardSoundSynthesizer(private val context: Context) {
 
     private fun getSoundKey(keyCode: Int): String {
         return when (keyCode) {
-            0x2C -> "SPACE"     // KEY_SPACE
-            0x28 -> "ENTER"     // KEY_ENTER
-            0x2A -> "BACKSPACE" // KEY_BACKSPACE
+            0x2C -> "SPACE"
+            0x28 -> "ENTER"
+            0x2A -> "BACKSPACE"
             else -> "GENERIC"
         }
     }
@@ -146,9 +142,6 @@ class KeyboardSoundSynthesizer(private val context: Context) {
         }
     }
 
-    /**
-     * Synthesizes and loads keyboard sounds into SoundPool in a background thread
-     */
     private fun recompileSounds(switchType: SwitchType) {
         Thread {
             try {
@@ -164,20 +157,16 @@ class KeyboardSoundSynthesizer(private val context: Context) {
                 loadedPressIds.clear()
                 loadedReleaseIds.clear()
 
-                // 自定义音效包优先：接管播放后不再加载内置合成样本。
                 customPlayer.load(customPack)
                 if (customPack != null) {
                     Log.d("KeyboardSoundSynth", "Loaded custom sound pack: ${customPack?.name}")
                     return@Thread
                 }
 
-                // Load assets first
                 loadAssetsForSwitch(switchType)
                 
-                // Create temp files in cache for synthesized sounds or as stand-bys
                 val cacheDir = context.cacheDir
                 
-                // Compile multiple press variations
                 for (varIndex in 0 until variationsCount) {
                     val pressFile = File(cacheDir, "pb_press_${switchType.name}_$varIndex.wav")
                     val pressSamples = synthesizeKeystroke(switchType, isPress = true, variation = varIndex)
@@ -189,7 +178,6 @@ class KeyboardSoundSynthesizer(private val context: Context) {
                     }
                 }
                 
-                // Compile single release sound
                 val releaseFile = File(cacheDir, "pb_release_${switchType.name}.wav")
                 val releaseSamples = synthesizeKeystroke(switchType, isPress = false)
                 writeWavFile(releaseFile, releaseSamples)
@@ -218,7 +206,7 @@ class KeyboardSoundSynthesizer(private val context: Context) {
             loadedPressIds[key] ?: loadedPressIds["GENERIC_R0"]
         }
         
-        val volume = if (key == "SPACE") 1.0f else 0.8f // Slightly boost space bar volume as it's bigger
+        val volume = if (key == "SPACE") 1.0f else 0.8f
         val fallbackId = when {
             soundId == null -> pressSoundIds[Random.nextInt(variationsCount)] ?: pressSoundIds[0]
             soundId > 0 -> loadedPressIds["GENERIC_R0"] ?: pressSoundIds[0]
@@ -242,7 +230,6 @@ class KeyboardSoundSynthesizer(private val context: Context) {
         playWithFallback(soundId, fallbackId, volume)
     }
 
-    /** 播放内置音效；资源尚未就绪或播放失败时，回退到通用或合成音效。 */
     private fun playWithFallback(soundId: Int?, fallbackId: Int?, volume: Float) {
         val played = soundId != null && soundId > 0 &&
             (soundPool?.play(soundId, volume, volume, 1, 0, 1.0f) ?: 0) != 0
@@ -255,16 +242,12 @@ class KeyboardSoundSynthesizer(private val context: Context) {
         soundPool = null
     }
 
-    /**
-     * Highly complex synthesis equations generating true-to-life switch acoustics
-     */
     private fun synthesizeKeystroke(switch: SwitchType, isPress: Boolean, variation: Int = 0): ShortArray {
         val durationSec = if (isPress) 0.10f else 0.05f
         val totalSamples = (sampleRate * durationSec).toInt()
         val data = ShortArray(totalSamples)
         
-        // Randomization based on variation to give custom organic keystrokes
-        val pitchFactor = 1.0f + ((variation - 1) * 0.03f) // -3%, 0%, +3%
+        val pitchFactor = 1.0f + ((variation - 1) * 0.03f)
         
         for (i in 0 until totalSamples) {
             val t = i.toFloat() / sampleRate
@@ -393,15 +376,11 @@ class KeyboardSoundSynthesizer(private val context: Context) {
     }
     
     private fun noise(step: Int): Double {
-        // High quality fast pseudo-random values
         val x = (step * 12345).toLong()
         val r = (x xor (x shr 15) xor (x shl 21)) % 1000
         return r.toDouble() / 500.0 - 1.0
     }
 
-    /**
-     * Standard RIFF WAV format exporter
-     */
     private fun writeWavFile(file: File, shortSamples: ShortArray) {
         val pcm = ByteBuffer.allocate(shortSamples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         shortSamples.forEach(pcm::putShort)

@@ -10,16 +10,12 @@ import kotlinx.coroutines.flow.map
 
 private val Context.pcTrustDataStore by preferencesDataStore(name = "nexus_pc_trust")
 
-/**
- * 记住用户选择“以后自动同意”的电脑，按稳定设备标识存储（条目格式 "id\u0000名称"）。
- */
 class PcTrustRepository(private val context: Context) {
 
     private object Keys {
         val entries = stringSetPreferencesKey("authorized_pcs")
     }
 
-    /** 设备标识 → 名称 的已信任映射。 */
     val trusted: Flow<Map<String, String>> = context.pcTrustDataStore.data.map { prefs ->
         (prefs[Keys.entries] ?: emptySet()).mapNotNull(::parseEntry).toMap()
     }
@@ -43,7 +39,6 @@ class PcTrustRepository(private val context: Context) {
         }
     }
 
-    /** 清除所有已记住的电脑。 */
     suspend fun clearAll() {
         context.pcTrustDataStore.edit { prefs ->
             prefs.remove(Keys.entries)

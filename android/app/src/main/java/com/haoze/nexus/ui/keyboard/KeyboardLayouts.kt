@@ -179,7 +179,6 @@ data class KeyLayoutInfo(
 )
 
 object KeyboardLayouts {
-    // Standard HID Keyboard codes
     const val KEY_A = 0x04
     const val KEY_B = 0x05
     const val KEY_C = 0x06
@@ -264,7 +263,6 @@ object KeyboardLayouts {
     const val KEY_UP = 0x52
     const val KEY_NUMLOCK = 0x53
 
-    // Modifiers (Bits in byte 0)
     const val MOD_LCTRL = 0xE0
     const val MOD_LSHIFT = 0xE1
     const val MOD_LALT = 0xE2
@@ -381,19 +379,16 @@ object KeyboardLayouts {
         var currentY = 0.0f
         var rowIndex = 0
 
-        // Key state modifiers
         var keyW = 1.0f
         var keyH = 1.0f
 
         while (index < length) {
-            // Find start of row '['
             while (index < length && kle[index] != '[') {
                 index++
             }
             if (index >= length) break
-            index++ // Skip '['
+            index++
 
-            // Start of a new row: increment Y if not the first row
             if (rowIndex > 0) {
                 currentY += 1.0f
             } else {
@@ -404,16 +399,15 @@ object KeyboardLayouts {
             val currentRow = mutableListOf<KeyLayoutInfo>()
 
             while (index < length) {
-                // Skip spaces and commas
                 while (index < length && (kle[index].isWhitespace() || kle[index] == ',')) {
                     index++
                 }
                 if (index >= length) break
                 val nextChar = kle[index]
                 if (nextChar == ']') {
-                    index++ // Skip ']'
+                    index++
                     rowIndex++
-                    break // Row completed
+                    break
                 }
 
                 if (nextChar == '{') {
@@ -423,9 +417,8 @@ object KeyboardLayouts {
                         index++
                     }
                     val objText = kle.substring(objStart, index)
-                    index++ // Skip '}'
+                    index++
 
-                    // Parse keys in json-like objText: e.g., w:2, x:0.5
                     val pairs = objText.split(",")
                     for (pair in pairs) {
                         val parts = pair.split(":")
@@ -455,7 +448,7 @@ object KeyboardLayouts {
                         index++
                     }
                     val rawLegend = if (strStart < index) kle.substring(strStart, index) else ""
-                    index++ // Skip quote char
+                    index++
 
                     val parts = rawLegend.split("\\n", "\n")
                     val mLegend = if (parts.isNotEmpty()) parts[0].replace("\\\"", "\"").replace("\\\\", "\\") else ""

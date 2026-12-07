@@ -4,13 +4,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * Low-overhead in-memory ring buffer that records key lifecycle and runtime
- * events (breadcrumbs) preceding a crash. It stays resident for the whole
- * process lifetime with a fixed maximum capacity, and performs no disk I/O,
- * has no timers or background threads, so it adds no measurable cost to
- * performance or battery.
- */
 object CrashBreadcrumbs {
     private const val MAX_BREADCRUMBS = 150
 

@@ -6,9 +6,6 @@ import java.net.InetAddress
 import java.security.SecureRandom
 import kotlin.concurrent.thread
 
-/**
- * Coordinates peer-to-peer calibration protocol between multiple Android speaker receivers.
- */
 class AudioPeerCalibrationController {
 
     @Volatile var peerOperation = 0L; private set
@@ -26,10 +23,6 @@ class AudioPeerCalibrationController {
     private val random = SecureRandom()
 
     fun fromActivePeer(address: InetAddress): Boolean {
-        // Peer calibration probes use the other receiver's ephemeral
-        // socket, so their source port is deliberately not the peer
-        // receiver's fixed service port. The prior SVAC handshake has
-        // already authenticated the peer address for this operation.
         return lastPeerAddress == address
     }
 
@@ -101,8 +94,6 @@ class AudioPeerCalibrationController {
         selfId: String
     ) {
         peerResetRequested = false
-        // peerOffsetMs is a boot-relative clock-origin conversion value;
-        // keep it internal and never expose it as a playback deviation.
         publishPeer(peerDeviceId, PeerCalibrationState(PeerCalibrationPhase.COMPLETE, null, peerRttMs))
         val address = lastPeerAddress
         if (activePc != null && address != null && lastPeerPort != 0) {

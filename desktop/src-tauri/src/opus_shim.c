@@ -1,8 +1,3 @@
-/*
- * Small non-variadic wrappers around opus_encoder_ctl. Calling variadic C
- * functions directly from Rust is brittle across toolchains, so every setting
- * the desktop needs is exposed as a plain C function.
- */
 #include <opus.h>
 
 int nx_opus_set_bitrate(OpusEncoder *st, opus_int32 value) {

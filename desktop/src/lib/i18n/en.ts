@@ -1,6 +1,5 @@
 import type { MessageKey } from './zh';
 
-/** English copy. Must cover every key declared in zh.ts. */
 export const en: Record<MessageKey, string> = {
   'app.name': 'Nexus',
   'app.tagline': 'Desktop sender',

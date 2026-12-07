@@ -12,13 +12,6 @@ private val Purple40 = Color(0xFF6650a4)
 private val PurpleGrey40 = Color(0xFF625b71)
 private val Pink40 = Color(0xFF7D5260)
 
-/**
- * 主题色风格：跟随系统动态取色，或八种固定主题色。
- * 色值与 DITING 主题体系保持一致。
- *
- * 仅保留为旧键 `theme_color_style` 的兼容映射，新主题使用
- * [com.haoze.nexus.ui.design.theme.ThemeColorStyle]。
- */
 enum class ThemeColorStyle(
     val storageValue: String,
     val displayName: String,
@@ -48,7 +41,7 @@ enum class ThemeColorStyle(
     companion object {
         fun fromStorageValue(value: String?): ThemeColorStyle =
             when (value) {
-                "red" -> PINK // 历史红色平滑回退至暮霞粉
+                "red" -> PINK
                 else -> entries.firstOrNull { it.storageValue == value } ?: SYSTEM
             }
     }

@@ -62,11 +62,7 @@ import com.haoze.nexus.ui.component.animation.screenEntranceMain
 import com.haoze.nexus.ui.component.animation.screenEntranceTopBar
 import com.haoze.nexus.ui.compose.ThemeController
 
-/**
- * 机械键盘页面（Bluke 的 Keyboard 界面完整移植）：
- * 金属外壳画布 + 磨砂工具栏 + 多点触控键帽阵列，
- * 按键经 [sendKey] 以按下/释放语义发送 HID 报告。
- */
+// 机械键盘页面（Bluke 的 Keyboard 界面完整移植）。
 @Composable
 fun KeyboardScreen(
     isConnected: Boolean,
@@ -145,9 +141,9 @@ fun KeyboardScreen(
                 sendKey(keyCode, true)
 
                 when (keyCode) {
-                    0x39 -> isCapsLockActive = !isCapsLockActive // KEY_CAPSLOCK
-                    0x47 -> isScrollLockActive = !isScrollLockActive // KEY_SCROLL_LOCK
-                    0x53 -> isNumLockActive = !isNumLockActive // KEY_NUM_LOCK
+                    0x39 -> isCapsLockActive = !isCapsLockActive
+                    0x47 -> isScrollLockActive = !isScrollLockActive
+                    0x53 -> isNumLockActive = !isNumLockActive
                 }
             }
         } else {
@@ -180,7 +176,6 @@ fun KeyboardScreen(
         )
     }
 
-    // Seamless full-screen canvas acting as the aluminum keyboard plate and chassis
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -189,7 +184,6 @@ fun KeyboardScreen(
         verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // 1. Sleek Frosted Glass Top Settings Bar (KBSim Web Style Toggles Toolbar)
         val topBarBg = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.9f)
         val pillBg = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
         val pillBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
@@ -227,12 +221,10 @@ fun KeyboardScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left Section: Exit, input-mode switch, Connection status and Reconnect Button
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Exit Button (Pill style to match other buttons)
                 Row(
                     modifier = pillModifier
                         .clickable { onExit() }
@@ -254,7 +246,6 @@ fun KeyboardScreen(
                     )
                 }
 
-                // Input Mode Switcher (keyboard <-> touchpad)
                 Row(
                     modifier = pillModifier
                         .clickable {
@@ -281,7 +272,6 @@ fun KeyboardScreen(
                     )
                 }
 
-                // Status LED and connection details
                 Box(
                     modifier = Modifier
                         .size(6.dp)
@@ -305,7 +295,6 @@ fun KeyboardScreen(
                     fontFamily = FontFamily.SansSerif
                 )
 
-                // Reconnect Button
                 if (!isConnected && canReconnect) {
                     Row(
                         modifier = pillModifier
@@ -330,19 +319,16 @@ fun KeyboardScreen(
                 }
             }
 
-            // Right Section: lock LEDs indicators, configuration pills, and mute button
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // 1. Keyboard Status Lock LEDs Panel
                 Row(
                     modifier = pillModifier
                         .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // CAPS
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -373,7 +359,6 @@ fun KeyboardScreen(
                         )
                     }
 
-                    // NUM
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -404,7 +389,6 @@ fun KeyboardScreen(
                         )
                     }
 
-                    // SCR
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -436,7 +420,6 @@ fun KeyboardScreen(
                     }
                 }
 
-                // 2. Layout Selector Pill
                 Row(
                     modifier = pillModifier
                         .clickable {
@@ -464,7 +447,6 @@ fun KeyboardScreen(
                     )
                 }
 
-                // 3. Switch Selector Pill
                 Row(
                     modifier = pillModifier
                         .clickable {
@@ -494,7 +476,6 @@ fun KeyboardScreen(
                     )
                 }
 
-                // 4. Case Color Selector Pill
                 Row(
                     modifier = pillModifier
                         .clickable {
@@ -523,7 +504,6 @@ fun KeyboardScreen(
                     )
                 }
 
-                // 5. Mute Speaker Button (Squarish, height 28dp, radius 6dp)
                 Box(
                     modifier = Modifier
                         .size(28.dp)
@@ -551,7 +531,6 @@ fun KeyboardScreen(
             }
         }
 
-        // 2. Main Mechanical Keyboard Chassis (centered with custom margins)
         Box(
             modifier = Modifier
                 .weight(1f)

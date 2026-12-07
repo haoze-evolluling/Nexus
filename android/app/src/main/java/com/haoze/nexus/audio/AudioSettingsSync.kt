@@ -4,7 +4,6 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 
-/** Coordinates one connected PC's version without changing local device identity. */
 class AudioSettingsSync(
     private val send: (ByteArray, InetAddress, Int) -> Unit,
 ) {
@@ -14,12 +13,6 @@ class AudioSettingsSync(
     private var lastAddress: InetAddress? = null
     private var lastPort = 0
 
-    /**
-     * Publishes the local version. The explicit [address]/[port] let the
-     * heartbeat path repair the peer endpoint while [ActivePc.port] is still 0
-     * (phone-initiated connections learn the desktop's sender socket there).
-     * A packet is only resent after the version or the endpoint changes.
-     */
     @Synchronized
     fun onLocalSettings(
         pc: ActivePc?,
@@ -53,10 +46,6 @@ class AudioSettingsSync(
         lastSent = settings
     }
 
-    /**
-     * Accepts a peer version only when it is newer than ours, then echoes the
-     * version that won so out-of-order/stale packets cannot roll us back.
-     */
     @Synchronized
     fun onRemoteSettings(control: SettingsControl, address: InetAddress, port: Int) {
         val incoming = control.toAudioSettings()
@@ -98,7 +87,6 @@ class AudioSettingsSync(
 
 fun DatagramSocket?.sendAudioSettings(bytes: ByteArray, address: InetAddress, port: Int) {
     if (this == null) return
-    // UDP delivery is best-effort; duplicate versions are harmless.
     repeat(3) {
         runCatching { send(DatagramPacket(bytes, bytes.size, address, port)) }
     }

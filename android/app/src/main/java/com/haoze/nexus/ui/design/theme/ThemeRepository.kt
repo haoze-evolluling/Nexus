@@ -9,12 +9,6 @@ import com.haoze.nexus.ui.design.motion.storageValue
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 
-/**
- * 主题配置读写。
- *
- * 兼容策略：旧键 `theme_mode_index` / `theme_color_style` 继续作为权威来源读出并写回；
- * 新键仅在用户调整对应设置时写入，载入时不会删除或改写旧键。
- */
 class ThemeRepository(private val prefs: ThemePrefs) {
 
     fun loadInto(config: ThemeConfig, cardConfig: CardConfig) {
@@ -72,7 +66,6 @@ class ThemeRepository(private val prefs: ThemePrefs) {
 
     fun applyColorStyle(config: ThemeConfig, style: ThemeColorStyle) {
         prefs.putString(KEY_THEME_COLOR_STYLE, style.storageValue)
-        // 选择预设色时清除自定义种子，避免下次启动被覆盖
         prefs.remove(KEY_SEED_COLOR)
         config.seedColor = style.lightPrimary.toArgb()
         config.useDynamicColor = style == ThemeColorStyle.SYSTEM

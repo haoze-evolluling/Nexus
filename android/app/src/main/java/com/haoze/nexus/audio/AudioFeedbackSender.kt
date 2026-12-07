@@ -4,9 +4,6 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 
-/**
- * Handles encoding and transmission of [ReceiverFeedback] UDP packets.
- */
 object AudioFeedbackSender {
 
     fun sendFeedback(

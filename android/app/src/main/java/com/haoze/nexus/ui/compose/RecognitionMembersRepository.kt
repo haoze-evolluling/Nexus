@@ -48,7 +48,6 @@ object RecognitionMembersRepository {
             readConfiguration(cacheFile(context)) ?: parseConfiguration(DEFAULT_CONFIGURATION_JSON)
         }
 
-    /** Returns a configuration only when the server provided a changed, valid document. */
     suspend fun refresh(context: Context): RecognitionMembersConfiguration? =
         withContext(Dispatchers.IO) {
             refreshMutex.withLock {

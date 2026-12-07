@@ -18,7 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.haoze.nexus.R
 
-/** 统一的应用返回按钮。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppBackButton(

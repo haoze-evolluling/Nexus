@@ -2,10 +2,6 @@ package com.haoze.nexus.bluetooth
 
 import java.util.concurrent.CopyOnWriteArraySet
 
-/**
- * Manages listeners and dispatches events for Bluetooth HID connection,
- * registration, send errors, and profile changes.
- */
 class HidEventManager {
     private val connectionStateListeners = CopyOnWriteArraySet<(Boolean, String?) -> Unit>()
     private val registrationStateListeners = CopyOnWriteArraySet<(Boolean) -> Unit>()

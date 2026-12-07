@@ -11,10 +11,6 @@ import com.haoze.nexus.MainActivity
 import com.haoze.nexus.R
 import com.haoze.nexus.ui.AppLanguageManager
 
-/**
- * Handles creation and updates of foreground and connection event notifications
- * for [BluetoothHidService].
- */
 class HidNotificationManager(private val context: Context) {
 
     private val localizedContext: Context

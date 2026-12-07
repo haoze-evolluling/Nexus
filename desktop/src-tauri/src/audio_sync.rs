@@ -1,5 +1,3 @@
-//! Versioned, bidirectional audio settings synchronization.
-
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -23,12 +21,6 @@ fn newer(incoming: &AudioSettings, current: &AudioSettings) -> bool {
         > (current.updated_at_ms, &current.settings_device_id)
 }
 
-/// Chooses the settings a newly connected session must use.
-///
-/// A live loopback capture fixes the frame length for every speaker session, so
-/// the phone's advertised frame is only a preference then. Without a capture
-/// the newest valid version wins, which keeps stale mDNS data from rolling the
-/// value back.
 pub fn resolve_connected(
     current: &AudioSettings,
     requested: &AudioSettings,
@@ -36,8 +28,6 @@ pub fn resolve_connected(
     speaker: bool,
 ) -> AudioSettings {
     if speaker && capture_frame != 0 {
-        // The requested version wins when it is compatible with the running
-        // capture; only a conflicting frame is overridden.
         if requested.frame_ms == capture_frame
             && valid(requested)
             && (!valid(current) || newer(requested, current))
@@ -80,7 +70,6 @@ fn wire(settings: &AudioSettings) -> WireSettings {
 }
 
 impl AppState {
-    /// Adopts a discovery/connect version before its session is installed.
     pub fn initialize_audio_settings(&self, next: AudioSettings) {
         if !valid(&next) {
             return;
@@ -101,7 +90,6 @@ impl AppState {
         }
     }
 
-    /// Propagates a UI change to sessions that did not already supply it.
     pub fn apply_local_audio_settings(self: &Arc<Self>, next: &AudioSettings) {
         if !valid(next) {
             return;
@@ -126,7 +114,6 @@ impl AppState {
         self.apply_audio_settings(targets, next, true, &previous);
     }
 
-    /// Called by a session's UDP reader after its connected peer is authenticated.
     pub fn receive_audio_settings(
         self: &Arc<Self>,
         session: &Arc<Session>,
@@ -169,8 +156,6 @@ impl AppState {
         send: bool,
         previous: &AudioSettings,
     ) {
-        // A speaker session is tied to the process-wide loopback capture, so
-        // the new frame length only takes effect through a capture restart.
         let (has_speaker, capture_frame) = self
             .inner
             .lock()
@@ -184,8 +169,6 @@ impl AppState {
             has_speaker && (capture_frame == 0 || capture_frame != settings.frame_ms);
 
         if frame_changed {
-            // Build every replacement encoder before touching the capture:
-            // a failure here leaves the running stream untouched.
             let mut replacements = Vec::new();
             for session in self.speaker_sessions() {
                 match Encoder::new(settings.bitrate, settings.frame_ms) {
@@ -205,8 +188,6 @@ impl AppState {
         }
 
         for session in sessions {
-            // Frame changes were installed together with the capture above;
-            // bitrate-only changes are cheap enough to apply in place.
             if let Ok(mut encoder) = session.encoder.lock() {
                 let _ = encoder.set_bitrate(settings.bitrate);
             }
@@ -223,7 +204,6 @@ impl AppState {
                 self.emit_status(&snapshot);
             }
             if send {
-                // UDP can drop a packet. Repeating one version is idempotent.
                 for _ in 0..3 {
                     let _ = session.sender.send_settings(wire(settings));
                 }
@@ -246,9 +226,6 @@ impl AppState {
             .unwrap_or_default()
     }
 
-    /// Stops the old capture, swaps every speaker encoder, then starts the new
-    /// capture. On failure both the encoders and the previous capture are
-    /// restored and the versioned settings roll back.
     fn reconfigure_capture(
         self: &Arc<Self>,
         replacements: Vec<(Arc<Session>, Encoder)>,
@@ -267,7 +244,6 @@ impl AppState {
         }
         let mut old_encoders = Vec::new();
         for (session, next) in replacements {
-            // Drop the encoder lock before moving the session into the list.
             let old = session
                 .encoder
                 .lock()
@@ -297,7 +273,6 @@ impl AppState {
                         *slot = old;
                     }
                 }
-                // Recover the previous stream instead of leaving capture dead.
                 if matches!(previous.frame_ms, 10 | 20) {
                     match self.start_capture(previous.frame_ms) {
                         Ok(capture) => {
@@ -340,8 +315,6 @@ impl AppState {
         if let Ok(mut inner) = self.inner.lock() {
             inner.audio_settings = previous.clone();
         }
-        // Let the UI revert too; an invalid (never applied) value has nothing
-        // to restore.
         if valid(previous) {
             self.emit("settings:changed", previous.clone());
         }
@@ -415,17 +388,14 @@ mod tests {
             updated_at_ms: 300,
             settings_device_id: "phone".into(),
         };
-        // No capture: the newer phone version wins outright.
         assert_eq!(
             resolve_connected(&current, &requested, 0, true),
             requested
         );
-        // A live 20 ms capture rejects the conflicting 10 ms request.
         assert_eq!(
             resolve_connected(&current, &requested, 20, true),
             current
         );
-        // A newer version is still adopted when it keeps the running frame.
         let compatible = AudioSettings {
             frame_ms: 20,
             ..requested.clone()
@@ -434,7 +404,6 @@ mod tests {
             resolve_connected(&current, &compatible, 20, true),
             compatible
         );
-        // Microphone sessions never touch the capture.
         assert_eq!(
             resolve_connected(&current, &requested, 20, false),
             requested

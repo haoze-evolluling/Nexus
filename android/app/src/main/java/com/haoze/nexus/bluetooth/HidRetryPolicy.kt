@@ -2,11 +2,6 @@ package com.haoze.nexus.bluetooth
 
 import kotlin.math.min
 
-/**
- * 带抖动的指数退避策略。
- *
- * 抖动用于避开同一时刻多个失败事务的同步重试，避免它们再次撞在同一个固件状态上。
- */
 internal data class HidRetryPolicy(
     val maxAttempts: Int = 3,
     val initialDelayMs: Long = 300L,
@@ -37,10 +32,6 @@ internal enum class HidFailure {
     TEARDOWN_FAILED,
 }
 
-/**
- * 只有"同步命令被持续拒绝"才是 Android 能提供的、指向固件不支持 HID Device 角色的可靠信号。
- * 回调超时可能只是 OEM 蓝牙栈延迟或漏回调，不能据此把设备永久判死。
- */
 internal fun HidFailure.indicatesLikelyDeviceIncompatibility(): Boolean =
     this == HidFailure.BINDING_REJECTED || this == HidFailure.REGISTRATION_REJECTED
 

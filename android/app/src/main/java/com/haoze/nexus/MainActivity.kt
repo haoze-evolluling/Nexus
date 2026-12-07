@@ -61,7 +61,6 @@ class MainActivity : AppLocalizedActivity() {
     private var profileSwitchingState by mutableStateOf(false)
     private var bottomBarItemsState by mutableStateOf<List<BottomBarDestination>>(BottomBarDestination.DEFAULT_DESTINATIONS)
 
-    // Audio receiver state
     private val audioPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
@@ -131,8 +130,6 @@ class MainActivity : AppLocalizedActivity() {
         observeViewModel()
         setupComposeContent()
 
-        // 冷启动不再主动申请局域网权限：仅在已授权时静默恢复接收服务，
-        // 否则等待用户在“无线音频”页明确授权，避免 Android 17 启动即弹系统设备选择器。
         if (bottomBarItemsState.contains(BottomBarDestination.AUDIO_RECEIVER) && localNetworkGranted) {
             startAudioReceiver()
         }
@@ -149,8 +146,6 @@ class MainActivity : AppLocalizedActivity() {
         bottomBarItemsState = BottomBarPreferences.getBottomBarDestinations(this)
         localNetworkGranted = AudioPermissions.hasLocalNetworkPermission(this)
         startAudioDiscoveryIfAllowed()
-        // 首次启动时蓝牙与局域网同属 NEARBY_DEVICES 分组，用户授予蓝牙权限后
-        // 局域网权限会一并下发；此时补启接收服务，避免必须再次打开应用。
         if (bottomBarItemsState.contains(BottomBarDestination.AUDIO_RECEIVER) && localNetworkGranted) {
             startAudioReceiverIfNeeded()
         }
@@ -371,7 +366,6 @@ class MainActivity : AppLocalizedActivity() {
         connectingDeviceAddress = null
     }
 
-    // Audio receiver lifecycle & connection
     private fun ensureAudioReceiverRunning() {
         if (!AudioPermissions.hasLocalNetworkPermission(this)) {
             requestLocalNetworkPermission()
@@ -424,7 +418,6 @@ class MainActivity : AppLocalizedActivity() {
         ConnectionBus.localDisconnects.add(pc.deviceId)
     }
 
-    // Core Command & Macros
     private fun sendCoreCommand(command: CoreCommand) {
         bluetoothViewModel.getKeyboardSenderDirect()?.let { sender ->
             Thread {
@@ -448,7 +441,6 @@ class MainActivity : AppLocalizedActivity() {
         }
     }
 
-    // TV Remote action
     private fun sendTvRemoteAction(action: TvRemoteAction) {
         bluetoothViewModel.getTvRemoteSenderDirect()?.let { sender ->
             when (action) {

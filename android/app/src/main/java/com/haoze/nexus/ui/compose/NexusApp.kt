@@ -24,9 +24,6 @@ import com.haoze.nexus.ui.navigation.NexusAppActions
 import com.haoze.nexus.ui.navigation.NexusAppState
 import com.haoze.nexus.ui.navigation.NexusMainScreen
 
-/**
- * 主界面入口。保留原有参数契约，内部委托给新的 BakaSU 风格主壳层。
- */
 @Composable
 fun NexusApp(
     isConnected: Boolean,
@@ -51,7 +48,6 @@ fun NexusApp(
     onConnectDevice: (BluetoothDevice) -> Unit,
     onDisconnectDevice: () -> Unit,
     onConnectionTimeout: () -> Unit,
-    // Audio receiver
     audioDiscovery: PcDiscovery,
     audioRepository: SettingsRepository,
     audioTrustRepository: PcTrustRepository,
@@ -60,7 +56,6 @@ fun NexusApp(
     onRequestLocalNetwork: () -> Unit,
     onAudioConnect: (com.haoze.nexus.audio.PcDevice) -> Unit,
     onAudioDisconnect: (com.haoze.nexus.audio.PcDevice) -> Unit,
-    // Core command & Macros
     onCoreCommand: (CoreCommand) -> Unit,
     onMacroClick: (Macro) -> Unit,
     onTvRemoteAction: (TvRemoteAction) -> Unit

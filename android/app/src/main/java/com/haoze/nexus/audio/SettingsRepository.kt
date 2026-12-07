@@ -45,7 +45,6 @@ class SettingsRepository(private val context: Context) {
         )
     }
 
-    /** Mode is local-only and never accepted from a peer settings packet. */
     val mode: Flow<AudioMode> = context.settingsDataStore.data.map { prefs ->
         AudioMode.fromPreference(prefs[Keys.mode])
     }
@@ -62,8 +61,6 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun applyIfNewer(incoming: AudioSettings): Boolean {
-        // Reject malformed packets before they reach DataStore; otherwise the
-        // stored value and the reported version would disagree.
         if (incoming.settingsDeviceId.isEmpty() || incoming.settingsDeviceId.length > 16) return false
         if (incoming.updatedAtMs <= 0L) return false
         if (incoming.initialBitrateKbps !in VALID_BITRATES) return false

@@ -28,12 +28,6 @@ import com.haoze.nexus.ui.design.component.NexusPageScaffold
 import com.haoze.nexus.ui.design.settings.SegmentedColumn
 import com.haoze.nexus.ui.design.settings.SettingsJumpPageWidget
 
-/**
- * 首页：仅承载功能入口，不放置任何设置项。
- *
- * 设备选择与设置入口作为顶栏动作保留，页面内容严格按功能分组：
- * 输入控制、遥控与串流、快捷工具。
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomePage(

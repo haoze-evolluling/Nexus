@@ -127,7 +127,6 @@ class SegmentedColumnScope {
     }
 }
 
-/** 把多个设置项拼接成一张连续的分组卡片（外角 16dp，内角 5dp）。 */
 @Composable
 fun SegmentedColumn(
     modifier: Modifier = Modifier,

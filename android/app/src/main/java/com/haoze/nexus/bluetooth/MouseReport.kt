@@ -3,11 +3,6 @@
 import kotlin.experimental.and
 import kotlin.experimental.or
 
-/**
- * Inline class wrapping a 6-byte HID mouse report.
- * Report format: [reportId(1) + buttons(1) + deltaX(1) + deltaY(1) + wheel(1) + horizontalWheel(1)]
- * Report ID = 2 in combined descriptor.
- */
 @JvmInline
 value class MouseReport(
     val bytes: ByteArray = ByteArray(6)
@@ -16,8 +11,6 @@ value class MouseReport(
     init {
         bytes[0] = ID.toByte()
     }
-
-    // ---- Buttons byte (bytes[1]) ----
 
     var leftButton: Boolean
         get() = bytes[1] and 0x01 != 0.toByte()
@@ -46,8 +39,6 @@ value class MouseReport(
                 bytes[1] and 0xFB.toByte()
         }
 
-    // ---- Movement bytes ----
-
     var deltaX: Byte
         get() = bytes[2]
         set(value) { bytes[2] = value }
@@ -64,22 +55,17 @@ value class MouseReport(
         get() = bytes[5]
         set(value) { bytes[5] = value }
 
-    /**
-     * Reset all fields except Report ID to zero.
-     */
     fun reset() {
-        bytes[1] = 0  // buttons
-        bytes[2] = 0  // deltaX
-        bytes[3] = 0  // deltaY
-        bytes[4] = 0  // wheel
-        bytes[5] = 0  // horizontalWheel
+        bytes[1] = 0
+        bytes[2] = 0
+        bytes[3] = 0
+        bytes[4] = 0
+        bytes[5] = 0
     }
 
     companion object {
-        /** Report ID = 2 for mouse in combined descriptor */
         const val ID = 2
 
-        // Button constants
         const val BUTTON_LEFT = 0
         const val BUTTON_RIGHT = 1
         const val BUTTON_MIDDLE = 2

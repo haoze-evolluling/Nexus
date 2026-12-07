@@ -39,7 +39,6 @@ import com.haoze.nexus.ui.design.settings.SettingsBaseWidget
 import com.haoze.nexus.ui.design.theme.NexusThemeHolder
 import kotlinx.coroutines.launch
 
-/** 数据管理：恢复默认设置与清理本地数据。 */
 @Composable
 fun DataManagementSettingsPage(
     onBack: () -> Unit,

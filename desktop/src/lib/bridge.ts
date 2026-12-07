@@ -85,7 +85,6 @@ export function on<K extends keyof EventMap>(
   return listen<EventMap[K]>(event, (e) => handler(e.payload));
 }
 
-/** 把命令异常转成可显示的文本。 */
 export function errorText(error: unknown): string {
   if (typeof error === 'string') return error;
   if (error instanceof Error) return error.message;

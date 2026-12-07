@@ -15,8 +15,6 @@ JNIEXPORT jlong JNICALL Java_com_haoze_nexus_audio_OpusNative_createEncoder(JNIE
     int err = OPUS_OK;
     OpusEncoder *e = opus_encoder_create(rate, channels, application, &err);
     if (!e || err != OPUS_OK) return 0;
-    // VOIP 应用会自动启用语音高通；显式提高复杂度并开启 VBR/FEC/DTX，
-    // 让 48 kbps 单声道在局域网抖动与丢包下保持清晰。
     if (opus_encoder_ctl(e, OPUS_SET_BITRATE(bitrate)) != OPUS_OK ||
         opus_encoder_ctl(e, OPUS_SET_SIGNAL(
             application == OPUS_APPLICATION_VOIP ? OPUS_SIGNAL_VOICE : OPUS_SIGNAL_MUSIC)) != OPUS_OK ||
